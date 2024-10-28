@@ -34,13 +34,14 @@ Además, es compatible con la mayoría de gafas de realidad virtual disponibles 
 
 ### Caja transmisora HXTEND  
 La caja compacta que reemplaza las torres con monitores.  
-_[Espacio para imagen]_
+![Santi3](https://github.com/user-attachments/assets/f7b8cca3-0b25-4647-981e-f565ccc586e5)
+
 
 ---
 
 ### Video demostrativo del producto
 Mira HXTEND en acción en este video demostrativo
-[_[Espacio para video]_](https://youtu.be/WWdXtDuAOKc)
+(https://youtu.be/WWdXtDuAOKc)
 
 ---
 
