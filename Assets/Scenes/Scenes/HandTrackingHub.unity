@@ -190,12 +190,12 @@ PrefabInstance:
     - target: {fileID: 4143225765043082628, guid: e350afd84ddca334fb25ce469c4fc090,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: -0.201
       objectReference: {fileID: 0}
     - target: {fileID: 4143225765043082628, guid: e350afd84ddca334fb25ce469c4fc090,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: 0.295
       objectReference: {fileID: 0}
     - target: {fileID: 4143225765043082628, guid: e350afd84ddca334fb25ce469c4fc090,
         type: 3}
@@ -273,6 +273,10 @@ PrefabInstance:
       propertyPath: m_LocalPosition.y
       value: -0.115
       objectReference: {fileID: 0}
+    - target: {fileID: 1554993311, guid: 8e0a8f7f49de9c949833ecb00cd1330d, type: 3}
+      propertyPath: m_ClearFlags
+      value: 2
+      objectReference: {fileID: 0}
     - target: {fileID: 2364910890477045095, guid: 8e0a8f7f49de9c949833ecb00cd1330d,
         type: 3}
       propertyPath: m_RootOrder
@@ -281,12 +285,12 @@ PrefabInstance:
     - target: {fileID: 2364910890477045095, guid: 8e0a8f7f49de9c949833ecb00cd1330d,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: -0.201
       objectReference: {fileID: 0}
     - target: {fileID: 2364910890477045095, guid: 8e0a8f7f49de9c949833ecb00cd1330d,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.115
+      value: 0.41
       objectReference: {fileID: 0}
     - target: {fileID: 2364910890477045095, guid: 8e0a8f7f49de9c949833ecb00cd1330d,
         type: 3}
@@ -332,6 +336,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Name
       value: NRCameraRig_MRTK
+      objectReference: {fileID: 0}
+    - target: {fileID: 2367491265026999723, guid: 8e0a8f7f49de9c949833ecb00cd1330d,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
