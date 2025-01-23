@@ -10,58 +10,68 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ae5a46bda3295124c99b0e6537ac7252, type: 3}
-  m_Name: token_command_voice
+  m_Name: xreal_voiceToken
   m_EditorClassIdentifier: 
-  _clientAccessToken: UCTCHRB5BS6JCALSB4YRQ3BULT4RVG74
+  _clientAccessToken: RPSDD2I7LEOM4HCQEVGHPDPDGGNPIGZD
   _appInfo:
-    name: xreal_command_voice
-    id: 1272254733925357
+    name: xreal_voice
+    id: 635662632223869
     lang: en
     isPrivate: 1
-    createdAt: 2024-10-14T14:13:34-0700
-    trainingStatus: 3
-    lastTrainDuration: 0
-    lastTrainedAt: 1969-12-31T16:00:00-0800
-    nextTrainAt: 2024-10-15T08:29:38-0700
+    createdAt: 2025-01-08T07:34:39-0800
+    trainingStatus: 1
+    lastTrainDuration: 46
+    lastTrainedAt: 2025-01-09T07:53:43-0800
+    nextTrainAt: 2025-01-09T07:52:57-0800
     intents:
-    - id: 4022321648092332
+    - id: 621930486957058
       name: add_monitor
       entities:
-      - name: monitor:monitor
-        id: 908301391215942
-      - name: number:number
-        id: 1410155300144564
+      - name: add:add
+        id: 552996801069870
     entities:
+    - name: add
+      id: 945522880872610
+      lookups:
+      - free-text
+      - keywords
+      roles:
+      - name: add
+        id: 552996801069870
+      keywords:
+      - keyword: monitor
+        synonyms:
+        - monitor
     - name: monitor
-      id: 1200895870990875
+      id: 507617432338293
       lookups:
       - free-text
       - keywords
       roles:
       - name: monitor
-        id: 908301391215942
+        id: 972815858072824
       keywords:
-      - keyword: monitor one
+      - keyword: monitor
         synonyms:
-        - monitor one
-      - keyword: monitor three
-        synonyms:
-        - monitor three
-      - keyword: monitor two
-        synonyms:
-        - monitor two
-    - name: number
-      id: 1943534919480359
+        - monitor
+    - name: one
+      id: 1112544476782501
       lookups:
       - free-text
       - keywords
       roles:
-      - name: number
-        id: 1410155300144564
+      - name: one
+        id: 1960396197789653
       keywords:
       - keyword: one
         synonyms:
         - one
+      - keyword: three
+        synonyms:
+        - three
+      - keyword: two
+        synonyms:
+        - two
     traits: []
     versionTags: []
     voices:
@@ -571,8 +581,8 @@ MonoBehaviour:
       - phoneme_events
       - word_events
   _configData:
-  - {fileID: 5949699084229070730}
-  _configurationId: 3270cd13-6fa4-416c-ad78-d01060167dc5
+  - {fileID: 2639575357106085395}
+  _configurationId: 76ae9ba1-04a3-42f0-8af6-f589e840db21
   _requestType: 0
   _requestTimeoutMs: 10000
   endpointConfiguration:
@@ -589,12 +599,12 @@ MonoBehaviour:
   isDemoOnly: 0
   useIntentAttributes: 1
   useConduit: 1
-  _manifestLocalPath: ConduitManifest-c2c1ca72-35ad-40f5-85c9-4a3deb5f3dd8.json
+  _manifestLocalPath: ConduitManifest-c7664fee-048c-4513-aa6e-9d0e24e4951b.json
   excludedAssemblies:
   - Oculus.Voice.Demo, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
   - Meta.WitAi.Samples, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
   relaxedResolution: 0
---- !u!114 &5949699084229070730
+--- !u!114 &2639575357106085395
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
