@@ -90,3 +90,4 @@ public class PantallaDeCarga : MonoBehaviour
         Debug.Log("El botón 'Continuar' ha sido presionado.");
     }
 }
+
