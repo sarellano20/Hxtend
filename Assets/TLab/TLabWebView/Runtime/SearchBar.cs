@@ -1,22 +1,23 @@
 using UnityEngine;
 using TMPro;
-using TLab.InputField;
+using TLab.VKeyborad;
 
-namespace TLab.Android.WebView
+namespace TLab.WebView
 {
-    public class SearchBar : TLabInputFieldBase
+    public class SearchBar : BaseInputField
     {
-        [Header("WebView")]
-        [SerializeField] private TLabWebView m_webview;
+        [SerializeField] private BrowserContainer m_container;
 
         [Header("TextMeshPro")]
         [SerializeField] private TextMeshProUGUI m_searchBar;
 
         [System.NonSerialized] public string m_text = "";
 
+        private string THIS_NAME => "[" + this.GetType() + "] ";
+
         #region KEY_EVENT
 
-        public override void OnBackSpacePressed()
+        protected override void HandlingOnBackSpaceKey()
         {
             if (m_text != "")
             {
@@ -25,55 +26,28 @@ namespace TLab.Android.WebView
             }
         }
 
-        public override void OnEnterPressed()
-        {
-            LoadUrl();
-        }
-
-        public override void OnSpacePressed()
-        {
-            AddKey(" ");
-        }
-
-        public override void OnTabPressed()
-        {
-            AddKey("    ");
-        }
-
-        public override void OnKeyPressed(string input)
-        {
-            AddKey(input);
-        }
+        protected override void HandlingOnEnterKey() => LoadUrl();
 
         #endregion KEY_EVENT
 
         public void LoadUrl()
         {
-            var https = "https://";
-            var http = "http://";
-            var hedder = "";
-            if (m_searchBar.text.Length > http.Length)
-            {
-                if (m_searchBar.text.Substring(0, https.Length - 1) != https &&
-                    m_searchBar.text.Substring(0, http.Length - 1) != http)
-                {
-                    hedder = "https://www.google.com/search?q=";
-                }
-            }
+            const string HTTPS_PREFIX = "https://";
+            const string HTTP_PREFIX = "http://";
+
+            string url;
+
+            if (m_searchBar.text.StartsWith(HTTPS_PREFIX) || m_searchBar.text.StartsWith(HTTP_PREFIX))
+                url = m_searchBar.text;
             else
-            {
-                hedder = "https://www.google.com/search?q=";
-            }
+                url = $"https://www.google.com/search?q={m_searchBar.text}";
 
-            m_webview.LoadUrl(hedder + m_searchBar.text);
+            m_container.browser.LoadUrl(url);
         }
 
-        public void Display()
-        {
-            m_searchBar.text = m_text;
-        }
+        public void Display() => m_searchBar.text = m_text;
 
-        public void AddKey(string key)
+        public override void AddKey(string key)
         {
             m_text += key;
             Display();

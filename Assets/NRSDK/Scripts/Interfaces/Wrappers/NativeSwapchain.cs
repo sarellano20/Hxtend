@@ -238,10 +238,10 @@ namespace NRKernal
                 return;
             }
 
-            float timeBeforeSubmit = 0;
+            DateTime timeBeforeSubmit = DateTime.MinValue;
             if (NRDebugger.logLevel <= LogLevel.Debug)
             {
-                timeBeforeSubmit = Time.realtimeSinceStartup;
+                timeBeforeSubmit = DateTime.Now;
                 NRDebugger.Info("[NativeSwapchain] SubmitFrame: frameHandle={0}, curPresentTime={1}", frameHandle,
                     NRFrame.CurrentPoseTimeStamp);
             }
@@ -251,8 +251,8 @@ namespace NRKernal
             NativeApi.NRRenderingWaitFrame(RenderHandler, ref displayTime, ref displayPrd);
             if (NRDebugger.logLevel <= LogLevel.Debug)
             {
-                var curTime = Time.realtimeSinceStartup;
-                NRDebugger.Info("[NativeSwapchain] SubmitFrame after wait: {0}ms, {1}", (curTime - timeBeforeSubmit)*1000, NRFrame.CurrentPoseTimeStamp);
+                var duration = (DateTime.Now - timeBeforeSubmit).Milliseconds;
+                NRDebugger.Info("[NativeSwapchain] SubmitFrame after wait: {0}ms, {1}", duration, NRFrame.CurrentPoseTimeStamp);
             }
 
             NativeErrorListener.Check(result, this, "SubmitFrame");

@@ -2,295 +2,333 @@
 using System.IO;
 using System.Text;
 using System.Xml;
-using UnityEditor.Android;
 using UnityEngine;
+using UnityEditor.Android;
 
-#if UNITY_2018_1_OR_NEWER
-public class UnityWebViewPostprocessBuild : IPostGenerateGradleAndroidProject
+namespace TLab.WebView.Editor
 {
-    //// for android/unity 2018.1 or newer
-    //// cf. https://forum.unity.com/threads/android-hardwareaccelerated-is-forced-false-in-all-activities.532786/
-    //// cf. https://github.com/Over17/UnityAndroidManifestCallback
-
-    // This function called from unity when Android Gradle project is generated and before building begins.
-    public void OnPostGenerateGradleAndroidProject(string basePath)
+#if UNITY_2018_1_OR_NEWER
+    public class UnityWebViewPostprocessBuild : IPostGenerateGradleAndroidProject
     {
-        // ----------------------------------------------------------------------------------
-        // Rewrite AndroidManifest.xml
-        //
+        public void OnPostGenerateGradleAndroidProject(string basePath)
+        {
+            var changed = false;
+            var androidManifest = new AndroidManifest(GetManifestPath(basePath));
 
-        var changed = false;
-        var androidManifest = new AndroidManifest(GetManifestPath(basePath));
-
-        changed = androidManifest.AddApplicationElement("supportsRtl", true) || changed;
-
-        changed = androidManifest.AddApplicationElement("allowBackup", true) || changed;
-
-        changed = androidManifest.SetHardwareAccelerated(true) || changed;
+            changed = androidManifest.AddIntentFilter() || changed;
+            changed = androidManifest.AddApplicationElement("supportsRtl", true) || changed;
+            changed = androidManifest.AddApplicationElement("allowBackup", true) || changed;
+            changed = androidManifest.SetExported(true) || changed;
+            changed = androidManifest.SetHardwareAccelerated(true) || changed;
 
 #if UNITYWEBVIEW_ANDROID_USES_CLEARTEXT_TRAFFIC
-        changed = androidManifest.SetUsesCleartextTraffic(true) || changed;
+            changed = androidManifest.SetUsesCleartextTraffic(true) || changed;
 #endif
 
 #if UNITYWEBVIEW_ANDROID_ENABLE_CAMERA
-        changed = androidManifest.AddCamera() || changed;
+            changed = androidManifest.AddCamera() || changed;
+            changed = androidManifest.AddGallery() || changed;
 #endif
 
 #if UNITYWEBVIEW_ANDROID_ENABLE_MICROPHONE
-        changed = androidManifest.AddMicrophone() || changed;
+            changed = androidManifest.AddMicrophone() || changed;
 #endif
 
-        if (changed)
+            if (changed)
+            {
+                var result = androidManifest.Save();
+                Debug.Log("AndroidManifest.xml overwrite complete: " + result);
+            }
+        }
+
+        public int callbackOrder
         {
-            var result = androidManifest.Save();
-            Debug.Log("AndroidManifest.xml overwrite complete: " + result);
+            get { return 1; }
+        }
+
+        private string GetManifestPath(string basePath)
+        {
+            var pathBuilder = new StringBuilder(basePath);
+            pathBuilder.Append(Path.DirectorySeparatorChar).Append("src");
+            pathBuilder.Append(Path.DirectorySeparatorChar).Append("main");
+            pathBuilder.Append(Path.DirectorySeparatorChar).Append("AndroidManifest.xml");
+            var pathString = pathBuilder.ToString();
+            Debug.Log("Ruta personalizada del manifiesto Android: " + pathString);
+            return pathString;
         }
     }
 
-    public int callbackOrder
+    internal class AndroidXmlDocument : XmlDocument
     {
-        get
+        private string m_Path;
+        protected XmlNamespaceManager nsMgr;
+        public readonly string AndroidXmlNamespace = "http://schemas.android.com/apk/res/android";
+
+        public AndroidXmlDocument(string path)
         {
-            return 1;
+            m_Path = path;
+            using (var reader = new XmlTextReader(m_Path))
+            {
+                reader.Read();
+                Load(reader);
+            }
+            nsMgr = new XmlNamespaceManager(NameTable);
+            nsMgr.AddNamespace("android", AndroidXmlNamespace);
+        }
+
+        public string Save()
+        {
+            return SaveAs(m_Path);
+        }
+
+        public string SaveAs(string path)
+        {
+            using (var writer = new XmlTextWriter(path, new UTF8Encoding(false)))
+            {
+                writer.Formatting = Formatting.Indented;
+                Save(writer);
+            }
+            return path;
         }
     }
 
-    // ----------------------------------------------------------------------------------
-    // Get each file
-    //
-
-    private string GetManifestPath(string basePath)
+    internal class AndroidManifest : AndroidXmlDocument
     {
-        var pathBuilder = new StringBuilder(basePath);
-        pathBuilder.Append(Path.DirectorySeparatorChar).Append("src");
-        pathBuilder.Append(Path.DirectorySeparatorChar).Append("main");
-        pathBuilder.Append(Path.DirectorySeparatorChar).Append("AndroidManifest.xml");
-        var pathString = pathBuilder.ToString();
-        Debug.Log("android custom manifest path: " + pathString);
-        return pathString;
-    }
-}
+        private readonly XmlElement ManifestElement;
+        private readonly XmlElement ApplicationElement;
 
-internal class AndroidXmlDocument : XmlDocument
-{
-    private string m_Path;
-    protected XmlNamespaceManager nsMgr;
-    public readonly string AndroidXmlNamespace = "http://schemas.android.com/apk/res/android";
-
-    public AndroidXmlDocument(string path)
-    {
-        m_Path = path;
-        using (var reader = new XmlTextReader(m_Path))
+        public AndroidManifest(string path) : base(path)
         {
-            reader.Read();
-            Load(reader);
-        }
-        nsMgr = new XmlNamespaceManager(NameTable);
-        nsMgr.AddNamespace("android", AndroidXmlNamespace);
-    }
-
-    public string Save()
-    {
-        return SaveAs(m_Path);
-    }
-
-    public string SaveAs(string path)
-    {
-        using (var writer = new XmlTextWriter(path, new UTF8Encoding(false)))
-        {
-            writer.Formatting = Formatting.Indented;
-            Save(writer);
-        }
-        return path;
-    }
-}
-
-internal class AndroidManifest : AndroidXmlDocument
-{
-    private readonly XmlElement ManifestElement;
-    private readonly XmlElement ApplicationElement;
-
-    public AndroidManifest(string path) : base(path)
-    {
-        ManifestElement = SelectSingleNode("/manifest") as XmlElement;
-        ApplicationElement = SelectSingleNode("/manifest/application") as XmlElement;
-    }
-
-    private XmlAttribute CreateAndroidAttribute(string key, string value)
-    {
-        XmlAttribute attr = CreateAttribute("android", key, AndroidXmlNamespace);
-        attr.Value = value;
-        return attr;
-    }
-
-    internal XmlNode GetActivityWithLaunchIntent()
-    {
-        return
-            SelectSingleNode(
-                "/manifest/application/activity[intent-filter/action/@android:name='android.intent.action.MAIN' and "
-                + "intent-filter/category/@android:name='android.intent.category.LAUNCHER']",
-                nsMgr);
-    }
-
-    internal bool AddApplicationElement(string attribute, bool enabled)
-    {
-        var changed = false;
-        var value = enabled ? "true" : "false";
-
-        var attributeResult = ApplicationElement.GetAttribute(attribute, AndroidXmlNamespace);
-
-        if (attributeResult == null || attributeResult == "" || attributeResult != value)
-        {
-            ApplicationElement.SetAttribute(attribute, AndroidXmlNamespace, value);
-            changed = true;
+            ManifestElement = SelectSingleNode("/manifest") as XmlElement;
+            ApplicationElement = SelectSingleNode("/manifest/application") as XmlElement;
         }
 
-        Debug.Log("succeed in set attribute: " + attribute);
-        return changed;
-    }
+        private XmlAttribute CreateAndroidAttribute(string key, string value)
+        {
+            XmlAttribute attr = CreateAttribute("android", key, AndroidXmlNamespace);
+            attr.Value = value;
+            return attr;
+        }
 
-    internal bool SetUsesCleartextTraffic(bool enabled)
-    {
-        var changed = false;
-        var value = enabled ? "true" : "false";
+        internal XmlNode GetActivityWithLaunchIntent()
+        {
+            return
+                SelectSingleNode(
+                    "/manifest/application/activity[intent-filter/action/@android:name='android.intent.action.MAIN' and "
+                    + "intent-filter/category/@android:name='android.intent.category.LAUNCHER']",
+                    nsMgr);
+        }
+
+        internal bool AddApplicationElement(string attribute, bool enabled)
+        {
+            var changed = false;
+            var value = enabled ? "true" : "false";
+
+            var attributeResult = ApplicationElement.GetAttribute(attribute, AndroidXmlNamespace);
+
+            if (attributeResult == null || attributeResult == "" || attributeResult != value)
+            {
+                ApplicationElement.SetAttribute(attribute, AndroidXmlNamespace, value);
+                changed = true;
+            }
+
+            Debug.Log("Satisfactorio al establecer el atributo: " + attribute);
+            return changed;
+        }
+
+        internal bool SetUsesCleartextTraffic(bool enabled)
+        {
+            var changed = false;
+            var value = enabled ? "true" : "false";
 
 #if UNITY_2022_1_OR_NEWER
-        changed = changed || AddApplicationElement("usesCleartextTraffic", true);
+            changed = changed || AddApplicationElement("usesCleartextTraffic", true);
 #elif UNITY_2018_1_OR_NEWER
-        var attributeResult = ApplicationElement.GetAttribute("usesCleartextTraffic", AndroidXmlNamespace);
-        if (attributeResult != value)
-        {
-            ApplicationElement.SetAttribute("usesCleartextTraffic", AndroidXmlNamespace, (enabled) ? "true" : "false");
-            changed = true;
-        }
+            var attributeResult = ApplicationElement.GetAttribute("usesCleartextTraffic", AndroidXmlNamespace);
+            if (attributeResult != value)
+            {
+                ApplicationElement.SetAttribute("usesCleartextTraffic", AndroidXmlNamespace, value);
+                changed = true;
+            }
 #endif
-        return changed;
-    }
-
-    internal bool SetHardwareAccelerated(bool enabled)
-    {
-        var changed = false;
-        var value = enabled ? "true" : "false";
-
-        var activity = GetActivityWithLaunchIntent() as XmlElement;
-        var attributeResult = activity.GetAttribute("hardwareAccelerated", AndroidXmlNamespace);
-        if (attributeResult != value)
-        {
-            activity.SetAttribute("hardwareAccelerated", AndroidXmlNamespace, (enabled) ? "true" : "false");
-            changed = true;
+            return changed;
         }
 
-        return changed;
-    }
+        internal bool SetExported(bool enabled)
+        {
+            bool changed = false;
+            var value = enabled ? "true" : "false";
 
-    internal bool SetActivityName(string name)
-    {
-        bool changed = false;
+            var activity = GetActivityWithLaunchIntent() as XmlElement;
 
-        var activity = GetActivityWithLaunchIntent() as XmlElement;
-        if (activity.GetAttribute("name", AndroidXmlNamespace) != name)
-        {
-            activity.SetAttribute("name", AndroidXmlNamespace, name);
-            changed = true;
-            Debug.Log("succeed in SetActivityName");
-        }
-        else
-        {
-            Debug.Log("failed in SetActivityName");
-        }
+            if (activity == null)
+            {
+                Debug.LogError("No se encontró la actividad con la intención de lanzamiento.");
+                return false;
+            }
 
-        return changed;
-    }
-
-    internal bool AddCamera()
-    {
-        bool changed = false;
-        if (SelectNodes("/manifest/uses-permission[@android:name='android.permission.CAMERA']", nsMgr).Count == 0)
-        {
-            var elem = CreateElement("uses-permission");
-            elem.Attributes.Append(CreateAndroidAttribute("name", "android.permission.CAMERA"));
-            ManifestElement.AppendChild(elem);
-            changed = true;
-        }
-        if (SelectNodes("/manifest/uses-feature[@android:name='android.hardware.camera']", nsMgr).Count == 0)
-        {
-            var elem = CreateElement("uses-feature");
-            elem.Attributes.Append(CreateAndroidAttribute("name", "android.hardware.camera"));
-            ManifestElement.AppendChild(elem);
-            changed = true;
-        }
-        // cf. https://developer.android.com/training/data-storage/shared/media#media-location-permission
-        if (SelectNodes("/manifest/uses-permission[@android:name='android.permission.ACCESS_MEDIA_LOCATION']", nsMgr).Count == 0)
-        {
-            var elem = CreateElement("uses-permission");
-            elem.Attributes.Append(CreateAndroidAttribute("name", "android.permission.ACCESS_MEDIA_LOCATION"));
-            ManifestElement.AppendChild(elem);
-            changed = true;
-        }
-        return changed;
-    }
-
-    internal bool AddMicrophone()
-    {
-        bool changed = false;
-
-        if (SelectNodes("/manifest/uses-permission[@android:name='android.permission.MICROPHONE']", nsMgr).Count == 0)
-        {
-            var elem = CreateElement("uses-permission");
-            elem.Attributes.Append(CreateAndroidAttribute("name", "android.permission.MICROPHONE"));
-            ManifestElement.AppendChild(elem);
-            changed = true;
-        }
-        if (SelectNodes("/manifest/uses-feature[@android:name='android.hardware.microphone']", nsMgr).Count == 0)
-        {
-            var elem = CreateElement("uses-feature");
-            elem.Attributes.Append(CreateAndroidAttribute("name", "android.hardware.microphone"));
-            ManifestElement.AppendChild(elem);
-            changed = true;
+            var attributeResult = activity.GetAttribute("exported", AndroidXmlNamespace);
+            if (attributeResult != value)
+            {
+                activity.SetAttribute("exported", AndroidXmlNamespace, value);
+                changed = true;
+            }
+            return changed;
         }
 
-        // cf. https://github.com/gree/unity-webview/issues/679
-        // cf. https://github.com/fluttercommunity/flutter_webview_plugin/issues/138#issuecomment-559307558
-        // cf. https://stackoverflow.com/questions/38917751/webview-webrtc-not-working/68024032#68024032
-        // cf. https://stackoverflow.com/questions/40236925/allowing-microphone-accesspermission-in-webview-android-studio-java/47410311#47410311
-        if (SelectNodes("/manifest/uses-permission[@android:name='android.permission.MODIFY_AUDIO_SETTINGS']", nsMgr).Count == 0)
+        internal bool SetHardwareAccelerated(bool enabled)
         {
-            var elem = CreateElement("uses-permission");
-            elem.Attributes.Append(CreateAndroidAttribute("name", "android.permission.MODIFY_AUDIO_SETTINGS"));
-            ManifestElement.AppendChild(elem);
-            changed = true;
-        }
-        if (SelectNodes("/manifest/uses-permission[@android:name='android.permission.RECORD_AUDIO']", nsMgr).Count == 0)
-        {
-            var elem = CreateElement("uses-permission");
-            elem.Attributes.Append(CreateAndroidAttribute("name", "android.permission.RECORD_AUDIO"));
-            ManifestElement.AppendChild(elem);
-            changed = true;
+            var changed = false;
+            var value = enabled ? "true" : "false";
+
+            var activity = GetActivityWithLaunchIntent() as XmlElement;
+
+            if (activity == null)
+            {
+                Debug.LogError("No se encontró la actividad con la intención de lanzamiento.");
+                return false;
+            }
+
+            var attributeResult = activity.GetAttribute("hardwareAccelerated", AndroidXmlNamespace);
+            if (attributeResult != value)
+            {
+                activity.SetAttribute("hardwareAccelerated", AndroidXmlNamespace, value);
+                changed = true;
+            }
+
+            return changed;
         }
 
-        if (SelectNodes("/manifest/uses-permission[@android:name='android.permission.INTERNET']", nsMgr).Count == 0)
+        internal bool SetActivityName(string name)
         {
-            var elem = CreateElement("uses-permission");
-            elem.Attributes.Append(CreateAndroidAttribute("name", "android.permission.INTERNET"));
-            ManifestElement.AppendChild(elem);
-            changed = true;
+            bool changed = false;
+
+            var activity = GetActivityWithLaunchIntent() as XmlElement;
+            if (activity == null)
+            {
+                Debug.LogError("No se encontró la actividad con la intención de lanzamiento.");
+                return false;
+            }
+
+            if (activity.GetAttribute("name", AndroidXmlNamespace) != name)
+            {
+                activity.SetAttribute("name", AndroidXmlNamespace, name);
+                changed = true;
+                Debug.Log("Satisfactorio al establecer el nombre de la actividad");
+            }
+            else
+            {
+                Debug.Log("No se pudo establecer el nombre de la actividad");
+            }
+
+            return changed;
         }
-        if (SelectNodes("/manifest/uses-permission[@android:name='android.permission.ACCESS_NETWORK_STATE']", nsMgr).Count == 0)
+
+        internal bool AddCamera()
         {
-            var elem = CreateElement("uses-permission");
-            elem.Attributes.Append(CreateAndroidAttribute("name", "android.permission.ACCESS_NETWORK_STATE"));
-            ManifestElement.AppendChild(elem);
-            changed = true;
+            bool changed = false;
+            if (SelectNodes("/manifest/uses-permission[@android:name='android.permission.CAMERA']", nsMgr).Count == 0)
+            {
+                var elem = CreateElement("uses-permission");
+                elem.Attributes.Append(CreateAndroidAttribute("name", "android.permission.CAMERA"));
+                ManifestElement.AppendChild(elem);
+                changed = true;
+            }
+            if (SelectNodes("/manifest/uses-feature[@android:name='android.hardware.camera']", nsMgr).Count == 0)
+            {
+                var elem = CreateElement("uses-feature");
+                elem.Attributes.Append(CreateAndroidAttribute("name", "android.hardware.camera"));
+                ManifestElement.AppendChild(elem);
+                changed = true;
+            }
+            if (SelectNodes("/manifest/uses-permission[@android:name='android.permission.ACCESS_MEDIA_LOCATION']", nsMgr).Count == 0)
+            {
+                var elem = CreateElement("uses-permission");
+                elem.Attributes.Append(CreateAndroidAttribute("name", "android.permission.ACCESS_MEDIA_LOCATION"));
+                ManifestElement.AppendChild(elem);
+                changed = true;
+            }
+            if (SelectNodes("/manifest/queries", nsMgr).Count == 0)
+            {
+                var elem = CreateElement("queries");
+                ManifestElement.AppendChild(elem);
+                changed = true;
+            }
+            if (SelectNodes("/manifest/queries/intent/action[@android:name='android.media.action.IMAGE_CAPTURE']", nsMgr).Count == 0)
+            {
+                var action = CreateElement("action");
+                action.Attributes.Append(CreateAndroidAttribute("name", "android.media.action.IMAGE_CAPTURE"));
+                var intent = CreateElement("intent");
+                intent.AppendChild(action);
+                var queries = SelectSingleNode("/manifest/queries") as XmlElement;
+                queries.AppendChild(intent);
+                changed = true;
+            }
+            return changed;
         }
-        if (SelectNodes("/manifest/uses-permission[@android:name='android.permission.WRITE_EXTERNAL_STORAGE']", nsMgr).Count == 0)
+
+        internal bool AddGallery()
         {
-            var elem = CreateElement("uses-permission");
-            elem.Attributes.Append(CreateAndroidAttribute("name", "android.permission.WRITE_EXTERNAL_STORAGE"));
-            ManifestElement.AppendChild(elem);
-            changed = true;
+            bool changed = false;
+            if (SelectNodes("/manifest/uses-permission[@android:name='android.permission.READ_MEDIA_IMAGES']", nsMgr).Count == 0)
+            {
+                var elem = CreateElement("uses-permission");
+                elem.Attributes.Append(CreateAndroidAttribute("name", "android.permission.READ_MEDIA_IMAGES"));
+                ManifestElement.AppendChild(elem);
+                changed = true;
+            }
+            if (SelectNodes("/manifest/uses-permission[@android:name='android.permission.READ_MEDIA_VIDEO']", nsMgr).Count == 0)
+            {
+                var elem = CreateElement("uses-permission");
+                elem.Attributes.Append(CreateAndroidAttribute("name", "android.permission.READ_MEDIA_VIDEO"));
+                ManifestElement.AppendChild(elem);
+                changed = true;
+            }
+            if (SelectNodes("/manifest/uses-permission[@android:name='android.permission.READ_MEDIA_AUDIO']", nsMgr).Count == 0)
+            {
+                var elem = CreateElement("uses-permission");
+                elem.Attributes.Append(CreateAndroidAttribute("name", "android.permission.READ_MEDIA_AUDIO"));
+                ManifestElement.AppendChild(elem);
+                changed = true;
+            }
+            return changed;
         }
-        return changed;
+
+        internal bool AddIntentFilter()
+        {
+            bool changed = false;
+
+            var intentFilterNode = SelectSingleNode("/manifest/application/activity[intent-filter/action/@android:name='android.intent.action.MAIN' and intent-filter/category/@android:name='android.intent.category.LAUNCHER']", nsMgr);
+
+            if (intentFilterNode == null)
+            {
+                var activityElement = SelectSingleNode("/manifest/application/activity", nsMgr) as XmlElement;
+
+                if (activityElement != null)
+                {
+                    var intentFilter = CreateElement("intent-filter");
+
+                    var action = CreateElement("action");
+                    action.Attributes.Append(CreateAndroidAttribute("name", "android.intent.action.MAIN"));
+                    intentFilter.AppendChild(action);
+
+                    var category = CreateElement("category");
+                    category.Attributes.Append(CreateAndroidAttribute("name", "android.intent.category.LAUNCHER"));
+                    intentFilter.AppendChild(category);
+
+                    activityElement.AppendChild(intentFilter);
+                    changed = true;
+                    Debug.Log("Intent-filter agregado exitosamente.");
+                }
+            }
+            else
+            {
+                Debug.Log("El intent-filter ya está presente.");
+            }
+
+            return changed;
+        }
     }
 }
-#endif
-#endif
+#endif // UNITY_2018_1_OR_NEWER
+#endif // UNITY_EDITOR

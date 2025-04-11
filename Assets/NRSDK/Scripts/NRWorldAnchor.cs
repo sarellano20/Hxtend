@@ -75,6 +75,7 @@ namespace NRKernal.Persistence
             return NRWorldAnchorStore.Instance.SetEstimateRange(AnchorHandle, angle, distance);
         }
 
+        [Obsolete()]
         public bool GetEstimateRange(ref float angle, ref NREstimateDistance distance)
         {
             return NRWorldAnchorStore.Instance.GetEstimateRange(AnchorHandle, ref angle, ref distance);

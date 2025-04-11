@@ -1,23 +1,8 @@
-/**
-* Copyright (c) 2021 Vuplex Inc. All rights reserved.
-*
-* Licensed under the Vuplex Commercial Software Library License, you may
-* not use this file except in compliance with the License. You may obtain
-* a copy of the License at
-*
-*     https://vuplex.com/commercial-library-license
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
 using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using Vuplex.WebView.Internal;
-using UnityEngine.XR; // Para VR
+using UnityEngine.XR;
 
 namespace Vuplex.WebView {
 
@@ -30,17 +15,11 @@ namespace Vuplex.WebView {
             }
         }
 
-        [Label("Initial Resolution (px / Unity unit)")]
-        [Tooltip("You can change this to make web content appear larger or smaller.")]
         [HideInInspector]
-        public float InitialResolution = 2048; // Ajuste de resolución para balancear calidad y rendimiento
+        public float InitialResolution = 2048;
 
-        [Label("Native On-Screen Keyboard (Android and iOS only)")]
-        [Header("Platform-specific")]
-        [Tooltip("Determines whether the operating system's native on-screen keyboard is automatically shown when a text input in the webview is focused.")]
         public bool NativeOnScreenKeyboardEnabled;
 
-        [Obsolete("The static WebViewPrefab.ScrollSensitivity property is obsolete.")]
         public static float ScrollSensitivity { get; set; }
 
         [HideInInspector]
@@ -56,7 +35,7 @@ namespace Vuplex.WebView {
             var webViewPrefab = gameObject.GetComponent<WebViewPrefab>();
             webViewPrefab._sizeForInitialization = new Vector2(width, height);
             webViewPrefab._options = options;
-            webViewPrefab.Resize(width, height); // Redimensiona correctamente
+            webViewPrefab.Resize(width, height);
             return webViewPrefab;
         }
 
@@ -74,7 +53,7 @@ namespace Vuplex.WebView {
                 WebView.Resize(width, height);
             }
             _setViewSize(width, height);
-            WebView.SetResolution(2048); // Resolución ajustada para mejorar rendimiento
+            WebView.SetResolution(2048);
         }
 
         Vector2 _sizeForInitialization = Vector2.zero;
@@ -153,12 +132,22 @@ namespace Vuplex.WebView {
 
         void Start() {
             _initWebViewPrefab();
-            Application.targetFrameRate = 60; // Limita los FPS a 60
-            Input.multiTouchEnabled = false; // Desactiva multi-touch si no es necesario
+            Application.targetFrameRate = 60;
+            Input.multiTouchEnabled = false;
             
-            // Configura para VR, ajusta la escala si es necesario
             if (XRSettings.enabled) {
-                XRSettings.eyeTextureResolutionScale = 1.0f; // Ajusta según el rendimiento
+                XRSettings.eyeTextureResolutionScale = 1.0f;
+            }
+
+            // Asegurar que siempre esté en pantalla completa con buena resolución
+            if (WebView != null) {
+             WebView.LoadProgressChanged += (sender, progress) => {
+                if (progress.Progress == 1.0f) { // Cuando la carga esté completa
+                float width = Screen.width / 100f;
+                float height = Screen.height / 100f;
+                Resize(width, height);
+            }
+            };
             }
         }
     }

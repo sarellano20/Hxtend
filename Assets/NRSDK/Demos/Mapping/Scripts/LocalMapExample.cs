@@ -239,7 +239,6 @@ namespace NRKernal.NRExamples
 
             if (success)
             {
-                MapQualityIndicator.Settings.angleRange = 180;
                 MapQualityIndicator.SetCurrentAnchor(anchor, false);
 
                 await ShowMapQualityIndicator(anchor);
