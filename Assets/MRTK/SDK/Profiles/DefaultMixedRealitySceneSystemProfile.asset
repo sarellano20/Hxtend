@@ -16,7 +16,7 @@ MonoBehaviour:
   useManagerScene: 1
   managerScene:
     Name: HandTrackingHub
-    Path: Assets/Scenes/Scenes/HandTrackingHub.unity
+    Path: Assets/Scenes/HxtendScenes/HandTrackingHub.unity
     Included: 0
     BuildIndex: -1
     Tag: Untagged

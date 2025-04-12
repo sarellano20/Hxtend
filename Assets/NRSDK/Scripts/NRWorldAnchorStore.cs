@@ -215,6 +215,7 @@ namespace NRKernal.Persistence
             return false;
         }
 
+        [Obsolete()]
         public bool SetEstimateRange(UInt64 anchor_handle, float angle, NREstimateDistance distance)
         {
 #if UNITY_EDITOR
@@ -224,7 +225,7 @@ namespace NRKernal.Persistence
                 m_NativeMapping.SetEstimateDistanceRange(anchor_handle, distance);
         }
 
-
+        [Obsolete()]
         public bool GetEstimateRange(UInt64 anchor_handle, ref float angle, ref NREstimateDistance distance)
         {
 

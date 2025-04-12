@@ -47,8 +47,6 @@ public class NRProjectConfigEditor : UnityEditor.Editor
 
         EditorGUILayout.Space();
         NREditorUtility.BoolField(projectConfig, "supportMultiResume", ref projectConfig.supportMultiResume, ref modify);
-
-
         EditorGUILayout.EndVertical();
 
         EditorGUILayout.Space();
@@ -57,6 +55,14 @@ public class NRProjectConfigEditor : UnityEditor.Editor
         EditorGUILayout.BeginVertical(EditorStyles.helpBox);
         NREditorUtility.ObjectField<TextAsset>(projectConfig, projectConfig.licenseAsset, "license", false, asset => projectConfig.licenseAsset = (TextAsset)asset, ref modify);
         EditorGUILayout.EndVertical();
+
+        EditorGUILayout.Space();
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("NativeSessionManager", EditorStyles.boldLabel);
+        EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+        NREditorUtility.BoolField(projectConfig, "enable", ref projectConfig.enableNativeSessionManager, ref modify);
+        EditorGUILayout.EndVertical();
+
 
         if (modify)
         {

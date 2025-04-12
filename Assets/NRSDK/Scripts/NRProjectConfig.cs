@@ -15,6 +15,8 @@ namespace NRKernal
     [System.Serializable]
     public class NRProjectConfig : ScriptableObject
     {
+        public const string ENABLE_NATIVE_SESSION_MANAGER = nameof(ENABLE_NATIVE_SESSION_MANAGER);
+
         public List<NRDeviceCategory> targetDevices = new List<NRDeviceCategory>
         {
             NRDeviceCategory.REALITY,
@@ -25,6 +27,8 @@ namespace NRKernal
         public bool supportMultiResume = true;
 
         public TextAsset licenseAsset = null;
+
+        public bool enableNativeSessionManager = false;
 
         public string GetTargetDeviceTypesDesc()
         {
@@ -40,5 +44,6 @@ namespace NRKernal
             }
             return devices;
         }
+
     }
 }

@@ -1,0 +1,748 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-5735713292813936590
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1c2918ba0e7451694416d42d69e0944, type: 3}
+  m_Name: WitComposerData
+  m_EditorClassIdentifier: 
+  canvases: []
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae5a46bda3295124c99b0e6537ac7252, type: 3}
+  m_Name: hxtendtoken
+  m_EditorClassIdentifier: 
+  _clientAccessToken: HQDFPUQMNNWLNOW6OSPKYRPZ7NTQG3T6
+  _appInfo:
+    name: hxtend
+    id: 1065523938717499
+    lang: en
+    isPrivate: 1
+    createdAt: 2025-02-28T08:39:29-0800
+    trainingStatus: 1
+    lastTrainDuration: 64
+    lastTrainedAt: 2025-03-19T15:10:43-0700
+    nextTrainAt: 2025-03-19T15:09:39-0700
+    intents:
+    - id: 674001418434771
+      name: Eighty_five_inches
+      entities:
+      - name: Eighty_five:Eighty_five
+        id: 1050954680204624
+    - id: 516516921217426
+      name: Fifty_five_inches
+      entities:
+      - name: Fifty_five:Fifty_five
+        id: 475341995542566
+    - id: 966652532328270
+      name: One_hundred_twenty_inches
+      entities:
+      - name: One_hundred_twenty_inches:One_hundred_twenty_inches
+        id: 1157766075663654
+    - id: 629526820069032
+      name: Seventy_five_inches
+      entities:
+      - name: Seventy_five:Seventy_five
+        id: 1228808782105333
+    - id: 652908427318556
+      name: Sixty_five_inches
+      entities:
+      - name: Seventy_five:Seventy_five
+        id: 1228808782105333
+      - name: Sixty_five:Sixty_five
+        id: 993734396200980
+    - id: 993366818980413
+      name: close_app
+      entities:
+      - name: close_app:close_app
+        id: 1169940947994332
+    - id: 967339195582667
+      name: follow_me
+      entities:
+      - name: follow_me:follow_me
+        id: 1643120640415871
+    - id: 717406437277566
+      name: recenter_objects
+      entities:
+      - name: recenter_objects:recenter_objects
+        id: 643891075057742
+    - id: 665970282645882
+      name: reset_monitors
+      entities: []
+    - id: 1433040998103500
+      name: stop_follow
+      entities:
+      - name: stop_follow:stop_follow
+        id: 1340791180471426
+    entities:
+    - name: Eighty_five
+      id: 1197868225105705
+      lookups:
+      - free-text
+      - keywords
+      roles:
+      - name: Eighty_five
+        id: 1050954680204624
+      keywords:
+      - keyword: Eighty
+        synonyms:
+        - eighty
+    - name: Fifty_five
+      id: 9607771392615035
+      lookups:
+      - free-text
+      - keywords
+      roles:
+      - name: Fifty_five
+        id: 475341995542566
+      keywords:
+      - keyword: Fifty
+        synonyms:
+        - fifty
+      - keyword: five
+        synonyms:
+        - five
+    - name: One_hundred_twenty_inches
+      id: 1027049142626667
+      lookups:
+      - free-text
+      - keywords
+      roles:
+      - name: One_hundred_twenty_inches
+        id: 1157766075663654
+      keywords:
+      - keyword: hundred
+        synonyms:
+        - hundred
+      - keyword: one
+        synonyms:
+        - one
+    - name: Seventy_five
+      id: 994771622230514
+      lookups:
+      - free-text
+      - keywords
+      roles:
+      - name: Seventy_five
+        id: 1228808782105333
+      keywords:
+      - keyword: Seventy
+        synonyms:
+        - seventy
+    - name: Sixty_five
+      id: 954324756785206
+      lookups:
+      - free-text
+      - keywords
+      roles:
+      - name: Sixty_five
+        id: 993734396200980
+      keywords:
+      - keyword: Sixty
+        synonyms:
+        - sixty
+    - name: close_app
+      id: 1146422073848829
+      lookups:
+      - free-text
+      - keywords
+      roles:
+      - name: close_app
+        id: 1169940947994332
+      keywords:
+      - keyword: close
+        synonyms:
+        - close
+      - keyword: exit
+        synonyms:
+        - exit
+    - name: follow_me
+      id: 631192626370810
+      lookups:
+      - free-text
+      - keywords
+      roles:
+      - name: follow_me
+        id: 1643120640415871
+      keywords:
+      - keyword: follow
+        synonyms:
+        - follow
+    - name: recenter_objects
+      id: 997183399183547
+      lookups:
+      - free-text
+      - keywords
+      roles:
+      - name: recenter_objects
+        id: 643891075057742
+      keywords:
+      - keyword: Reposition
+        synonyms:
+        - reposition
+      - keyword: Reset
+        synonyms:
+        - reset
+      - keyword: recenter
+        synonyms:
+        - recenter
+    - name: stop_follow
+      id: 1026664362671909
+      lookups:
+      - free-text
+      - keywords
+      roles:
+      - name: stop_follow
+        id: 1340791180471426
+      keywords:
+      - keyword: End
+        synonyms:
+        - end
+      - keyword: stop
+        synonyms:
+        - stop
+    traits: []
+    versionTags: []
+    voices:
+    - name: wit$British Butler
+      locale: en_GB
+      gender: male
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Cael
+      locale: en_US
+      gender: male
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Cam
+      locale: en_US
+      gender: male
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Carl
+      locale: en_US
+      gender: male
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Cartoon Baby
+      locale: en_US
+      gender: nonbinary
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Cartoon Kid
+      locale: en_US
+      gender: female
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Cartoon Villain
+      locale: en_US
+      gender: female
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Charlie
+      locale: en_US
+      gender: male
+      styles:
+      - default
+      - soft
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Cockney Accent
+      locale: en_GB
+      gender: nonbinary
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Cody
+      locale: en_US
+      gender: male
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Colin
+      locale: en_CA
+      gender: male
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Connor
+      locale: en_US
+      gender: male
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Cooper
+      locale: en_US
+      gender: male
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Disaffected
+      locale: en_US
+      gender: female
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Hollywood
+      locale: en_US
+      gender: female
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Kenyan Accent
+      locale: en_US
+      gender: female
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Overconfident
+      locale: en_US
+      gender: male
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Pirate
+      locale: en_GB
+      gender: male
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Prospector
+      locale: en_US
+      gender: male
+      styles:
+      - default
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Railey
+      locale: en_US
+      gender: female
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Rebecca
+      locale: en_US
+      gender: female
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Remi
+      locale: en_US
+      gender: female
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Rosie
+      locale: en_CA
+      gender: female
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Rubie
+      locale: en_US
+      gender: female
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Southern Accent
+      locale: en_US
+      gender: male
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Surfer
+      locale: en_US
+      gender: male
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Trendy
+      locale: en_US
+      gender: female
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Vampire
+      locale: en_US
+      gender: male
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Whimsical
+      locale: en_GB
+      gender: female
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+    - name: wit$Wizard
+      locale: en_GB
+      gender: male
+      styles:
+      - default
+      - soft
+      - formal
+      - fast
+      - projected
+      supported_features:
+      - style
+      - pitch
+      - speed
+      - sfx
+      - viseme_events
+      - phoneme_events
+      - word_events
+  _configData:
+  - {fileID: -5735713292813936590}
+  _configurationId: a8de9707-2247-44ff-86ef-146056adbea4
+  _requestType: 0
+  _requestTimeoutMs: 10000
+  endpointConfiguration:
+    _uriScheme: 
+    _authority: 
+    _port: 0
+    _witApiVersion: 
+    _message: 
+    _speech: 
+    _dictation: 
+    _synthesize: 
+    _event: 
+    _converse: 
+  isDemoOnly: 0
+  useIntentAttributes: 1
+  useConduit: 1
+  _manifestLocalPath: ConduitManifest-1af7f15c-8da5-4a85-8979-0ad2a065ee59.json
+  excludedAssemblies:
+  - Oculus.Voice.Demo, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+  - Meta.WitAi.Samples, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
+  relaxedResolution: 0

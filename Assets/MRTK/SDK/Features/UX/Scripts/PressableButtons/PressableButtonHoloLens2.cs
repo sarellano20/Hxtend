@@ -13,10 +13,6 @@ namespace Microsoft.MixedReality.Toolkit.UI
     public class PressableButtonHoloLens2 : PressableButton
     {
         [SerializeField]
-        [Tooltip("The icon and text content moving inside the button.")]
-        private GameObject movingButtonIconText = null;
-
-        [SerializeField]
         [Tooltip("The visuals which become compressed (scaled) along the z-axis when pressed.")]
         private GameObject compressableButtonVisuals = null;
 
@@ -34,7 +30,6 @@ namespace Microsoft.MixedReality.Toolkit.UI
                 {
                     initialCompressableButtonVisualsLocalScale = compressableButtonVisuals.transform.localScale;
                 }
-
             }
         }
 
@@ -88,25 +83,6 @@ namespace Microsoft.MixedReality.Toolkit.UI
             }
         }
 
-        /// <summary>
-        /// Public property to set the moving content part(icon and text) of the button. 
-        /// This content part moves 1/2 distance of the front cage 
-        /// </summary>
-        public GameObject MovingButtonIconText
-        {
-            get
-            {
-                return movingButtonIconText;
-            }
-            set
-            {
-                if (movingButtonIconText != value)
-                {
-                    movingButtonIconText = value;
-                }
-            }
-        }
-
         /// <inheritdoc />
         protected override void UpdateMovingVisualsPosition()
         {
@@ -130,12 +106,6 @@ namespace Microsoft.MixedReality.Toolkit.UI
 
                 scale.z = initialCompressableButtonVisualsLocalScale.z * pressPercentage;
                 compressableButtonVisuals.transform.localScale = scale;
-            }
-
-            if (movingButtonIconText != null)
-            {
-                // Always move relative to startPushDistance
-                movingButtonIconText.transform.localPosition = GetLocalPositionAlongPushDirection((CurrentPushDistance - startPushDistance) / 2.0f);
             }
         }
 
