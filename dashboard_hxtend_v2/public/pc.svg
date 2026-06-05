@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="147.566" height="96" viewBox="0 0 147.566 96">
+  <defs>
+    <clipPath id="clip-path">
+      <rect width="76" height="44" fill="none"/>
+    </clipPath>
+    <clipPath id="clip-path-2">
+      <rect width="76" height="9" fill="none"/>
+    </clipPath>
+  </defs>
+  <g id="Group_13" data-name="Group 13" transform="translate(-56.157 -577.702)">
+    <path id="Path_38" data-name="Path 38" d="M183.948,774.146h32a1.778,1.778,0,0,0,1.778-1.778V769.7H182.17v2.667A1.778,1.778,0,0,0,183.948,774.146Z" transform="translate(-70.007 -106.667)" fill="#888"/>
+    <path id="Path_39" data-name="Path 39" d="M201.089,778.177l2.5-6.015a1.778,1.778,0,0,0-1.642-2.46H147.718v2.667a1.778,1.778,0,0,1-1.778,1.778h-32a1.778,1.778,0,0,1-1.778-1.778V769.7H57.937a1.778,1.778,0,0,0-1.642,2.46l2.5,6.015a3.556,3.556,0,0,0,3.284,2.192H197.8A3.555,3.555,0,0,0,201.089,778.177Z" transform="translate(0 -106.667)" fill="#a7a9ac"/>
+    <path id="Rectangle_5" data-name="Rectangle 5" d="M8,0H116.444a8,8,0,0,1,8,8V85.333a0,0,0,0,1,0,0H0a0,0,0,0,1,0,0V8A8,8,0,0,1,8,0Z" transform="translate(67.718 577.702)" fill="#a7a9ac"/>
+    <path id="Rectangle_6" data-name="Rectangle 6" d="M4,0H113.333a4,4,0,0,1,4,4V81.778a0,0,0,0,1,0,0H0a0,0,0,0,1,0,0V4A4,4,0,0,1,4,0Z" transform="translate(71.274 581.258)" fill="#fff"/>
+    <g id="Repeat_Grid_5" data-name="Repeat Grid 5" transform="translate(75.182 598.702)" clip-path="url(#clip-path)">
+      <g transform="translate(-75.182 -598.702)">
+        <g id="Repeat_Grid_4" data-name="Repeat Grid 4" transform="translate(75.182 606.702)" clip-path="url(#clip-path-2)">
+          <g transform="translate(-75.182 -601.702)">
+            <rect id="Rectangle_7" data-name="Rectangle 7" width="16" height="9" rx="1" transform="translate(75.182 601.702)" fill="#ddd"/>
+          </g>
+          <g transform="translate(-55.182 -601.702)">
+            <rect id="Rectangle_7-2" data-name="Rectangle 7" width="16" height="9" rx="1" transform="translate(75.182 601.702)" fill="#ddd"/>
+          </g>
+          <g transform="translate(-35.182 -601.702)">
+            <rect id="Rectangle_7-3" data-name="Rectangle 7" width="16" height="9" rx="1" transform="translate(75.182 601.702)" fill="#ddd"/>
+          </g>
+          <g transform="translate(-15.182 -601.702)">
+            <rect id="Rectangle_7-4" data-name="Rectangle 7" width="16" height="9" rx="1" transform="translate(75.182 601.702)" fill="#ddd"/>
+          </g>
+        </g>
+        <rect id="Rectangle_8" data-name="Rectangle 8" width="36" height="4" rx="1" transform="translate(75.182 598.702)" fill="#ddd"/>
+      </g>
+      <g transform="translate(-75.182 -571.702)">
+        <g id="Repeat_Grid_4-2" data-name="Repeat Grid 4" transform="translate(75.182 606.702)" clip-path="url(#clip-path-2)">
+          <g transform="translate(-75.182 -601.702)">
+            <rect id="Rectangle_7-5" data-name="Rectangle 7" width="16" height="9" rx="1" transform="translate(75.182 601.702)" fill="#ddd"/>
+          </g>
+          <g transform="translate(-55.182 -601.702)">
+            <rect id="Rectangle_7-6" data-name="Rectangle 7" width="16" height="9" rx="1" transform="translate(75.182 601.702)" fill="#ddd"/>
+          </g>
+          <g transform="translate(-35.182 -601.702)">
+            <rect id="Rectangle_7-7" data-name="Rectangle 7" width="16" height="9" rx="1" transform="translate(75.182 601.702)" fill="#ddd"/>
+          </g>
+          <g transform="translate(-15.182 -601.702)">
+            <rect id="Rectangle_7-8" data-name="Rectangle 7" width="16" height="9" rx="1" transform="translate(75.182 601.702)" fill="#ddd"/>
+          </g>
+        </g>
+        <rect id="Rectangle_8-2" data-name="Rectangle 8" width="36" height="4" rx="1" transform="translate(75.182 598.702)" fill="#ddd"/>
+      </g>
+    </g>
+  </g>
+</svg>

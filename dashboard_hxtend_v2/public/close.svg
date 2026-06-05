@@ -1,0 +1,10 @@
+<svg id="close" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <circle id="bg" cx="16" cy="16" r="16" fill="#9ea0af" opacity="0.15"/>
+  <g id="icn-close" transform="translate(-910.5 -332.5)">
+    <rect id="bg-2" data-name="bg" width="16" height="16" transform="translate(918.5 340.5)" fill="none"/>
+    <g id="icn" transform="translate(-0.5 -1)">
+      <path id="Path_1309" data-name="Path 1309" d="M0,0,10,10" transform="translate(932 344.5) rotate(90)" fill="none" stroke="#444" stroke-width="1.75"/>
+      <path id="Path_1310" data-name="Path 1310" d="M920.621,342.665l10,10" transform="translate(1.379 1.835)" fill="none" stroke="#444" stroke-width="1.75"/>
+    </g>
+  </g>
+</svg>

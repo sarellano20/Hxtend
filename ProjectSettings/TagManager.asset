@@ -5,8 +5,6 @@ TagManager:
   serializedVersion: 2
   tags:
   - Growable
-  - Detectable
-  - AvoidOverlap
   layers:
   - Default
   - TransparentFX
@@ -39,7 +37,7 @@ TagManager:
   - 
   - 
   - 
-  - Spatial Awareness
+  - 
   m_SortingLayers:
   - name: Default
     uniqueID: 0

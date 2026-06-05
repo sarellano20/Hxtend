@@ -1,0 +1,40 @@
+{
+  "name": "unlimix",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "next:dev": "next dev",
+    "dev": "concurrently \"npm run next:dev\" \"npm run realtime\" \"npm run peer\" \"npm run xreal:bridge\"",
+    "realtime": "node realtime-server/server.js",
+    "xreal:bridge": "bash xreal_bridge/run_bridge.sh",
+    "peer": "peerjs --port 9001 --key peerjs --path /",
+    "peer2": "peerjs --port 9002 --key peerjs --path /",
+    "peer3": "peerjs --port 9003 --key peerjs --path /",
+    "dev:all": "npm run dev",
+    "xdev": "npm i && npm run dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@emotion/react": "^11.10.5",
+    "@emotion/styled": "^11.10.5",
+    "@mui/icons-material": "^5.10.14",
+    "@mui/material": "^5.10.14",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "next": "13.0.3",
+    "peer": "^1.0.2",
+    "peerjs": "^1.5.4",
+    "qrcode.react": "^3.1.0",
+    "react": "18.2.0",
+    "react-dom": "18.2.0",
+    "react-hot-toast": "^2.4.0",
+    "react-material-ui-carousel": "^3.4.2",
+    "socket.io": "^4.8.3",
+    "socket.io-client": "^4.7.5"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0"
+  }
+}

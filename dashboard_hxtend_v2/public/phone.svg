@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+  <g id="devices" transform="translate(-144 -658)">
+    <g id="Rectangle_44" data-name="Rectangle 44" transform="translate(144 658)" fill="#dfdfdf" stroke="#414042" stroke-width="3">
+      <rect width="88" height="56" rx="4" stroke="none"/>
+      <rect x="1.5" y="1.5" width="85" height="53" rx="2.5" fill="none"/>
+    </g>
+    <g id="Rectangle_45" data-name="Rectangle 45" transform="translate(220 670)" fill="#dfdfdf" stroke="#414042" stroke-width="2">
+      <rect width="24" height="48" rx="4" stroke="none"/>
+      <rect x="1" y="1" width="22" height="46" rx="3" fill="none"/>
+    </g>
+    <path id="Rectangle_46" data-name="Rectangle 46" d="M0,0H40a0,0,0,0,1,0,0V5a2,2,0,0,1-2,2H2A2,2,0,0,1,0,5V0A0,0,0,0,1,0,0Z" transform="translate(168 711)" fill="#414042"/>
+  </g>
+</svg>

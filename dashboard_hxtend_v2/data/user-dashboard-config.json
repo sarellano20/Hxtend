@@ -1,0 +1,140 @@
+{
+  "1": {
+    "plan": {
+      "id": "basic",
+      "name": "Basic Plan",
+      "monitors": 2
+    },
+    "monitorLayout": [
+      {
+        "id": "monitor-1",
+        "title": "Main Monitor",
+        "locked": false
+      },
+      {
+        "id": "monitor-2",
+        "title": "Second Monitor",
+        "locked": false
+      },
+      {
+        "id": "monitor-3",
+        "title": "Third Monitor",
+        "locked": true
+      }
+    ],
+    "processorsByMonitorId": {
+      "monitor-1": {
+        "port": 8001,
+        "type": "Endoscopy"
+      },
+      "monitor-2": {
+        "port": 8002,
+        "type": "Endoscopy"
+      },
+      "monitor-3": {
+        "port": 8003
+      }
+    },
+    "updatedAt": "2026-03-12T20:15:46.608Z"
+  },
+  "1773020320553": {
+    "monitorLayout": [
+      {
+        "id": "monitor-1",
+        "title": "Main Monitor",
+        "locked": false
+      },
+      {
+        "id": "monitor-2",
+        "title": "Second Monitor",
+        "locked": false
+      },
+      {
+        "id": "monitor-3",
+        "title": "Third Monitor",
+        "locked": true
+      }
+    ],
+    "processorsByMonitorId": {
+      "monitor-1": "Endoscopy"
+    },
+    "updatedAt": "2026-03-10T20:19:58.310Z"
+  },
+  "1779120156487": {
+    "plan": {
+      "id": "basic",
+      "name": "Basic Plan",
+      "monitors": 2
+    },
+    "monitorLayout": [
+      {
+        "id": "monitor-1",
+        "title": "Main Monitor",
+        "locked": false
+      },
+      {
+        "id": "monitor-2",
+        "title": "Second Monitor",
+        "locked": false
+      },
+      {
+        "id": "monitor-3",
+        "title": "Third Monitor",
+        "locked": true
+      }
+    ],
+    "processorsByMonitorId": {
+      "monitor-1": {
+        "port": 8001,
+        "type": ""
+      },
+      "monitor-2": {
+        "port": 8002,
+        "type": ""
+      },
+      "monitor-3": {
+        "port": 8003
+      }
+    },
+    "updatedAt": "2026-05-20T02:01:27.632Z"
+  },
+  "1779124468301": {
+    "plan": {
+      "id": "basic",
+      "name": "Basic Plan",
+      "monitors": 2
+    },
+    "monitorLayout": [
+      {
+        "id": "monitor-1",
+        "title": "Main Monitor",
+        "locked": false
+      },
+      {
+        "id": "monitor-2",
+        "title": "Second Monitor",
+        "locked": false
+      },
+      {
+        "id": "monitor-3",
+        "title": "Third Monitor",
+        "locked": true
+      }
+    ],
+    "processorsByMonitorId": {
+      "monitor-1": {
+        "port": 8001,
+        "type": "Endoscopy"
+      },
+      "monitor-2": {
+        "port": 8002,
+        "type": ""
+      },
+      "monitor-3": {
+        "port": 8003,
+        "type": ""
+      }
+    },
+    "updatedAt": "2026-05-18T17:15:41.910Z"
+  }
+}

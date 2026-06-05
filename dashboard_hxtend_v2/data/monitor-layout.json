@@ -1,0 +1,29 @@
+[
+  {
+    "id": "monitor-1",
+    "title": "Main Monitor",
+    "locked": false,
+    "slot": 0,
+    "sourcePort": 8001,
+    "unityUrl": "http://localhost:8001/feed",
+    "feedUrl": "/api/hxtend/feed?port=8001"
+  },
+  {
+    "id": "monitor-2",
+    "title": "Second Monitor",
+    "locked": false,
+    "slot": 1,
+    "sourcePort": 8002,
+    "unityUrl": "http://localhost:8002/feed",
+    "feedUrl": "/api/hxtend/feed?port=8002"
+  },
+  {
+    "id": "monitor-3",
+    "title": "Third Monitor",
+    "locked": true,
+    "slot": 2,
+    "sourcePort": 8003,
+    "unityUrl": "http://localhost:8003/feed",
+    "feedUrl": "/api/hxtend/feed?port=8003"
+  }
+]

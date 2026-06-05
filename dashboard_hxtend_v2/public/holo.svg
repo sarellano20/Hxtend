@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="127.652" height="70.838" viewBox="0 0 127.652 70.838">
+  <g id="Holo_devices" data-name="Holo devices" transform="translate(-66.331 -142.054)">
+    <circle id="Ellipse_8" data-name="Ellipse 8" cx="1.405" cy="1.405" r="1.405" transform="translate(128.752 158.462)" fill="#414042"/>
+    <path id="Path_30" data-name="Path 30" d="M130.156,177.73h60.053a3.74,3.74,0,0,0,3.74-3.669c.084-4.263.069-11.05-.761-13.694-2.318-7.394-6.878-13.679-19.146-15.416a307.543,307.543,0,0,0-43.885-2.9,307.547,307.547,0,0,0-43.885,2.9C74,146.687,69.443,152.973,67.125,160.366c-.829,2.645-.844,9.431-.761,13.694a3.741,3.741,0,0,0,3.74,3.669h60.053Z" fill="#222"/>
+    <path id="Path_31" data-name="Path 31" d="M202.678,243.438c-2.953,13.252-6.609,22.186-11.046,26.982s-8.759,4.059-12.623,4.471a115.548,115.548,0,0,1-12.313.088c-2.032-.16-4.383-.51-6.755-4.653-2.3-4.026-5.726-18.705-10.76-18.705s-8.455,14.68-10.759,18.705c-2.372,4.143-4.722,4.492-6.755,4.653a115.554,115.554,0,0,1-12.313-.088c-3.864-.413-8.186.325-12.623-4.471s-8.092-13.73-11.045-26.982Z" transform="translate(-19.026 -65.708)" fill="#414042" opacity="0.4"/>
+    <path id="Path_32" data-name="Path 32" d="M77.053,243.438s.809,10.083,3.792,16.214C87.193,272.7,91.828,275.219,97.4,277.031s22.812,1.936,25.787.976c6.235-2.012,7.912-9.9,13.914-9.9s7.68,7.885,13.914,9.9c2.975.96,20.212.836,25.787-.976s10.211-4.332,16.559-17.379c2.983-6.132,3.792-16.214,3.792-16.214Z" transform="translate(-6.949 -65.708)" fill="#414042" opacity="0.5"/>
+    <circle id="Ellipse_9" data-name="Ellipse 9" cx="3.709" cy="3.709" r="3.709" transform="translate(126.447 156.158)" fill="#414042"/>
+    <rect id="Rectangle_3" data-name="Rectangle 3" width="23.53" height="12.009" rx="6.004" transform="translate(75.942 154.981)" fill="#414042"/>
+    <circle id="Ellipse_10" data-name="Ellipse 10" cx="2.305" cy="2.305" r="2.305" transform="translate(80.19 158.258)" fill="#231f20"/>
+    <circle id="Ellipse_11" data-name="Ellipse 11" cx="2.305" cy="2.305" r="2.305" transform="translate(88.675 158.258)" fill="#231f20"/>
+    <rect id="Rectangle_4" data-name="Rectangle 4" width="23.53" height="12.009" rx="6.004" transform="translate(184.371 166.99) rotate(180)" fill="#414042"/>
+    <circle id="Ellipse_12" data-name="Ellipse 12" cx="2.305" cy="2.305" r="2.305" transform="translate(175.513 158.258)" fill="#231f20"/>
+    <circle id="Ellipse_13" data-name="Ellipse 13" cx="2.305" cy="2.305" r="2.305" transform="translate(167.028 158.258)" fill="#231f20"/>
+    <circle id="Ellipse_14" data-name="Ellipse 14" cx="2.416" cy="2.416" r="2.416" transform="translate(127.741 157.451)" fill="#231f20"/>
+  </g>
+</svg>

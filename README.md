@@ -1,51 +1,124 @@
-# HXTEND: El Futuro de las Salas de Procedimientos
+<div align="center">
 
-**HXTEND** es una revolucionaria solución que transforma la forma en que las salas de procedimientos manejan la visualización médica. Diseñado para reemplazar los monitores analógicos tradicionales por holográficos, HXTEND permite una experiencia más inmersiva y sin complicaciones, eliminando la necesidad de torres con monitores. Con una pequeña y avanzada caja transmisora (ver imagen abajo), HXTEND transmite vía WiFi a gafas holográficas en tiempo real, permitiendo a los profesionales ver los procedimientos con fluidez y claridad.
+# Hxtend XR
 
-## Características principales:
-- **Resoluciones**: 720p, 1080p y hasta 2K.
-- **Frecuencia de fotogramas**: 30 FPS y 60 FPS para una transmisión fluida y sin retrasos.
-- **Compatibilidad de dispositivos**: HXTEND es compatible con una amplia gama de gafas de realidad aumentada y virtual, brindando versatilidad para cualquier entorno clínico.
+### Mixed Reality workspace for XREAL, Oculus and spectator experiences
 
----
+![Unity](https://img.shields.io/badge/Unity-2022.3.35f1-000000?style=for-the-badge&logo=unity&logoColor=white)
+![XR](https://img.shields.io/badge/XR-Mixed%20Reality-00D8FF?style=for-the-badge)
+![Platform](https://img.shields.io/badge/Platforms-XREAL%20%7C%20Oculus%20%7C%20Spectator-7C3AED?style=for-the-badge)
+![Status](https://img.shields.io/badge/status-active-22C55E?style=for-the-badge)
 
-### Transmisión en tiempo real
-HXTEND ofrece una transmisión de video en tiempo real a través de WiFi a una variedad de dispositivos compatibles, permitiendo a los médicos realizar procedimientos de manera eficiente y sin interrupciones. Las gafas muestran imágenes claras y nítidas, eliminando el desorden de cables y torres.
+**Hxtend XR convierte un headset en un espacio de trabajo aumentado: pantallas virtuales, control por gestos/voz, dashboard web y experiencias inmersivas listas para evolucionar.**
 
-### Compatibilidad con múltiples dispositivos
-
-HXTEND es compatible con los siguientes tipos de gafas, lo que asegura una integración perfecta con el equipo existente en tu clínica:
-
-- **Hololens 1/2**  
-  ![image](https://github.com/user-attachments/assets/61bdb57d-c360-41a8-b246-22ac51051e85)
-
-
-- **Oculus Quest 2/3 y Pro**  
-  ![image](https://github.com/user-attachments/assets/d840fabe-8523-481f-a636-e280aac7d150)
-
-
-- **Xreal Light y Ultra 2**  
-  ![image](https://github.com/user-attachments/assets/4de66b04-a46c-4913-9904-20f821afaa73)
-
-
-Además, es compatible con la mayoría de gafas de realidad virtual disponibles en el mercado, haciendo de HXTEND una solución flexible para diferentes necesidades.
+</div>
 
 ---
 
-### Caja transmisora HXTEND  
-La caja compacta que reemplaza las torres con monitores.  
-![Santi3](https://github.com/user-attachments/assets/f7b8cca3-0b25-4647-981e-f565ccc586e5)
+## Vision
 
+Hxtend XR es una base de investigacion y producto para interfaces espaciales. La idea central es simple: llevar herramientas digitales a un entorno de realidad mixta donde el usuario pueda ver, organizar, controlar y compartir informacion sin quedar atrapado en una pantalla plana.
 
----
+Este repositorio usa ramas para mantener cada destino limpio:
 
-### Video demostrativo del producto
-Mira HXTEND en acción en este video demostrativo
-(https://youtu.be/WWdXtDuAOKc)
+| Branch | Proyecto | Enfoque |
+| --- | --- | --- |
+| `main` | `HxtendXR` | Experiencia principal orientada a XREAL / OpenXR |
+| `hxtendXR_Oculus` | `HxtendXR_Oculus` | Variante optimizada para Oculus / Meta Quest |
+| `hxtendXR_spectator` | `HxtendXR_spectator` | Vista companion para observador, demo o monitoreo |
 
----
+## Core Features
 
-## ¿Por qué elegir HXTEND?
-- **Mayor eficiencia**: Al eliminar la necesidad de torres voluminosas y monitores, HXTEND libera espacio en las salas de procedimientos, lo que permite un flujo de trabajo más limpio y ordenado.
-- **Inmersión completa**: La visualización holográfica proporciona a los médicos una experiencia más inmersiva y detallada, mejorando la precisión durante los procedimientos.
-- **Flexibilidad de dispositivos**: Con soporte para las principales gafas de realidad aumentada y virtual, HXTEND se adapta a una amplia variedad de configuraciones.
+- Spatial workspace con escenas Unity para mixed reality.
+- Integracion XR mediante Unity XR, OpenXR y loaders por plataforma.
+- UI inmersiva con MRTK, interacciones, prefabs, recursos y perfiles.
+- Dashboard web en `dashboard_hxtend_v2` para extender la experiencia fuera del headset.
+- Soporte para assets, modelos, audio, streaming assets e idioma.
+- Arquitectura por branches para mantener builds por dispositivo sin mezclar configuraciones.
+
+## Quick Start
+
+1. Clona el repositorio:
+
+```bash
+git clone https://github.com/sarellano20/Hxtend.git
+cd Hxtend
+```
+
+2. Elige la version que quieres abrir:
+
+```bash
+git checkout main                 # HxtendXR
+git checkout hxtendXR_Oculus      # Oculus / Meta Quest
+git checkout hxtendXR_spectator   # Spectator
+```
+
+3. Abre la carpeta del repo desde **Unity Hub** usando:
+
+```text
+Unity 2022.3.35f1
+```
+
+4. Espera a que Unity restaure `Library/` y los paquetes desde `Packages/manifest.json`.
+
+5. Revisa las escenas disponibles en `Assets/Scenes` y las configuraciones XR en:
+
+```text
+ProjectSettings/
+Assets/XR/
+Packages/manifest.json
+```
+
+## Recommended Workflow
+
+```bash
+git checkout main
+git pull
+git checkout -b feature/my-xr-idea
+```
+
+Trabaja en una rama nueva, valida en Unity y luego abre un pull request hacia la rama de plataforma que corresponda.
+
+## Dashboard
+
+El dashboard vive en:
+
+```text
+dashboard_hxtend_v2/
+```
+
+Instala dependencias localmente cuando lo necesites:
+
+```bash
+cd dashboard_hxtend_v2
+npm install
+npm run dev
+```
+
+`node_modules`, builds web y archivos `.env` se ignoran para mantener el repositorio liviano.
+
+## Build Notes
+
+- No se versionan `Library/`, `Temp/`, `Obj/`, `Builds/`, `Logs/` ni `UserSettings/`.
+- Si Unity muestra errores tras cambiar de rama, cierra Unity, borra `Library/` local y vuelve a abrir el proyecto.
+- Mantener cada plataforma en su branch evita conflictos entre loaders XR, configuraciones de Android y perfiles de dispositivo.
+
+## Project Map
+
+```text
+Assets/                  Unity scenes, scripts, prefabs, materials and XR assets
+Packages/                Unity package manifest and lock file
+ProjectSettings/         Unity project and XR configuration
+dashboard_hxtend_v2/     Companion web dashboard
+Manual_Output/           Manual or generated reference output
+```
+
+## Credits
+
+Created by **Santiago Arellano** as part of the Hxtend mixed reality ecosystem.
+
+<div align="center">
+
+### Build the interface. Wear the workspace. Extend reality.
+
+</div>
