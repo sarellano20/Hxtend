@@ -5,17 +5,17 @@ using UnityEngine.SceneManagement;
 [DefaultExecutionOrder(-9000)]
 public sealed class HxtendXrealUltra2FovAdapter : MonoBehaviour
 {
-    [Header("XREAL Air 2 Ultra FOV")]
-    [SerializeField] private float diagonalFovDegrees = 52f;
-    [SerializeField] private float uiDistance = 2.08f;
-    [SerializeField] private float uiScale = 0.00088f;
-    [SerializeField] private float menuDistance = 2.25f;
-    [SerializeField] private float menuScale = 0.00094f;
-    [SerializeField] private float singleMonitorDistance = 2.65f;
-    [SerializeField] private float singleMonitorScale = 0.68f;
-    [SerializeField] private float dualMonitorDistance = 2.85f;
-    [SerializeField] private float dualMonitorScale = 0.46f;
-    [SerializeField] private float dualMonitorSpacing = 0.47f;
+    [Header("Quest Pro FOV")]
+    [SerializeField] private float diagonalFovDegrees = 96f;
+    [SerializeField] private float uiDistance = 2.05f;
+    [SerializeField] private float uiScale = 0.00102f;
+    [SerializeField] private float menuDistance = 2.15f;
+    [SerializeField] private float menuScale = 0.00102f;
+    [SerializeField] private float singleMonitorDistance = 2.55f;
+    [SerializeField] private float singleMonitorScale = 0.72f;
+    [SerializeField] private float dualMonitorDistance = 2.72f;
+    [SerializeField] private float dualMonitorScale = 0.50f;
+    [SerializeField] private float dualMonitorSpacing = 0.50f;
     [SerializeField] private bool keepFlowUiCameraAnchored = false;
 
     private Camera xrCamera;
@@ -27,7 +27,7 @@ public sealed class HxtendXrealUltra2FovAdapter : MonoBehaviour
         if (FindObjectOfType<HxtendXrealUltra2FovAdapter>() != null)
             return;
 
-        GameObject adapter = new GameObject("HxtendXrealUltra2FovAdapter");
+        GameObject adapter = new GameObject("HxtendQuestProFovAdapter");
         DontDestroyOnLoad(adapter);
         adapter.AddComponent<HxtendXrealUltra2FovAdapter>();
     }
@@ -104,7 +104,7 @@ public sealed class HxtendXrealUltra2FovAdapter : MonoBehaviour
         Transform menu = runtimeExperience ? FindTransform("HxtendMenuBar") : null;
         if (menu != null)
         {
-            PlaceFacingCamera(menu, 0f, -0.52f, menuDistance);
+            PlaceFacingCamera(menu, 0f, -0.32f, menuDistance);
             menu.localScale = Vector3.one * menuScale;
 
             if (menu.GetComponent<HxtendMenuBarFovController>() == null)
@@ -121,20 +121,20 @@ public sealed class HxtendXrealUltra2FovAdapter : MonoBehaviour
 
         if (single != null)
         {
-            PlaceFacingCamera(single, 0f, -0.03f, singleMonitorDistance);
+            PlaceFacingCamera(single, 0f, 0.04f, singleMonitorDistance);
             single.localScale = Vector3.one * singleMonitorScale;
         }
 
         if (one != null)
         {
-            PlaceFacingCamera(one, -dualMonitorSpacing, -0.04f, dualMonitorDistance);
+            PlaceFacingCamera(one, -dualMonitorSpacing, 0.04f, dualMonitorDistance);
             one.localScale = Vector3.one * dualMonitorScale;
             one.rotation *= Quaternion.Euler(0f, 7f, 0f);
         }
 
         if (two != null)
         {
-            PlaceFacingCamera(two, dualMonitorSpacing, -0.04f, dualMonitorDistance + 0.08f);
+            PlaceFacingCamera(two, dualMonitorSpacing, 0.04f, dualMonitorDistance + 0.08f);
             two.localScale = Vector3.one * dualMonitorScale;
             two.rotation *= Quaternion.Euler(0f, -7f, 0f);
         }

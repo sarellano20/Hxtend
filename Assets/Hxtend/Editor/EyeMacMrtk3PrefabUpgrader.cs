@@ -1,77 +1,46 @@
 using MixedReality.Toolkit;
-using System.Collections.Generic;
 using UnityEditor;
-using UnityEditor.Events;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.UI;
 
 public static class EyeMacMrtk3PrefabUpgrader
 {
-    private static readonly string[] PrefabPaths =
-    {
-        "Assets/Hxtend/EyeMac.prefab",
-        "Assets/Resources/EyeMac.prefab"
-    };
+    private const string PrefabPath = "Assets/Hxtend/EyeMac.prefab";
 
     [MenuItem("Hxtend/Upgrade EyeMac MRTK3 Buttons")]
     public static void UpgradePrefab()
     {
-        bool anyChanged = false;
-        for (int i = 0; i < PrefabPaths.Length; i++)
-            anyChanged |= UpgradePrefabAtPath(PrefabPaths[i]);
-
-        if (anyChanged)
-        {
-            AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-        }
-    }
-
-    private static bool UpgradePrefabAtPath(string prefabPath)
-    {
-        GameObject prefabRoot = PrefabUtility.LoadPrefabContents(prefabPath);
+        GameObject prefabRoot = PrefabUtility.LoadPrefabContents(PrefabPath);
         if (prefabRoot == null)
-            return false;
+            return;
 
-        bool changed = false;
         try
         {
-            LED led = prefabRoot.GetComponent<LED>();
-            if (led == null)
-            {
-                led = prefabRoot.AddComponent<LED>();
-                changed = true;
-            }
-
-            List<StatefulInteractable> buttons = new List<StatefulInteractable>();
+            bool changed = false;
             Transform[] children = prefabRoot.GetComponentsInChildren<Transform>(true);
-            for (int childIndex = 0; childIndex < children.Length; childIndex++)
+            for (int i = 0; i < children.Length; i++)
             {
-                Transform child = children[childIndex];
+                Transform child = children[i];
                 if (child == null || !child.name.StartsWith("PressableButtonHoloLens2Circular_48x48"))
                     continue;
 
-                StatefulInteractable interactable;
-                changed |= UpgradeButtonRoot(child.gameObject, out interactable);
-                if (interactable != null)
-                    buttons.Add(interactable);
+                changed |= UpgradeButtonRoot(child.gameObject);
             }
 
-            changed |= BindEyeMacButtonActions(buttons, led);
-
             if (changed)
-                PrefabUtility.SaveAsPrefabAsset(prefabRoot, prefabPath);
+            {
+                PrefabUtility.SaveAsPrefabAsset(prefabRoot, PrefabPath);
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh();
+            }
         }
         finally
         {
             PrefabUtility.UnloadPrefabContents(prefabRoot);
         }
-
-        return changed;
     }
 
-    private static bool UpgradeButtonRoot(GameObject buttonRoot, out StatefulInteractable interactable)
+    private static bool UpgradeButtonRoot(GameObject buttonRoot)
     {
         bool changed = false;
 
@@ -94,7 +63,7 @@ public static class EyeMacMrtk3PrefabUpgrader
             }
         }
 
-        interactable = buttonRoot.GetComponent<StatefulInteractable>();
+        StatefulInteractable interactable = buttonRoot.GetComponent<StatefulInteractable>();
         if (interactable == null)
         {
             interactable = buttonRoot.AddComponent<StatefulInteractable>();
@@ -151,67 +120,5 @@ public static class EyeMacMrtk3PrefabUpgrader
             EditorUtility.SetDirty(buttonRoot);
 
         return changed;
-    }
-
-    private static bool BindEyeMacButtonActions(List<StatefulInteractable> buttons, LED led)
-    {
-        if (buttons == null || buttons.Count < 7 || led == null)
-            return false;
-
-        buttons.Sort((a, b) => a.transform.localPosition.x.CompareTo(b.transform.localPosition.x));
-        StatefulInteractable power = buttons[0];
-
-        List<StatefulInteractable> controls = new List<StatefulInteractable>();
-        for (int i = 1; i < buttons.Count; i++)
-            controls.Add(buttons[i]);
-
-        controls.Sort((a, b) =>
-        {
-            int row = b.transform.localPosition.y.CompareTo(a.transform.localPosition.y);
-            return row != 0 ? row : a.transform.localPosition.x.CompareTo(b.transform.localPosition.x);
-        });
-
-        bool changed = false;
-        changed |= BindAction(power, led.OnClick_PowerOn_Toggle);
-        changed |= BindAction(controls[0], led.OnClick_WhiteBalance);
-        changed |= BindAction(controls[1], led.OnClick_Frame);
-        changed |= BindAction(controls[2], led.OnClick_InOut);
-        changed |= BindAction(controls[3], led.OnClick_LED_Principal);
-        changed |= BindAction(controls[4], led.OnClick_LED_Menos);
-        changed |= BindAction(controls[5], led.OnClick_LED_Mas);
-        return changed;
-    }
-
-    private static bool BindAction(StatefulInteractable interactable, UnityAction action)
-    {
-        if (interactable == null || action == null)
-            return false;
-
-        bool changed = ResetPersistentListeners(interactable.OnClicked);
-        UnityEventTools.AddPersistentListener(interactable.OnClicked, action);
-        changed = true;
-
-        Button button = interactable.GetComponent<Button>();
-        if (button != null)
-        {
-            ResetPersistentListeners(button.onClick);
-            UnityEventTools.AddPersistentListener(button.onClick, action);
-            changed = true;
-        }
-
-        EditorUtility.SetDirty(interactable);
-        return changed;
-    }
-
-    private static bool ResetPersistentListeners(UnityEvent unityEvent)
-    {
-        if (unityEvent == null)
-            return false;
-
-        bool hadListeners = unityEvent.GetPersistentEventCount() > 0;
-        for (int i = unityEvent.GetPersistentEventCount() - 1; i >= 0; i--)
-            UnityEventTools.RemovePersistentListener(unityEvent, i);
-
-        return hadListeners;
     }
 }

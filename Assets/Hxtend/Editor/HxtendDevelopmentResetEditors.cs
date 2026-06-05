@@ -43,7 +43,7 @@ public sealed class HxtendHandTrackingTutorialEditor : Editor
             EditorUtility.SetDirty(tutorial);
         }
 
-        EditorGUILayout.HelpBox("The tutorial is launched by the startup flow after the logo/loading panel. In Editor, timed preview can advance the guide without MRTKInputSimulator hand validation; on XREAL it advances early when real hands and air tap are detected.", MessageType.Info);
+        EditorGUILayout.HelpBox("The tutorial is launched by the startup flow after the logo/loading panel. In Editor, timed preview can advance the guide without MRTKInputSimulator hand validation; on Quest Pro it advances early when real hands and air tap are detected.", MessageType.Info);
     }
 }
 

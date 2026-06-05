@@ -21,13 +21,23 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
     public const string DeviceNameKey = "HxtendPairingDeviceName";
 
     [Header("Device")]
-    public string deviceName = "XREAL Ultra 2";
+    public string deviceName = "Meta Quest Pro";
     public string deviceId = "";
 
     [Header("Fallback")]
     public string boxIp = "192.168.8.221";
     public int gatePort = 8765;
     public bool allowManualPairingButton = true;
+
+    [Header("Quest Pro Direct Pairing")]
+    public bool skipQrPairingPanel = true;
+    public bool autoPairFromConfiguredBoxIp = true;
+    public bool refreshDirectPairingOnLaunch = true;
+    public bool allowFallbackFeedsWithoutPairing = true;
+    public float directPairTimeoutSeconds = 3f;
+    public int feed1Port = 8001;
+    public int feed2Port = 8002;
+    public int feed3Port = 8003;
 
     [Header("Pairing Result")]
     public bool isPaired;
@@ -129,10 +139,23 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
     public IEnumerator RunPairingIfNeeded(Transform parent, HxtendLanguageManager languageManager)
     {
         RestoreStoredPairing();
+        if (skipQrPairingPanel)
+        {
+            if (HasStoredPairing && !refreshDirectPairingOnLaunch)
+            {
+                StartHeartbeat();
+                BeginQuestConnectedReporting();
+                yield break;
+            }
+
+            yield return RunDirectPairingWithoutQr(languageManager);
+            yield break;
+        }
+
         if (HasStoredPairing)
         {
             StartHeartbeat();
-            BeginXrealConnectedReporting();
+            BeginQuestConnectedReporting();
             yield break;
         }
 
@@ -143,7 +166,7 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         if (!cameraAvailable)
             SetStatus(languageManager, "Camera permission is required to scan the QR code.");
         else
-            StartCamera();
+            cameraAvailable = StartCamera(languageManager);
 
         pairingSucceeded = false;
         lastPairingError = string.Empty;
@@ -180,7 +203,42 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
 
     public void PairFromConfiguredBoxIp()
     {
-        StartCoroutine(PairRoutine(BuildUrlWithDevice($"http://{boxIp}:{gatePort}/pair")));
+        StartCoroutine(PairRoutine(BuildUrlWithDevice(BuildBoxUrl(gatePort, "/pair"))));
+    }
+
+    private IEnumerator RunDirectPairingWithoutQr(HxtendLanguageManager languageManager)
+    {
+        StopCamera();
+        if (pairingPanel != null)
+            Destroy(pairingPanel.gameObject);
+
+        pairingSucceeded = false;
+        lastPairingError = string.Empty;
+
+        if (autoPairFromConfiguredBoxIp)
+        {
+            int timeout = Mathf.Max(1, Mathf.CeilToInt(directPairTimeoutSeconds));
+            SetStatus(languageManager, "Pairing stream...");
+            yield return StartCoroutine(PairRoutine(BuildUrlWithDevice(BuildBoxUrl(gatePort, "/pair")), false, timeout));
+        }
+
+        if (pairingSucceeded)
+            yield break;
+
+        if (allowFallbackFeedsWithoutPairing)
+        {
+            ApplyFallbackDirectPairing();
+            yield break;
+        }
+
+        if (HasStoredPairing)
+        {
+            StartHeartbeat();
+            BeginQuestConnectedReporting();
+            yield break;
+        }
+
+        NotifyError(string.IsNullOrWhiteSpace(lastPairingError) ? "Direct pairing failed." : lastPairingError);
     }
 
     private void TryDecodeCameraFrame(HxtendLanguageManager languageManager)
@@ -216,7 +274,7 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         }
     }
 
-    private IEnumerator PairRoutine(string url)
+    private IEnumerator PairRoutine(string url, bool notifyOnFailure = true, int timeoutSeconds = 5)
     {
         if (pairingInProgress)
             yield break;
@@ -224,13 +282,13 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         pairingInProgress = true;
         using (UnityWebRequest request = UnityWebRequest.Get(url))
         {
-            request.timeout = 5;
+            request.timeout = Mathf.Max(1, timeoutSeconds);
             yield return request.SendWebRequest();
 
             if (request.result != UnityWebRequest.Result.Success)
             {
                 pairingInProgress = false;
-                NotifyError("Pairing failed: " + request.error);
+                ReportPairingFailure("Pairing failed: " + request.error, notifyOnFailure);
                 yield break;
             }
 
@@ -242,14 +300,14 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
             catch (Exception e)
             {
                 pairingInProgress = false;
-                NotifyError("Invalid pairing JSON: " + e.Message);
+                ReportPairingFailure("Invalid pairing JSON: " + e.Message, notifyOnFailure);
                 yield break;
             }
 
             if (response == null || !response.ok)
             {
                 pairingInProgress = false;
-                NotifyError("Pairing response was not OK.");
+                ReportPairingFailure("Pairing response was not OK.", notifyOnFailure);
                 yield break;
             }
 
@@ -272,6 +330,13 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         heartbeatUrl = response.heartbeatUrl;
         disconnectUrl = response.disconnectUrl;
 
+        if (string.IsNullOrWhiteSpace(feed1Url))
+            feed1Url = BuildFeedUrl(feed1Port);
+        if (string.IsNullOrWhiteSpace(feed2Url))
+            feed2Url = BuildFeedUrl(feed2Port);
+        if (string.IsNullOrWhiteSpace(feed3Url))
+            feed3Url = BuildFeedUrl(feed3Port);
+
         PlayerPrefs.SetInt(PairingCompletedKey, 1);
         PlayerPrefs.SetString(DeviceIdKey, deviceId ?? string.Empty);
         PlayerPrefs.SetString(DeviceNameKey, deviceName ?? string.Empty);
@@ -282,10 +347,31 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         PlayerPrefs.SetString(DisconnectUrlKey, disconnectUrl ?? string.Empty);
         PlayerPrefs.Save();
 
-        Debug.Log($"[HxTend QR] Device paired. Feed 1: {feed1Url} | Feed 2: {feed2Url}");
+        Debug.Log($"[HxTend DirectPairing] Device paired. Feed 1: {feed1Url} | Feed 2: {feed2Url}");
         OnFeedsReady?.Invoke(feed1Url, feed2Url);
         StartHeartbeat();
-        BeginXrealConnectedReporting();
+        BeginQuestConnectedReporting();
+    }
+
+    private void ApplyFallbackDirectPairing()
+    {
+        PairResponse response = new PairResponse
+        {
+            ok = true,
+            paired = true,
+            deviceId = deviceId,
+            name = deviceName,
+            boxIp = boxIp,
+            gatePort = gatePort,
+            feed1Url = BuildFeedUrl(feed1Port),
+            feed2Url = BuildFeedUrl(feed2Port),
+            feed3Url = BuildFeedUrl(feed3Port),
+            heartbeatUrl = heartbeatUrl,
+            disconnectUrl = disconnectUrl
+        };
+
+        Debug.Log("[HxTend DirectPairing] QR skipped. Using configured Quest Pro feed URLs.");
+        ApplyPairing(response);
     }
 
     private void RestoreStoredPairing()
@@ -307,6 +393,40 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
             + separator
             + "name=" + UnityWebRequest.EscapeURL(deviceName)
             + "&deviceId=" + UnityWebRequest.EscapeURL(deviceId);
+    }
+
+    private string BuildFeedUrl(int port)
+    {
+        return BuildBoxUrl(port, "/feed");
+    }
+
+    private string BuildBoxUrl(int port, string path)
+    {
+        string scheme = "http";
+        string host = string.IsNullOrWhiteSpace(boxIp) ? "192.168.8.221" : boxIp.Trim().TrimEnd('/');
+
+        if (host.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+            host.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                Uri uri = new Uri(host);
+                scheme = uri.Scheme;
+                host = uri.Host;
+            }
+            catch
+            {
+                if (host.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+                    host = host.Substring("http://".Length);
+                else if (host.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                    host = host.Substring("https://".Length);
+
+                host = host.Trim('/');
+            }
+        }
+
+        path = string.IsNullOrWhiteSpace(path) ? string.Empty : path.StartsWith("/") ? path : "/" + path;
+        return $"{scheme}://{host}:{port}{path}";
     }
 
     private void StartHeartbeat()
@@ -347,7 +467,7 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         request.SendWebRequest();
     }
 
-    private void BeginXrealConnectedReporting()
+    private void BeginQuestConnectedReporting()
     {
         try
         {
@@ -355,7 +475,7 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         }
         catch (Exception e)
         {
-            Debug.LogWarning("[HxTend QR] XREAL connected report could not start: " + e.Message);
+            Debug.LogWarning("[HxTend DirectPairing] Quest connected report could not start: " + e.Message);
         }
     }
 
@@ -383,12 +503,19 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
 #endif
     }
 
-    private void StartCamera()
+    private bool StartCamera(HxtendLanguageManager languageManager)
     {
         if (cameraTexture != null && cameraTexture.isPlaying)
-            return;
+            return true;
 
         WebCamDevice[] devices = WebCamTexture.devices;
+        if (devices == null || devices.Length == 0)
+        {
+            SetStatus(languageManager, "Camera API is not available on this headset. Use manual pairing.");
+            Debug.LogWarning("[HxTend QR] No WebCamTexture camera devices are exposed by this Quest runtime.");
+            return false;
+        }
+
         string cameraName = string.Empty;
         for (int i = 0; i < devices.Length; i++)
         {
@@ -403,13 +530,14 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
             cameraName = devices[0].name;
 
         cameraTexture = string.IsNullOrWhiteSpace(cameraName)
-            ? new WebCamTexture(1280, 720, 30)
-            : new WebCamTexture(cameraName, 1280, 720, 30);
+            ? new WebCamTexture(1280, 960, 30)
+            : new WebCamTexture(cameraName, 1280, 960, 30);
 
         if (cameraPreview != null)
             cameraPreview.texture = cameraTexture;
 
         cameraTexture.Play();
+        return true;
     }
 
     private void StopCamera()
@@ -457,7 +585,7 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         previewOutline.effectColor = new Color32(75, 232, 244, 120);
         previewOutline.effectDistance = new Vector2(1f, -1f);
 
-        statusText = CreateText(pairingPanel, "Status", Translate(languageManager, "Point the XREAL camera at the QR code shown on the HxTend box."), 20f, FontStyles.Bold, new Vector2(0f, -210f), new Vector2(680f, 48f));
+        statusText = CreateText(pairingPanel, "Status", Translate(languageManager, "Point the Quest camera at the QR code shown on the HxTend box."), 20f, FontStyles.Bold, new Vector2(0f, -210f), new Vector2(680f, 48f));
         statusText.alignment = TextAlignmentOptions.Center;
 
         if (allowManualPairingButton)
@@ -528,9 +656,21 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
     private void NotifyError(string message)
     {
         lastPairingError = message;
-        Debug.LogError("[HxTend QR] " + message);
+        Debug.LogError("[HxTend DirectPairing] " + message);
         if (statusText != null)
             statusText.text = message;
         OnPairingError?.Invoke(message);
+    }
+
+    private void ReportPairingFailure(string message, bool notify)
+    {
+        lastPairingError = message;
+        if (notify)
+        {
+            NotifyError(message);
+            return;
+        }
+
+        Debug.LogWarning("[HxTend DirectPairing] " + message);
     }
 }

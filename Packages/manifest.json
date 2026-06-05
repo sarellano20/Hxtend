@@ -1,7 +1,28 @@
 {
+  "scopedRegistries": [
+    {
+      "name": "Meta",
+      "url": "https://npm.developer.oculus.com",
+      "scopes": [
+        "com.meta.xr"
+      ]
+    }
+  ],
   "dependencies": {
     "com.itisnajim.socketiounity": "https://github.com/itisnajim/SocketIOUnity.git",
-    "com.microsoft.mixedreality.openxr": "1.11.2",
+    "com.meta.xr.mrutilitykit": "201.0.0",
+    "com.meta.xr.sdk.audio": "85.0.0",
+    "com.meta.xr.sdk.core": "201.0.0",
+    "com.meta.xr.sdk.haptics": "201.0.0",
+    "com.meta.xr.sdk.interaction": "201.0.0",
+    "com.meta.xr.sdk.interaction.ovr": "201.0.0",
+    "com.meta.xr.sdk.platform": "201.0.0",
+    "com.meta.xr.sdk.sharedassets": "69.0.0",
+    "com.meta.xr.sdk.voice": "64.0.0",
+    "com.meta.xr.sdk.voice.composer": "64.0.0",
+    "com.meta.xr.sdk.voice.dictation": "64.0.0",
+    "com.meta.xr.sdk.voice.telemetry": "64.0.0",
+    "com.meta.xr.simulator": "81.0.1",
     "com.microsoft.mixedreality.visualprofiler": "https://github.com/microsoft/VisualProfiler-Unity.git#v2.2.0",
     "com.microsoft.mrtk.graphicstools.unity": "0.8.0",
     "com.microsoft.mrtk.tts.windows": "1.0.4",
@@ -23,9 +44,10 @@
     "com.unity.ugui": "1.0.0",
     "com.unity.xr.arcore": "5.1.4",
     "com.unity.xr.arfoundation": "5.1.4",
+    "com.unity.xr.hands": "1.7.2",
     "com.unity.xr.interaction.toolkit": "2.5.4",
     "com.unity.xr.management": "4.4.0",
-    "com.xreal.xr": "file:/Users/mariotubaysuaez/Downloads/com.xreal.xr.tar.gz",
+    "com.unity.xr.openxr": "1.11.0",
     "org.mixedrealitytoolkit.accessibility": "file:../../../org.mixedrealitytoolkit.accessibility",
     "org.mixedrealitytoolkit.audio": "file:../../../org.mixedrealitytoolkit.audio",
     "org.mixedrealitytoolkit.core": "file:../../../org.mixedrealitytoolkit.core",

@@ -17,10 +17,6 @@ public enum HxtendLanguageCode
 
 public class HxtendLanguageManager : MonoBehaviour
 {
-    private const string SavedLanguageKey = "Hxtend.SelectedLanguage";
-    private static bool hasRuntimeLanguage;
-    private static HxtendLanguageCode runtimeLanguage = HxtendLanguageCode.English;
-
     public static HxtendLanguageManager Instance { get; private set; }
 
     [SerializeField] private HxtendLanguageCode currentLanguage = HxtendLanguageCode.English;
@@ -32,8 +28,6 @@ public class HxtendLanguageManager : MonoBehaviour
     public event Action<HxtendLanguageCode> LanguageChanged;
 
     public HxtendLanguageCode CurrentLanguage => currentLanguage;
-    public static bool HasSavedLanguage => hasRuntimeLanguage || PlayerPrefs.HasKey(SavedLanguageKey);
-    public static HxtendLanguageCode SavedLanguage => ResolveSavedLanguage(HxtendLanguageCode.English);
 
     private void Awake()
     {
@@ -45,7 +39,6 @@ public class HxtendLanguageManager : MonoBehaviour
 
         Instance = this;
         BuildTranslations();
-        currentLanguage = ResolveSavedLanguage(currentLanguage);
     }
 
     private void Start()
@@ -55,8 +48,13 @@ public class HxtendLanguageManager : MonoBehaviour
 
     public void SetLanguage(HxtendLanguageCode language)
     {
+        if (currentLanguage == language)
+        {
+            RefreshAllText();
+            return;
+        }
+
         currentLanguage = language;
-        SaveLanguage(currentLanguage);
 
         if (refreshAllTextOnChange)
             RefreshAllText();
@@ -85,12 +83,7 @@ public class HxtendLanguageManager : MonoBehaviour
 
     public SystemLanguage ToSystemLanguage()
     {
-        return ToSystemLanguage(currentLanguage);
-    }
-
-    public static SystemLanguage ToSystemLanguage(HxtendLanguageCode language)
-    {
-        switch (language)
+        switch (currentLanguage)
         {
             case HxtendLanguageCode.Spanish:
                 return SystemLanguage.Spanish;
@@ -108,40 +101,6 @@ public class HxtendLanguageManager : MonoBehaviour
                 return SystemLanguage.Chinese;
             default:
                 return SystemLanguage.English;
-        }
-    }
-
-    private static HxtendLanguageCode ResolveSavedLanguage(HxtendLanguageCode fallback)
-    {
-        if (hasRuntimeLanguage)
-            return runtimeLanguage;
-
-        if (!PlayerPrefs.HasKey(SavedLanguageKey))
-            return fallback;
-
-        return ParseLanguageCodeValue(PlayerPrefs.GetString(SavedLanguageKey), fallback);
-    }
-
-    private static void SaveLanguage(HxtendLanguageCode language)
-    {
-        runtimeLanguage = language;
-        hasRuntimeLanguage = true;
-        PlayerPrefs.SetString(SavedLanguageKey, ToLanguageCode(language));
-        PlayerPrefs.Save();
-    }
-
-    public static string ToLanguageCode(HxtendLanguageCode language)
-    {
-        switch (language)
-        {
-            case HxtendLanguageCode.Spanish: return "es-ES";
-            case HxtendLanguageCode.German: return "de-DE";
-            case HxtendLanguageCode.Italian: return "it-IT";
-            case HxtendLanguageCode.French: return "fr-FR";
-            case HxtendLanguageCode.Russian: return "ru-RU";
-            case HxtendLanguageCode.Portuguese: return "pt-PT";
-            case HxtendLanguageCode.Chinese: return "zh-CN";
-            default: return "en-US";
         }
     }
 
@@ -348,7 +307,6 @@ public class HxtendLanguageManager : MonoBehaviour
         Add(HxtendLanguageCode.Portuguese, "Selecting language...", "Selecionando idioma...");
         Add(HxtendLanguageCode.Portuguese, "Setting language", "Configurando idioma");
         Add(HxtendLanguageCode.Portuguese, "Preparing voice and resources...", "Preparando voz e recursos...");
-        Add(HxtendLanguageCode.Portuguese, "Calibrating language", "Calibrando idioma");
         Add(HxtendLanguageCode.Portuguese, "Select Profile", "Selecionar perfil");
         Add(HxtendLanguageCode.Portuguese, "Profiles", "Perfis");
         Add(HxtendLanguageCode.Portuguese, "Loading profiles...", "Carregando perfis...");
@@ -365,19 +323,18 @@ public class HxtendLanguageManager : MonoBehaviour
         Add(HxtendLanguageCode.Portuguese, "Layout 1", "Layout 1");
         Add(HxtendLanguageCode.Portuguese, "Layout 2", "Layout 2");
         Add(HxtendLanguageCode.Portuguese, "Capture", "Captura");
-        Add(HxtendLanguageCode.Portuguese, "Close", "Fechar");
         Add(HxtendLanguageCode.Portuguese, "Close App", "Fechar app");
         Add(HxtendLanguageCode.Portuguese, "Stream", "Transmitir");
-        Add(HxtendLanguageCode.Portuguese, "View", "Ver");
         Add(HxtendLanguageCode.Portuguese, "Record", "Gravar");
         Add(HxtendLanguageCode.Portuguese, "Stop", "Parar");
         Add(HxtendLanguageCode.Portuguese, "VOICE SELECTED", "VOZ SELECIONADA");
         Add(HxtendLanguageCode.Portuguese, "Welcome to Hxtend, your holographic app", "Bem-vindo ao Hxtend, seu aplicativo holográfico");
         Add(HxtendLanguageCode.Portuguese, "Please select your profile", "Por favor, selecione seu perfil");
         Add(HxtendLanguageCode.Portuguese, "Please connect a processor", "Por favor, conecte um processador");
+        Add(HxtendLanguageCode.Portuguese, "No screen connected. Please connect a processor", "Nenhuma tela conectada. Conecte um processador");
         Add(HxtendLanguageCode.Portuguese, "Stream Pairing", "Emparelhamento do stream");
         Add(HxtendLanguageCode.Portuguese, "Please scan the QR code with your phone camera to pair the stream.", "Escaneie o código QR com a câmera do celular para emparelhar o stream.");
-        Add(HxtendLanguageCode.Portuguese, "Point the XREAL camera at the QR code shown on the HxTend box.", "Aponte a câmera do XREAL para o código QR mostrado na caixa HxTend.");
+        Add(HxtendLanguageCode.Portuguese, "Point the Quest Pro camera at the QR code shown on the HxTend box.", "Aponte a câmera do Quest Pro para o código QR mostrado na caixa HxTend.");
         Add(HxtendLanguageCode.Portuguese, "Pairing stream...", "Emparelhando stream...");
         Add(HxtendLanguageCode.Portuguese, "Stream pairing complete", "Emparelhamento do stream concluído");
         Add(HxtendLanguageCode.Portuguese, "Camera permission is required to scan the QR code.", "É necessária permissão da câmera para escanear o código QR.");
@@ -389,6 +346,7 @@ public class HxtendLanguageManager : MonoBehaviour
         Add(HxtendLanguageCode.Portuguese, "STEP 1 OF 1", "PASSO 1 DE 1");
         Add(HxtendLanguageCode.Portuguese, "STEP 2 OF 2", "PASSO 2 DE 2");
         Add(HxtendLanguageCode.Portuguese, "Hand Tracking", "Rastreamento das mãos");
+        Add(HxtendLanguageCode.Portuguese, "Hand tracking tutorial started.", "Tutorial de rastreamento das mãos iniciado.");
         Add(HxtendLanguageCode.Portuguese, "Move Object", "Mover objeto");
         Add(HxtendLanguageCode.Portuguese, "Place your hands in front and hold them steady for 3 seconds.", "Coloque as mãos à frente e mantenha-as firmes por 3 segundos.");
         Add(HxtendLanguageCode.Portuguese, "Place your hands in front and hold them steady for three seconds.", "Coloque as mãos à frente e mantenha-as firmes por três segundos.");
@@ -421,17 +379,12 @@ public class HxtendLanguageManager : MonoBehaviour
         Add(HxtendLanguageCode.Portuguese, "Moving object", "Movendo objeto");
         Add(HxtendLanguageCode.Portuguese, "Waiting for cube", "Aguardando cubo");
         Add(HxtendLanguageCode.Portuguese, "Ready", "Pronto");
-        Add(HxtendLanguageCode.Portuguese, "Editor preview complete. On XREAL, this advances after hands are detected for 3 seconds.", "Pré-visualização do editor concluída. No XREAL, avança após detectar as mãos por 3 segundos.");
-        Add(HxtendLanguageCode.Portuguese, "Editor preview complete. On XREAL, this advances after hands are detected for 4 seconds.", "Pré-visualização do editor concluída. No XREAL, avança após detectar as mãos por 4 segundos.");
-        Add(HxtendLanguageCode.Portuguese, "Editor preview complete. On XREAL, this advances after moving the cube for 3 seconds.", "Pré-visualização do editor concluída. No XREAL, avança após mover o cubo por 3 segundos.");
+        Add(HxtendLanguageCode.Portuguese, "Editor preview complete. On Quest Pro, this advances after hands are detected for 3 seconds.", "Pré-visualização do editor concluída. No Quest Pro, avança após detectar as mãos por 3 segundos.");
+        Add(HxtendLanguageCode.Portuguese, "Editor preview complete. On Quest Pro, this advances after hands are detected for 4 seconds.", "Pré-visualização do editor concluída. No Quest Pro, avança após detectar as mãos por 4 segundos.");
+        Add(HxtendLanguageCode.Portuguese, "Editor preview complete. On Quest Pro, this advances after moving the cube for 3 seconds.", "Pré-visualização do editor concluída. No Quest Pro, avança após mover o cubo por 3 segundos.");
     }
 
     public HxtendLanguageCode ParseLanguageCode(string code)
-    {
-        return ParseLanguageCodeValue(code, HxtendLanguageCode.English);
-    }
-
-    private static HxtendLanguageCode ParseLanguageCodeValue(string code, HxtendLanguageCode fallback)
     {
         switch ((code ?? "").Trim().ToLowerInvariant())
         {
@@ -465,7 +418,7 @@ public class HxtendLanguageManager : MonoBehaviour
             case "chinese":
                 return HxtendLanguageCode.Chinese;
             default:
-                return fallback;
+                return HxtendLanguageCode.English;
         }
     }
 
@@ -492,7 +445,6 @@ public class HxtendLanguageManager : MonoBehaviour
         AddAll("Selecting language...", "Selecting language...", "Seleccionando idioma...", "Sprache wird ausgewählt...", "Selezione lingua...", "Sélection de la langue...", "Выбор языка...", "正在选择语言...");
         AddAll("Setting language", "Setting language", "Configurando idioma", "Sprache wird eingestellt", "Impostazione lingua", "Configuration de la langue", "Настройка языка", "正在设置语言");
         AddAll("Preparing voice and resources...", "Preparing voice and resources...", "Preparando voz y recursos...", "Stimme und Ressourcen werden vorbereitet...", "Preparazione voce e risorse...", "Préparation de la voix et des ressources...", "Подготовка голоса и ресурсов...", "正在准备语音和资源...");
-        AddAll("Calibrating language", "Calibrating language", "Calibrando idioma", "Sprache kalibrieren", "Calibrazione lingua", "Calibration de la langue", "Калибровка языка", "正在校准语言");
         AddAll("Select Profile", "Select Profile", "Selecciona perfil", "Profil auswählen", "Seleziona profilo", "Choisir le profil", "Выберите профиль", "选择个人资料");
         AddAll("Profiles", "Profiles", "Perfiles", "Profile", "Profili", "Profils", "Профили", "个人资料");
         AddAll("Loading profiles...", "Loading profiles...", "Cargando perfiles...", "Profile werden geladen...", "Caricamento profili...", "Chargement des profils...", "Загрузка профилей...", "正在加载个人资料...");
@@ -508,19 +460,18 @@ public class HxtendLanguageManager : MonoBehaviour
         AddAll("Layout 1", "Layout 1", "Diseño 1", "Layout 1", "Layout 1", "Disposition 1", "Макет 1", "布局 1");
         AddAll("Layout 2", "Layout 2", "Diseño 2", "Layout 2", "Layout 2", "Disposition 2", "Макет 2", "布局 2");
         AddAll("Capture", "Capture", "Captura", "Aufnahme", "Cattura", "Capture", "Захват", "捕获");
-        AddAll("Close", "Close", "Cerrar", "Schließen", "Chiudi", "Fermer", "Закрыть", "关闭");
         AddAll("Close App", "Close App", "Cerrar app", "App schließen", "Chiudi app", "Fermer app", "Закрыть приложение", "关闭应用");
         AddAll("Stream", "Stream", "Transmitir", "Stream", "Stream", "Diffuser", "Стрим", "串流");
-        AddAll("View", "View", "Ver", "Ansehen", "Vedi", "Voir", "Вид", "查看");
         AddAll("Record", "Record", "Grabar", "Aufnehmen", "Registra", "Enregistrer", "Запись", "录制");
         AddAll("Stop", "Stop", "Detener", "Stopp", "Stop", "Arrêter", "Стоп", "停止");
         AddAll("VOICE SELECTED", "VOICE SELECTED", "VOZ SELECCIONADA", "SPRACHE AKTIV", "VOCE ATTIVA", "VOIX ACTIVE", "ГОЛОС АКТИВЕН", "语音已选择");
         AddAll("Welcome to Hxtend, your holographic app", "Welcome to Hxtend, your holographic app", "Bienvenido a Hxtend, tu aplicación holográfica", "Willkommen bei Hxtend, deiner holografischen App", "Benvenuto in Hxtend, la tua app olografica", "Bienvenue sur Hxtend, votre application holographique", "Добро пожаловать в Hxtend, ваше голографическое приложение", "欢迎使用 Hxtend，您的全息应用");
         AddAll("Please select your profile", "Please select your profile", "Por favor selecciona tu perfil", "Bitte wählen Sie Ihr Profil", "Seleziona il tuo profilo", "Veuillez sélectionner votre profil", "Пожалуйста, выберите профиль", "请选择您的个人资料");
         AddAll("Please connect a processor", "Please connect a processor", "Por favor conecta un procesador", "Bitte verbinden Sie einen Prozessor", "Collega un processore", "Veuillez connecter un processeur", "Пожалуйста, подключите процессор", "请连接处理器");
+        AddAll("No screen connected. Please connect a processor", "No screen connected. Please connect a processor", "No hay pantalla conectada. Conecta un procesador", "Kein Bildschirm verbunden. Bitte Prozessor verbinden", "Nessuno schermo collegato. Collega un processore", "Aucun écran connecté. Veuillez connecter un processeur", "Экран не подключен. Подключите процессор", "未连接屏幕。请连接处理器");
         AddAll("Stream Pairing", "Stream Pairing", "Emparejamiento del stream", "Stream-Kopplung", "Abbinamento stream", "Association du stream", "Сопряжение потока", "串流配对");
         AddAll("Please scan the QR code with your phone camera to pair the stream.", "Please scan the QR code with your phone camera to pair the stream.", "Por favor escanea el código QR con la cámara del celular para emparejar el stream.", "Scannen Sie den QR-Code mit der Kamera Ihres Telefons, um den Stream zu koppeln.", "Scansiona il codice QR con la fotocamera del telefono per abbinare lo stream.", "Scannez le code QR avec la caméra du téléphone pour associer le stream.", "Отсканируйте QR-код камерой телефона, чтобы связать поток.", "请使用手机相机扫描二维码以配对串流");
-        AddAll("Point the XREAL camera at the QR code shown on the HxTend box.", "Point the XREAL camera at the QR code shown on the HxTend box.", "Apunta la cámara de XREAL al código QR mostrado en la caja HxTend.", "Richten Sie die XREAL-Kamera auf den QR-Code auf der HxTend-Box.", "Punta la fotocamera XREAL verso il codice QR mostrato sulla box HxTend.", "Pointez la caméra XREAL vers le code QR affiché sur la box HxTend.", "Направьте камеру XREAL на QR-код на HxTend box.", "将 XREAL 相机对准 HxTend 盒子上显示的二维码");
+        AddAll("Point the Quest Pro camera at the QR code shown on the HxTend box.", "Point the Quest Pro camera at the QR code shown on the HxTend box.", "Apunta la cámara de Quest Pro al código QR mostrado en la caja HxTend.", "Richten Sie die Quest Pro-Kamera auf den QR-Code auf der HxTend-Box.", "Punta la fotocamera Quest Pro verso il codice QR mostrato sulla box HxTend.", "Pointez la caméra Quest Pro vers le code QR affiché sur la box HxTend.", "Направьте камеру Quest Pro на QR-код на HxTend box.", "将 Quest Pro 相机对准 HxTend 盒子上显示的二维码");
         AddAll("Pairing stream...", "Pairing stream...", "Emparejando stream...", "Stream wird gekoppelt...", "Abbinamento stream...", "Association du stream...", "Сопряжение потока...", "正在配对串流...");
         AddAll("Stream pairing complete", "Stream pairing complete", "Emparejamiento del stream completado", "Stream-Kopplung abgeschlossen", "Abbinamento stream completato", "Association du stream terminée", "Сопряжение потока завершено", "串流配对完成");
         AddAll("Camera permission is required to scan the QR code.", "Camera permission is required to scan the QR code.", "Se requiere permiso de cámara para escanear el código QR.", "Zum Scannen des QR-Codes ist die Kameraberechtigung erforderlich.", "È necessaria l'autorizzazione della fotocamera per scansionare il codice QR.", "L'autorisation caméra est nécessaire pour scanner le code QR.", "Для сканирования QR-кода требуется разрешение камеры.", "扫描二维码需要相机权限");
@@ -532,6 +483,7 @@ public class HxtendLanguageManager : MonoBehaviour
         AddAll("STEP 1 OF 1", "STEP 1 OF 1", "PASO 1 DE 1", "SCHRITT 1 VON 1", "PASSO 1 DI 1", "ÉTAPE 1 SUR 1", "ШАГ 1 ИЗ 1", "第 1 步，共 1 步");
         AddAll("STEP 2 OF 2", "STEP 2 OF 2", "PASO 2 DE 2", "SCHRITT 2 VON 2", "PASSO 2 DI 2", "ÉTAPE 2 SUR 2", "ШАГ 2 ИЗ 2", "第 2 步，共 2 步");
         AddAll("Hand Tracking", "Hand Tracking", "Seguimiento de manos", "Handtracking", "Tracciamento mani", "Suivi des mains", "Отслеживание рук", "手部追踪");
+        AddAll("Hand tracking tutorial started.", "Hand tracking tutorial started.", "Tutorial de seguimiento de manos iniciado.", "Handtracking-Tutorial gestartet.", "Tutorial di tracciamento mani avviato.", "Tutoriel de suivi des mains démarré.", "Обучение отслеживанию рук началось.", "手部追踪教程已开始");
         AddAll("Move Object", "Move Object", "Mover objeto", "Objekt bewegen", "Muovi oggetto", "Déplacer l'objet", "Переместите объект", "移动物体");
         AddAll("Place your hands in front and hold them steady for 3 seconds.", "Place your hands in front and hold them steady for 3 seconds.", "Pon tus manos al frente y mantenlas quietas por 3 segundos.", "Halten Sie Ihre Hände nach vorne und ruhig für 3 Sekunden.", "Metti le mani davanti e tienile ferme per 3 secondi.", "Placez vos mains devant vous et gardez-les stables pendant 3 secondes.", "Держите руки перед собой неподвижно 3 секунды.", "请将双手放在前方并保持 3 秒");
         AddAll("Place your hands in front and hold them steady for three seconds.", "Place your hands in front and hold them steady for three seconds.", "Pon tus manos al frente y mantenlas quietas por tres segundos.", "Halten Sie Ihre Hände nach vorne und ruhig für drei Sekunden.", "Metti le mani davanti e tienile ferme per tre secondi.", "Placez vos mains devant vous et gardez-les stables pendant trois secondes.", "Держите руки перед собой неподвижно три секунды.", "请将双手放在前方并保持三秒");
@@ -564,8 +516,8 @@ public class HxtendLanguageManager : MonoBehaviour
         AddAll("Moving object", "Moving object", "Moviendo objeto", "Objekt wird bewegt", "Oggetto in movimento", "Objet en mouvement", "Объект движется", "正在移动物体");
         AddAll("Waiting for cube", "Waiting for cube", "Esperando cubo", "Warte auf Würfel", "In attesa del cubo", "En attente du cube", "Ожидание куба", "等待方块");
         AddAll("Ready", "Ready", "Listo", "Bereit", "Pronto", "Prêt", "Готово", "准备就绪");
-        AddAll("Editor preview complete. On XREAL, this advances after hands are detected for 3 seconds.", "Editor preview complete. On XREAL, this advances after hands are detected for 3 seconds.", "Vista previa del editor completa. En XREAL avanza cuando detecta las manos por 3 segundos.", "Editor-Vorschau abgeschlossen. Auf XREAL geht es nach 3 Sekunden Handerkennung weiter.", "Anteprima editor completata. Su XREAL avanza dopo 3 secondi di mani rilevate.", "Aperçu éditeur terminé. Sur XREAL, cela avance après 3 secondes de détection des mains.", "Предпросмотр в редакторе завершен. На XREAL переход после 3 секунд обнаружения рук.", "编辑器预览完成。在 XREAL 上，检测双手 3 秒后继续");
-        AddAll("Editor preview complete. On XREAL, this advances after hands are detected for 4 seconds.", "Editor preview complete. On XREAL, this advances after hands are detected for 4 seconds.", "Vista previa del editor completa. En XREAL avanza cuando detecta las manos por 4 segundos.", "Editor-Vorschau abgeschlossen. Auf XREAL geht es nach 4 Sekunden Handerkennung weiter.", "Anteprima editor completata. Su XREAL avanza dopo 4 secondi di mani rilevate.", "Aperçu éditeur terminé. Sur XREAL, cela avance après 4 secondes de détection des mains.", "Предпросмотр в редакторе завершен. На XREAL переход после 4 секунд обнаружения рук.", "编辑器预览完成。在 XREAL 上，检测双手 4 秒后继续");
-        AddAll("Editor preview complete. On XREAL, this advances after moving the cube for 3 seconds.", "Editor preview complete. On XREAL, this advances after moving the cube for 3 seconds.", "Vista previa del editor completa. En XREAL avanza después de mover el cubo por 3 segundos.", "Editor-Vorschau abgeschlossen. Auf XREAL geht es nach 3 Sekunden Würfelbewegung weiter.", "Anteprima editor completata. Su XREAL avanza dopo aver mosso il cubo per 3 secondi.", "Aperçu éditeur terminé. Sur XREAL, cela avance après 3 secondes de déplacement du cube.", "Предпросмотр в редакторе завершен. На XREAL переход после движения куба 3 секунды.", "编辑器预览完成。在 XREAL 上，移动方块 3 秒后继续");
+        AddAll("Editor preview complete. On Quest Pro, this advances after hands are detected for 3 seconds.", "Editor preview complete. On Quest Pro, this advances after hands are detected for 3 seconds.", "Vista previa del editor completa. En Quest Pro avanza cuando detecta las manos por 3 segundos.", "Editor-Vorschau abgeschlossen. Auf Quest Pro geht es nach 3 Sekunden Handerkennung weiter.", "Anteprima editor completata. Su Quest Pro avanza dopo 3 secondi di mani rilevate.", "Aperçu éditeur terminé. Sur Quest Pro, cela avance après 3 secondes de détection des mains.", "Предпросмотр в редакторе завершен. На Quest Pro переход после 3 секунд обнаружения рук.", "编辑器预览完成。在 Quest Pro 上，检测双手 3 秒后继续");
+        AddAll("Editor preview complete. On Quest Pro, this advances after hands are detected for 4 seconds.", "Editor preview complete. On Quest Pro, this advances after hands are detected for 4 seconds.", "Vista previa del editor completa. En Quest Pro avanza cuando detecta las manos por 4 segundos.", "Editor-Vorschau abgeschlossen. Auf Quest Pro geht es nach 4 Sekunden Handerkennung weiter.", "Anteprima editor completata. Su Quest Pro avanza dopo 4 secondi di mani rilevate.", "Aperçu éditeur terminé. Sur Quest Pro, cela avance après 4 secondes de détection des mains.", "Предпросмотр в редакторе завершен. На Quest Pro переход после 4 секунд обнаружения рук.", "编辑器预览完成。在 Quest Pro 上，检测双手 4 秒后继续");
+        AddAll("Editor preview complete. On Quest Pro, this advances after moving the cube for 3 seconds.", "Editor preview complete. On Quest Pro, this advances after moving the cube for 3 seconds.", "Vista previa del editor completa. En Quest Pro avanza después de mover el cubo por 3 segundos.", "Editor-Vorschau abgeschlossen. Auf Quest Pro geht es nach 3 Sekunden Würfelbewegung weiter.", "Anteprima editor completata. Su Quest Pro avanza dopo aver mosso il cubo per 3 secondi.", "Aperçu éditeur terminé. Sur Quest Pro, cela avance après 3 secondes de déplacement du cube.", "Предпросмотр в редакторе завершен. На Quest Pro переход после движения куба 3 секунды.", "编辑器预览完成。在 Quest Pro 上，移动方块 3 秒后继续");
     }
 }

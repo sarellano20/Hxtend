@@ -57,24 +57,30 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
 
     [Header("Timing")]
     public float welcomeDuration = 3f;
-    public float languageSelectionDelay = 2f;
+    public float languageSelectionDelay = 4f;
+
+    [Header("Quest Pro Panel Placement")]
+    [SerializeField] private bool placeStartupPanelsInFrontOfCamera = true;
+    [SerializeField] private float startupPanelDistanceFromCamera = 1.78f;
+    [SerializeField] private float startupPanelVerticalOffset = 0f;
+    [SerializeField] private int startupPanelSettleFrames = 12;
 
     private Coroutine welcomeRoutine;
     private Coroutine loadingRoutine;
     private Coroutine languageRoutine;
     private Coroutine dashboardLanguageRoutine;
+    private Coroutine startupPanelPlacementRoutine;
     private bool? tutorialReplayChoice;
     private bool selectingLanguage;
     private bool runtimeSceneLoaded;
     private HxtendVoiceCommandController voiceCommandController;
-    private VoiceCalibrationMRTK3 voiceCalibration;
 
     public bool IsExperienceActive => restOfScene != null && restOfScene.activeInHierarchy;
 
     private void Start()
     {
         if (voicePrompts == null)
-            voicePrompts = HxtendVoicePromptPlayer.EnsureInstance();
+            voicePrompts = FindObjectOfType<HxtendVoicePromptPlayer>(true);
 
         if (monitorApi == null)
             monitorApi = FindObjectOfType<jc_api>(true);
@@ -97,6 +103,8 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
         {
             InitializeScene(true);
         }
+
+        RestartStartupPanelPlacement();
     }
 
     private void InitializeScene(bool showProfiles)
@@ -127,6 +135,9 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
 
         SetAdditionalRestObjects(false);
         monitorApi?.SetExperienceActive(false);
+
+        if (showProfiles)
+            RestartStartupPanelPlacement();
     }
 
     private IEnumerator InitialLoadingSequence()
@@ -134,7 +145,10 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
         InitializeScene(false);
 
         if (initialLoadingPanel != null)
+        {
             initialLoadingPanel.SetActive(true);
+            RestartStartupPanelPlacement();
+        }
 
         if (loadingSteps == null || loadingSteps.Length == 0)
             loadingSteps = new[] { "Loading scripts...", "Loading resources...", "Loading APIs..." };
@@ -157,10 +171,12 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
             EnsurePortugueseLanguageButton();
             languageSelectionPanel.SetActive(true);
             EnsurePortugueseLanguageButton();
+            RestartStartupPanelPlacement();
         }
         else if (profileSelectionPanel != null)
         {
             profileSelectionPanel.SetActive(true);
+            RestartStartupPanelPlacement();
             voicePrompts?.PlaySelectProfilePrompt();
         }
 
@@ -196,6 +212,7 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
             yield break;
 
         tutorialReplayPromptPanel.SetActive(true);
+        RestartStartupPanelPlacement();
 
         NormalizeTutorialReplayPromptText();
 
@@ -409,6 +426,7 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
         {
             EnsureLanguageProgressBar();
             languageLoadingPanel.SetActive(true);
+            RestartStartupPanelPlacement();
         }
 
         Canvas.ForceUpdateCanvases();
@@ -420,48 +438,24 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
         ConfigureLanguageProgressBar();
 
         if (syncLanguageToDashboard)
-            StartCoroutine(PushLanguageToDashboard(language));
+            yield return StartCoroutine(PushLanguageToDashboard(language));
 
-        yield return new WaitForSecondsRealtime(Mathf.Max(0.05f, languageSelectionDelay));
-        CompleteLanguageProgressBar();
-        yield return null;
-
-        if (languageLoadingText != null && languageManager != null)
-            languageLoadingText.text = languageManager.Translate("Calibrating language");
+        yield return new WaitForSeconds(Mathf.Max(0.05f, languageSelectionDelay));
 
         if (languageLoadingPanel != null)
             languageLoadingPanel.SetActive(false);
-
-        yield return StartCoroutine(RunLanguageVoiceCalibration());
 
         yield return StartCoroutine(RunPostLogoTutorialFlow());
 
         if (profileSelectionPanel != null)
+        {
             profileSelectionPanel.SetActive(true);
+            RestartStartupPanelPlacement();
+        }
 
         voicePrompts?.PlaySelectProfilePrompt();
         selectingLanguage = false;
         languageRoutine = null;
-    }
-
-    private IEnumerator RunLanguageVoiceCalibration()
-    {
-        if (voiceCalibration == null || !voiceCalibration.IsConfigured)
-            voiceCalibration = VoiceCalibrationMRTK3.CreateRuntimeCalibration();
-
-        if (voiceCalibration == null || !voiceCalibration.IsConfigured)
-            yield break;
-
-        if (languageLoadingText != null && languageManager != null)
-            languageLoadingText.text = languageManager.Translate("Calibrating language");
-
-        if (languageLoadingPanel != null)
-            languageLoadingPanel.SetActive(false);
-
-        voiceCalibration.StartLanguageCalibration();
-
-        while (voiceCalibration != null && voiceCalibration.IsRunning)
-            yield return null;
     }
 
     private IEnumerator PushLanguageToDashboard(HxtendLanguageCode language)
@@ -611,16 +605,6 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
         loadingBar.Configure(Mathf.Max(0.05f, languageSelectionDelay), languageLoadingText, title, detail);
     }
 
-    private void CompleteLanguageProgressBar()
-    {
-        if (languageLoadingPanel == null)
-            return;
-
-        HxtendLanguageLoadingBar loadingBar = languageLoadingPanel.GetComponent<HxtendLanguageLoadingBar>();
-        if (loadingBar != null)
-            loadingBar.CompleteNow();
-    }
-
     private static RectTransform CreateRuntimeRect(Transform parent, string name, Vector2 position, Vector2 size)
     {
         GameObject go = new GameObject(name, typeof(RectTransform));
@@ -703,7 +687,10 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
 
         SetAdditionalRestObjects(false);
         if (welcomePanel != null)
+        {
             welcomePanel.SetActive(true);
+            RestartStartupPanelPlacement();
+        }
 
         string displayDoctorName = CleanDoctorNameForSpeech(doctorName);
 
@@ -735,7 +722,7 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
         try
         {
             if (voicePrompts == null)
-                voicePrompts = HxtendVoicePromptPlayer.EnsureInstance();
+                voicePrompts = FindObjectOfType<HxtendVoicePromptPlayer>(true);
 
             voicePrompts?.PlayDoctorWelcome(displayDoctorName);
         }
@@ -849,7 +836,10 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
         }
 
         if (profileSelectionPanel != null)
+        {
             profileSelectionPanel.SetActive(true);
+            RestartStartupPanelPlacement();
+        }
 
         if (languageSelectionPanel != null)
             languageSelectionPanel.SetActive(false);
@@ -914,6 +904,117 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
                 additionalRestOfSceneObjects[i].SetActive(active);
             }
         }
+    }
+
+    private void RestartStartupPanelPlacement()
+    {
+        if (!placeStartupPanelsInFrontOfCamera)
+            return;
+
+        PlaceStartupPanelsInFrontOfCamera();
+
+        if (!isActiveAndEnabled)
+            return;
+
+        if (startupPanelPlacementRoutine != null)
+            StopCoroutine(startupPanelPlacementRoutine);
+
+        startupPanelPlacementRoutine = StartCoroutine(StartupPanelPlacementSettleRoutine());
+    }
+
+    private IEnumerator StartupPanelPlacementSettleRoutine()
+    {
+        int frames = Mathf.Max(1, startupPanelSettleFrames);
+        for (int i = 0; i < frames; i++)
+        {
+            PlaceStartupPanelsInFrontOfCamera();
+            yield return null;
+        }
+
+        startupPanelPlacementRoutine = null;
+    }
+
+    private void PlaceStartupPanelsInFrontOfCamera()
+    {
+        if (!placeStartupPanelsInFrontOfCamera)
+            return;
+
+        Transform root = ResolveStartupPanelRoot();
+        Transform camera = ResolveStartupCamera();
+        if (root == null || camera == null)
+            return;
+
+        Vector3 forward = Vector3.ProjectOnPlane(camera.forward, Vector3.up);
+        if (forward.sqrMagnitude < 0.0001f)
+            forward = Vector3.ProjectOnPlane(camera.rotation * Vector3.forward, Vector3.up);
+        if (forward.sqrMagnitude < 0.0001f)
+            forward = Vector3.forward;
+
+        forward.Normalize();
+        root.position = camera.position + forward * Mathf.Max(0.5f, startupPanelDistanceFromCamera) + Vector3.up * startupPanelVerticalOffset;
+        root.rotation = Quaternion.LookRotation(forward, Vector3.up);
+
+        Canvas canvas = root.GetComponent<Canvas>();
+        if (canvas != null)
+        {
+            Camera unityCamera = camera.GetComponent<Camera>() != null ? camera.GetComponent<Camera>() : Camera.main;
+            if (unityCamera != null)
+                canvas.worldCamera = unityCamera;
+        }
+    }
+
+    private Transform ResolveStartupPanelRoot()
+    {
+        GameObject seed = ResolveVisibleStartupPanel();
+        if (seed == null)
+            seed = initialLoadingPanel != null ? initialLoadingPanel :
+                languageSelectionPanel != null ? languageSelectionPanel :
+                languageLoadingPanel != null ? languageLoadingPanel :
+                tutorialReplayPromptPanel != null ? tutorialReplayPromptPanel :
+                profileSelectionPanel != null ? profileSelectionPanel :
+                welcomePanel;
+
+        if (seed == null)
+            return null;
+
+        Canvas canvas = seed.GetComponentInParent<Canvas>(true);
+        if (canvas != null && canvas.renderMode == RenderMode.WorldSpace)
+            return canvas.transform;
+
+        return seed.transform.parent != null ? seed.transform.parent : seed.transform;
+    }
+
+    private GameObject ResolveVisibleStartupPanel()
+    {
+        if (initialLoadingPanel != null && initialLoadingPanel.activeInHierarchy)
+            return initialLoadingPanel;
+        if (languageSelectionPanel != null && languageSelectionPanel.activeInHierarchy)
+            return languageSelectionPanel;
+        if (languageLoadingPanel != null && languageLoadingPanel.activeInHierarchy)
+            return languageLoadingPanel;
+        if (tutorialReplayPromptPanel != null && tutorialReplayPromptPanel.activeInHierarchy)
+            return tutorialReplayPromptPanel;
+        if (profileSelectionPanel != null && profileSelectionPanel.activeInHierarchy)
+            return profileSelectionPanel;
+        if (welcomePanel != null && welcomePanel.activeInHierarchy)
+            return welcomePanel;
+
+        return null;
+    }
+
+    private static Transform ResolveStartupCamera()
+    {
+        if (Camera.main != null)
+            return Camera.main.transform;
+
+        Camera[] cameras = FindObjectsOfType<Camera>(true);
+        for (int i = 0; i < cameras.Length; i++)
+        {
+            if (cameras[i] != null && cameras[i].enabled)
+                return cameras[i].transform;
+        }
+
+        return cameras.Length > 0 && cameras[0] != null ? cameras[0].transform : null;
     }
 
     private void EnsureAppVoiceRecognition()

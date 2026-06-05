@@ -1,4 +1,8 @@
 using UnityEngine;
+#if UNITY_ANDROID
+using UnityEngine.Android;
+#endif
+using UnityEngine.XR;
 
 public static class HxtendAndroidRuntimeGuard
 {
@@ -6,10 +10,16 @@ public static class HxtendAndroidRuntimeGuard
     private static void ApplyRuntimeSettings()
     {
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
-        Application.targetFrameRate = 50;
-        Application.runInBackground = false;
+        Application.targetFrameRate = 90;
         QualitySettings.vSyncCount = 0;
+        QualitySettings.antiAliasing = Mathf.Max(QualitySettings.antiAliasing, 4);
 
-        Debug.Log("[HxtendAndroidRuntimeGuard] XREAL runtime set to 50 fps with background rendering disabled.");
+#if UNITY_ANDROID && !UNITY_EDITOR
+        if (!Permission.HasUserAuthorizedPermission(Permission.Microphone))
+            Permission.RequestUserPermission(Permission.Microphone);
+#endif
+
+        InputTracking.disablePositionalTracking = false;
+        Debug.Log("[HxtendAndroidRuntimeGuard] Quest Pro runtime settings applied: sleep disabled, 90 FPS target, microphone permission requested, positional tracking enabled.");
     }
 }

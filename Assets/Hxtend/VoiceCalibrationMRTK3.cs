@@ -56,9 +56,11 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
     [Header("Calibration Words")]
     [SerializeField] private string[] calibrationWords = new string[]
     {
-        "MONITOR ONE",
-        "UP",
-        "STOP"
+        "MONITOR",
+        "TEST",
+        "CONTROL",
+        "MUSIC",
+        "READY"
     };
 
     [Header("Timing")]
@@ -81,7 +83,6 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
     private bool isAcceptingWord = false;
     private bool microphoneStarted = false;
     private bool calibrationPlaced = false;
-    private bool languageValidationMode = false;
 
     private readonly Dictionary<GameObject, bool> previousActiveStates = new Dictionary<GameObject, bool>();
 
@@ -105,7 +106,6 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
     private const string C_WARN = "#FFCC66";
 
     public bool IsConfigured => calibrationRoot != null && uiText != null;
-    public bool IsRunning => isCalibrating || isShowingResult;
 
     public static VoiceCalibrationMRTK3 CreateRuntimeCalibration(GameObject menuBarRoot = null)
     {
@@ -238,7 +238,7 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
 
     private void ApplyXrealCalibrationDefaults()
     {
-        forceRecalibrationOnPress = languageValidationMode;
+        forceRecalibrationOnPress = false;
         distanceFromCamera = 1.7f;
         verticalOffset = -0.06f;
     }
@@ -263,30 +263,6 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
 
         RefreshWordsForCurrentLanguage();
         ValidateWords();
-    }
-
-    private void Update()
-    {
-        if (!Application.isPlaying || !isCalibrating || isShowingResult || calibrationVoiceControl == null)
-            return;
-
-        if (calibrationVoiceControl.State != SpeechProcessorState.Processing)
-            return;
-
-        bool isRecording = IsCalibrationMicrophoneRecording();
-        if (isRecording == microphoneStarted)
-            return;
-
-        microphoneStarted = isRecording;
-        SetLoader(true);
-
-        if (isAcceptingWord)
-            return;
-
-        if (microphoneStarted)
-            ShowCurrentStep();
-        else
-            ShowStartingMicrophone();
     }
 
     // =========================================================
@@ -318,7 +294,7 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
         if (appVoiceCommands == null)
             appVoiceCommands = FindObjectOfType<HxtendVoiceCommandController>(true);
 
-        if (!languageValidationMode && !forceRecalibrationOnPress && IsCalibrated())
+        if (!forceRecalibrationOnPress && IsCalibrated())
         {
             SaveSceneState();
             HideSceneForCalibration();
@@ -350,13 +326,6 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
         StartCalibrationRecognition();
     }
 
-    public void StartLanguageCalibration()
-    {
-        languageValidationMode = true;
-        forceRecalibrationOnPress = true;
-        StartCalibration();
-    }
-
     public void CancelCalibration()
     {
         if (isShowingResult)
@@ -378,7 +347,6 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
         isCalibrating = false;
         isShowingResult = false;
         isAcceptingWord = false;
-        languageValidationMode = false;
         calibrationPlaced = false;
         currentStep = 0;
 
@@ -665,68 +633,22 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
 
     private string GetCalibrationCommandPhrase(int index)
     {
-        HxtendLanguageCode language = languageManager != null ? languageManager.CurrentLanguage : HxtendLanguageCode.English;
-
-        switch (language)
+        switch (index)
         {
-            case HxtendLanguageCode.Spanish:
-                if (index == 0) return "monitor uno|monitor 1";
-                if (index == 1) return "arriba";
-                if (index == 2) return "detener|stop";
-                break;
-            case HxtendLanguageCode.German:
-                if (index == 0) return "monitor eins|monitor 1";
-                if (index == 1) return "hoch";
-                if (index == 2) return "stopp|stop";
-                break;
-            case HxtendLanguageCode.Italian:
-                if (index == 0) return "monitor uno|monitor 1";
-                if (index == 1) return "su";
-                if (index == 2) return "stop";
-                break;
-            case HxtendLanguageCode.French:
-                if (index == 0) return "moniteur un|moniteur 1";
-                if (index == 1) return "haut";
-                if (index == 2) return "arreter|arrêter|stop";
-                break;
-            case HxtendLanguageCode.Russian:
-                if (index == 0) return "монитор один|монитор 1";
-                if (index == 1) return "вверх";
-                if (index == 2) return "стоп|stop";
-                break;
-            case HxtendLanguageCode.Portuguese:
-                if (index == 0) return "monitor um|monitor 1";
-                if (index == 1) return "cima|para cima";
-                if (index == 2) return "parar|stop";
-                break;
-        }
-
-        if (index == 0) return "monitor one|monitor 1";
-        if (index == 1) return "up";
-        if (index == 2) return "stop";
-
-        return calibrationWords != null && index >= 0 && index < calibrationWords.Length
-            ? calibrationWords[index].ToLowerInvariant()
-            : string.Empty;
-    }
-
-    private HxtendLanguageCode ActiveLanguage()
-    {
-        return languageManager != null ? languageManager.CurrentLanguage : HxtendLanguageCode.English;
-    }
-
-    private string CalibrationTitle()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Calibrando idioma";
-            case HxtendLanguageCode.German: return "Sprache kalibrieren";
-            case HxtendLanguageCode.Italian: return "Calibrazione lingua";
-            case HxtendLanguageCode.French: return "Calibration de la langue";
-            case HxtendLanguageCode.Russian: return "Калибровка языка";
-            case HxtendLanguageCode.Portuguese: return "Calibrando idioma";
-            case HxtendLanguageCode.Chinese: return "正在校准语言";
-            default: return "Calibrating language";
+            case 0:
+                return "monitor|moniteur|монитор";
+            case 1:
+                return "test";
+            case 2:
+                return "control|kontrolle|controllo|controle|контроль";
+            case 3:
+                return "music";
+            case 4:
+                return "ready|listo|bereit|pronto|pret|готово";
+            default:
+                return calibrationWords != null && index >= 0 && index < calibrationWords.Length
+                    ? calibrationWords[index].ToLowerInvariant()
+                    : string.Empty;
         }
     }
 
@@ -797,32 +719,15 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
 
     private void OnCalibrationStarted()
     {
-        microphoneStarted = IsCalibrationMicrophoneRecording();
+        microphoneStarted = true;
+        Debug.Log("[VoiceCalibrationMRTK3] Calibration microphone active.");
         SetLoader(true);
-
-        if (microphoneStarted)
-        {
-            Debug.Log("[VoiceCalibrationMRTK3] Calibration microphone active.");
-            ShowCurrentStep();
-        }
-        else
-        {
-            Debug.LogWarning("[VoiceCalibrationMRTK3] Recognissimo calibration started, waiting for microphone recording.");
-            ShowStartingMicrophone();
-        }
+        ShowCurrentStep();
     }
 
     private void OnCalibrationFinished()
     {
         microphoneStarted = false;
-    }
-
-    private bool IsCalibrationMicrophoneRecording()
-    {
-        return microphoneSpeechSource != null &&
-               microphoneSpeechSource.enabled &&
-               !microphoneSpeechSource.IsPaused &&
-               microphoneSpeechSource.IsRecording;
     }
 
     // =========================================================
@@ -856,8 +761,7 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
         SetLoader(false);
         StopCalibrationRecognition();
 
-        if (!languageValidationMode)
-            MarkCalibrated();
+        MarkCalibrated();
 
         float t = postCompleteSeconds;
         SetTextAnimated(BuildCompletedText(Mathf.CeilToInt(t)), true);
@@ -884,7 +788,6 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
         isCalibrating = false;
         isShowingResult = false;
         isAcceptingWord = false;
-        languageValidationMode = false;
         calibrationPlaced = false;
         currentStep = 0;
 
@@ -1159,7 +1062,7 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
     private void ShowCurrentStep()
     {
         string word = calibrationWords[currentStep];
-        string stepLabel = StepLabel(currentStep + 1, calibrationWords.Length);
+        string stepLabel = "Step " + (currentStep + 1) + " of " + calibrationWords.Length;
 
         SetTextAnimated(BuildStep(stepLabel, word), true);
     }
@@ -1178,12 +1081,12 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
 
         string msg =
             "<align=center>" +
-            "<size=42><b><color=" + C_TITLE + ">" + CalibrationTitle() + "</color></b></size>\n" +
+            "<size=42><b><color=" + C_TITLE + ">Voice Calibration</color></b></size>\n" +
             "<size=18><color=" + C_LINE + ">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</color></size>\n\n" +
-            "<size=22><color=" + C_MUTED + ">" + YouSaidText() + ":</color> <b><color=" + C_WARN + ">" + spoken + "</color></b></size>\n" +
-            "<size=22><color=" + C_MUTED + ">" + ExpectedText() + ":</color> <b><color=" + C_WORD + ">" + expected + "</color></b></size>\n\n" +
+            "<size=22><color=" + C_MUTED + ">You said:</color> <b><color=" + C_WARN + ">" + spoken + "</color></b></size>\n" +
+            "<size=22><color=" + C_MUTED + ">Expected:</color> <b><color=" + C_WORD + ">" + expected + "</color></b></size>\n\n" +
             "<size=56><b><color=" + C_WORD + ">" + expected + "</color></b></size>\n" +
-            "<size=18><color=" + C_MUTED + ">" + SayExpectedText() + "</color></size>" +
+            "<size=18><color=" + C_MUTED + ">Please say the expected word to continue.</color></size>" +
             "</align>";
 
         SetTextAnimated(msg, true);
@@ -1262,337 +1165,17 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
         return 1f - inv * inv * inv;
     }
 
-    private string StepLabel(int step, int total)
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Paso " + step + " de " + total;
-            case HxtendLanguageCode.German: return "Schritt " + step + " von " + total;
-            case HxtendLanguageCode.Italian: return "Passo " + step + " di " + total;
-            case HxtendLanguageCode.French: return "Étape " + step + " sur " + total;
-            case HxtendLanguageCode.Russian: return "Шаг " + step + " из " + total;
-            case HxtendLanguageCode.Portuguese: return "Passo " + step + " de " + total;
-            case HxtendLanguageCode.Chinese: return "第 " + step + " 步，共 " + total + " 步";
-            default: return "Step " + step + " of " + total;
-        }
-    }
-
-    private string MicrophoneActiveText()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Micrófono activo";
-            case HxtendLanguageCode.German: return "Mikrofon aktiv";
-            case HxtendLanguageCode.Italian: return "Microfono attivo";
-            case HxtendLanguageCode.French: return "Microphone actif";
-            case HxtendLanguageCode.Russian: return "Микрофон активен";
-            case HxtendLanguageCode.Portuguese: return "Microfone ativo";
-            case HxtendLanguageCode.Chinese: return "麦克风已启用";
-            default: return "Microphone active";
-        }
-    }
-
-    private string StartingMicrophoneShortText()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Iniciando micrófono";
-            case HxtendLanguageCode.German: return "Mikrofon startet";
-            case HxtendLanguageCode.Italian: return "Avvio microfono";
-            case HxtendLanguageCode.French: return "Démarrage micro";
-            case HxtendLanguageCode.Russian: return "Запуск микрофона";
-            case HxtendLanguageCode.Portuguese: return "Iniciando microfone";
-            case HxtendLanguageCode.Chinese: return "正在启动麦克风";
-            default: return "Starting microphone";
-        }
-    }
-
-    private string StartingMicrophoneText()
-    {
-        return StartingMicrophoneShortText();
-    }
-
-    private string SayWordInstructionText()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Di la palabra con voz normal y estable.";
-            case HxtendLanguageCode.German: return "Sag das Wort ruhig und gleichmäßig.";
-            case HxtendLanguageCode.Italian: return "Pronuncia la parola con voce normale e stabile.";
-            case HxtendLanguageCode.French: return "Prononcez le mot d'une voix normale et stable.";
-            case HxtendLanguageCode.Russian: return "Произнесите слово обычным ровным голосом.";
-            case HxtendLanguageCode.Portuguese: return "Diga a palavra com voz normal e estável.";
-            case HxtendLanguageCode.Chinese: return "请用正常、稳定的声音说出这个词。";
-            default: return "Say the word in a normal, steady voice.";
-        }
-    }
-
-    private string LoadingSpeechModelText()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Cargando modelo de voz y abriendo entrada de audio.";
-            case HxtendLanguageCode.German: return "Sprachmodell wird geladen und Audioeingang geöffnet.";
-            case HxtendLanguageCode.Italian: return "Caricamento modello vocale e apertura audio.";
-            case HxtendLanguageCode.French: return "Chargement du modèle vocal et ouverture de l'audio.";
-            case HxtendLanguageCode.Russian: return "Загрузка голосовой модели и открытие аудиовхода.";
-            case HxtendLanguageCode.Portuguese: return "Carregando modelo de voz e abrindo entrada de áudio.";
-            case HxtendLanguageCode.Chinese: return "正在加载语音模型并打开音频输入。";
-            default: return "Loading speech model and opening audio input.";
-        }
-    }
-
-    private string AllowMicrophoneText()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Permite acceso al micrófono si aparece el aviso.";
-            case HxtendLanguageCode.German: return "Bitte Mikrofonzugriff erlauben, falls gefragt.";
-            case HxtendLanguageCode.Italian: return "Consenti l'accesso al microfono se richiesto.";
-            case HxtendLanguageCode.French: return "Autorisez le microphone si la demande apparaît.";
-            case HxtendLanguageCode.Russian: return "Разрешите доступ к микрофону, если появится запрос.";
-            case HxtendLanguageCode.Portuguese: return "Permita acesso ao microfone se aparecer o aviso.";
-            case HxtendLanguageCode.Chinese: return "如出现提示，请允许麦克风访问。";
-            default: return "Please allow microphone access if prompted.";
-        }
-    }
-
-    private string SampleCapturedText()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Muestra capturada";
-            case HxtendLanguageCode.German: return "Probe erfasst";
-            case HxtendLanguageCode.Italian: return "Campione acquisito";
-            case HxtendLanguageCode.French: return "Échantillon capturé";
-            case HxtendLanguageCode.Russian: return "Образец принят";
-            case HxtendLanguageCode.Portuguese: return "Amostra capturada";
-            case HxtendLanguageCode.Chinese: return "样本已捕获";
-            default: return "Sample captured";
-        }
-    }
-
-    private string ReadyNextText()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Listo para la siguiente palabra.";
-            case HxtendLanguageCode.German: return "Bereit für das nächste Wort.";
-            case HxtendLanguageCode.Italian: return "Pronto per la prossima parola.";
-            case HxtendLanguageCode.French: return "Prêt pour le mot suivant.";
-            case HxtendLanguageCode.Russian: return "Готово к следующему слову.";
-            case HxtendLanguageCode.Portuguese: return "Pronto para a próxima palavra.";
-            case HxtendLanguageCode.Chinese: return "准备进入下一个词。";
-            default: return "Ready for the next word.";
-        }
-    }
-
-    private string YouSaidText()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Dijiste";
-            case HxtendLanguageCode.German: return "Gesagt";
-            case HxtendLanguageCode.Italian: return "Hai detto";
-            case HxtendLanguageCode.French: return "Vous avez dit";
-            case HxtendLanguageCode.Russian: return "Вы сказали";
-            case HxtendLanguageCode.Portuguese: return "Você disse";
-            case HxtendLanguageCode.Chinese: return "你说了";
-            default: return "You said";
-        }
-    }
-
-    private string ExpectedText()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Esperado";
-            case HxtendLanguageCode.German: return "Erwartet";
-            case HxtendLanguageCode.Italian: return "Atteso";
-            case HxtendLanguageCode.French: return "Attendu";
-            case HxtendLanguageCode.Russian: return "Ожидалось";
-            case HxtendLanguageCode.Portuguese: return "Esperado";
-            case HxtendLanguageCode.Chinese: return "应为";
-            default: return "Expected";
-        }
-    }
-
-    private string SayExpectedText()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Di la palabra esperada para continuar.";
-            case HxtendLanguageCode.German: return "Sag das erwartete Wort, um fortzufahren.";
-            case HxtendLanguageCode.Italian: return "Pronuncia la parola attesa per continuare.";
-            case HxtendLanguageCode.French: return "Prononcez le mot attendu pour continuer.";
-            case HxtendLanguageCode.Russian: return "Произнесите нужное слово, чтобы продолжить.";
-            case HxtendLanguageCode.Portuguese: return "Diga a palavra esperada para continuar.";
-            case HxtendLanguageCode.Chinese: return "请说出指定词以继续。";
-            default: return "Please say the expected word to continue.";
-        }
-    }
-
-    private string WaitingForVoiceText()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Esperando voz";
-            case HxtendLanguageCode.German: return "Warte auf Stimme";
-            case HxtendLanguageCode.Italian: return "In attesa della voce";
-            case HxtendLanguageCode.French: return "En attente de la voix";
-            case HxtendLanguageCode.Russian: return "Ожидание голоса";
-            case HxtendLanguageCode.Portuguese: return "Aguardando voz";
-            case HxtendLanguageCode.Chinese: return "等待语音";
-            default: return "Waiting for voice";
-        }
-    }
-
-    private string MicrophonePermissionText()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Permiso de micrófono";
-            case HxtendLanguageCode.German: return "Mikrofonberechtigung";
-            case HxtendLanguageCode.Italian: return "Permesso microfono";
-            case HxtendLanguageCode.French: return "Autorisation micro";
-            case HxtendLanguageCode.Russian: return "Разрешение микрофона";
-            case HxtendLanguageCode.Portuguese: return "Permissão do microfone";
-            case HxtendLanguageCode.Chinese: return "麦克风权限";
-            default: return "Microphone permission";
-        }
-    }
-
-    private string WaitingPermissionText()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Esperando permiso del sistema.";
-            case HxtendLanguageCode.German: return "Warte auf Systemberechtigung.";
-            case HxtendLanguageCode.Italian: return "In attesa del permesso di sistema.";
-            case HxtendLanguageCode.French: return "En attente de l'autorisation système.";
-            case HxtendLanguageCode.Russian: return "Ожидание системного разрешения.";
-            case HxtendLanguageCode.Portuguese: return "Aguardando permissão do sistema.";
-            case HxtendLanguageCode.Chinese: return "正在等待系统权限。";
-            default: return "Waiting for system permission.";
-        }
-    }
-
-    private string PermissionDeniedText()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Permiso denegado";
-            case HxtendLanguageCode.German: return "Berechtigung verweigert";
-            case HxtendLanguageCode.Italian: return "Permesso negato";
-            case HxtendLanguageCode.French: return "Autorisation refusée";
-            case HxtendLanguageCode.Russian: return "Разрешение отклонено";
-            case HxtendLanguageCode.Portuguese: return "Permissão negada";
-            case HxtendLanguageCode.Chinese: return "权限被拒绝";
-            default: return "Permission denied";
-        }
-    }
-
-    private string EnableMicrophoneText()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Activa el micrófono para Unity e intenta de nuevo.";
-            case HxtendLanguageCode.German: return "Aktiviere das Mikrofon für Unity und versuche es erneut.";
-            case HxtendLanguageCode.Italian: return "Abilita il microfono per Unity e riprova.";
-            case HxtendLanguageCode.French: return "Activez le micro pour Unity puis réessayez.";
-            case HxtendLanguageCode.Russian: return "Включите микрофон для Unity и попробуйте снова.";
-            case HxtendLanguageCode.Portuguese: return "Ative o microfone para Unity e tente novamente.";
-            case HxtendLanguageCode.Chinese: return "请为 Unity 启用麦克风后重试。";
-            default: return "Enable microphone access for Unity and try again.";
-        }
-    }
-
-    private string MicrophoneUnavailableText()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Micrófono no disponible";
-            case HxtendLanguageCode.German: return "Mikrofon nicht verfügbar";
-            case HxtendLanguageCode.Italian: return "Microfono non disponibile";
-            case HxtendLanguageCode.French: return "Micro indisponible";
-            case HxtendLanguageCode.Russian: return "Микрофон недоступен";
-            case HxtendLanguageCode.Portuguese: return "Microfone indisponível";
-            case HxtendLanguageCode.Chinese: return "麦克风不可用";
-            default: return "Microphone unavailable";
-        }
-    }
-
-    private string CheckMicrophoneText()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Revisa Recognissimo y los permisos del micrófono, luego intenta de nuevo.";
-            case HxtendLanguageCode.German: return "Prüfe Recognissimo und Mikrofonrechte, dann versuche es erneut.";
-            case HxtendLanguageCode.Italian: return "Controlla Recognissimo e i permessi del microfono, poi riprova.";
-            case HxtendLanguageCode.French: return "Vérifiez Recognissimo et les autorisations micro, puis réessayez.";
-            case HxtendLanguageCode.Russian: return "Проверьте Recognissimo и разрешения микрофона, затем повторите.";
-            case HxtendLanguageCode.Portuguese: return "Verifique o Recognissimo e as permissões do microfone, depois tente novamente.";
-            case HxtendLanguageCode.Chinese: return "请检查 Recognissimo 和麦克风权限，然后重试。";
-            default: return "Check Recognissimo and microphone permissions, then try again.";
-        }
-    }
-
-    private string CalibrationCompletedText()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Calibración completada";
-            case HxtendLanguageCode.German: return "Kalibrierung abgeschlossen";
-            case HxtendLanguageCode.Italian: return "Calibrazione completata";
-            case HxtendLanguageCode.French: return "Calibration terminée";
-            case HxtendLanguageCode.Russian: return "Калибровка завершена";
-            case HxtendLanguageCode.Portuguese: return "Calibração concluída";
-            case HxtendLanguageCode.Chinese: return "校准完成";
-            default: return "Calibration completed";
-        }
-    }
-
-    private string AllSetText()
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Todo listo.";
-            case HxtendLanguageCode.German: return "Alles bereit.";
-            case HxtendLanguageCode.Italian: return "Tutto pronto.";
-            case HxtendLanguageCode.French: return "Tout est prêt.";
-            case HxtendLanguageCode.Russian: return "Всё готово.";
-            case HxtendLanguageCode.Portuguese: return "Tudo pronto.";
-            case HxtendLanguageCode.Chinese: return "一切就绪。";
-            default: return "You're all set.";
-        }
-    }
-
-    private string ReturningInText(int secondsLeft)
-    {
-        switch (ActiveLanguage())
-        {
-            case HxtendLanguageCode.Spanish: return "Volviendo en <color=" + C_ACCENT + "><b>" + secondsLeft + "</b></color>s...";
-            case HxtendLanguageCode.German: return "Zurück in <color=" + C_ACCENT + "><b>" + secondsLeft + "</b></color>s...";
-            case HxtendLanguageCode.Italian: return "Ritorno tra <color=" + C_ACCENT + "><b>" + secondsLeft + "</b></color>s...";
-            case HxtendLanguageCode.French: return "Retour dans <color=" + C_ACCENT + "><b>" + secondsLeft + "</b></color>s...";
-            case HxtendLanguageCode.Russian: return "Возврат через <color=" + C_ACCENT + "><b>" + secondsLeft + "</b></color>с...";
-            case HxtendLanguageCode.Portuguese: return "Voltando em <color=" + C_ACCENT + "><b>" + secondsLeft + "</b></color>s...";
-            case HxtendLanguageCode.Chinese: return "<color=" + C_ACCENT + "><b>" + secondsLeft + "</b></color> 秒后返回...";
-            default: return "Returning in <color=" + C_ACCENT + "><b>" + secondsLeft + "</b></color>s...";
-        }
-    }
-
     private string BuildStep(string stepLabel, string word)
     {
         int progress = Mathf.Clamp(currentStep, 0, Mathf.Max(0, calibrationWords.Length));
         return
             "<align=center>" +
-            "<size=38><b><color=" + C_TITLE + ">" + CalibrationTitle() + "</color></b></size>\n" +
+            "<size=38><b><color=" + C_TITLE + ">Voice Calibration</color></b></size>\n" +
             "<size=16><color=" + C_LINE + ">━━━━━━━━━━━━━━━━━━━━━━━━━━━━</color></size>\n\n" +
             "<size=20><b><color=" + C_ACCENT + ">" + stepLabel + "</color></b></size>\n" +
-            "<size=17><color=" + C_MUTED + ">" + (microphoneStarted ? MicrophoneActiveText() : StartingMicrophoneShortText()) + "</color>  <color=" + (microphoneStarted ? C_OK : C_WARN) + ">●</color></size>\n\n" +
+            "<size=17><color=" + C_MUTED + ">" + (microphoneStarted ? "Microphone active" : "Starting microphone") + "</color>  <color=" + (microphoneStarted ? C_OK : C_WARN) + ">●</color></size>\n\n" +
             "<size=74><b><color=" + C_WORD + ">" + word + "</color></b></size>\n\n" +
-            "<size=18><color=" + C_MUTED + ">" + SayWordInstructionText() + "</color></size>\n\n" +
+            "<size=18><color=" + C_MUTED + ">Say the word in a normal, steady voice.</color></size>\n\n" +
             "<size=17><color=" + C_LINE + ">" + BuildProgressDots(progress, calibrationWords.Length) + "</color></size>" +
             "</align>";
     }
@@ -1601,12 +1184,12 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
     {
         return
             "<align=center>" +
-            "<size=38><b><color=" + C_TITLE + ">" + CalibrationTitle() + "</color></b></size>\n" +
+            "<size=38><b><color=" + C_TITLE + ">Voice Calibration</color></b></size>\n" +
             "<size=16><color=" + C_LINE + ">━━━━━━━━━━━━━━━━━━━━━━━━━━━━</color></size>\n\n" +
-            "<size=20><b><color=" + C_ACCENT + ">" + StepLabel(step, total) + "</color></b></size>\n" +
-            "<size=34><b><color=" + C_OK + ">" + SampleCapturedText() + "</color></b></size>\n\n" +
+            "<size=20><b><color=" + C_ACCENT + ">Step " + step + " of " + total + "</color></b></size>\n" +
+            "<size=34><b><color=" + C_OK + ">Sample captured</color></b></size>\n\n" +
             "<size=60><b><color=" + C_WORD + ">" + word + "</color></b></size>\n\n" +
-            "<size=18><color=" + C_MUTED + ">" + ReadyNextText() + "</color></size>\n\n" +
+            "<size=18><color=" + C_MUTED + ">Ready for the next word.</color></size>\n\n" +
             "<size=17><color=" + C_LINE + ">" + BuildProgressDots(step, total) + "</color></size>" +
             "</align>";
     }
@@ -1615,11 +1198,11 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
     {
         return
             "<align=center>" +
-            "<size=38><b><color=" + C_TITLE + ">" + CalibrationTitle() + "</color></b></size>\n" +
+            "<size=38><b><color=" + C_TITLE + ">Voice Calibration</color></b></size>\n" +
             "<size=16><color=" + C_LINE + ">━━━━━━━━━━━━━━━━━━━━━━━━━━━━</color></size>\n\n" +
-            "<size=30><b><color=" + C_TITLE + ">" + StartingMicrophoneText() + "</color></b></size>\n" +
-            "<size=18><color=" + C_MUTED + ">" + LoadingSpeechModelText() + "</color></size>\n\n" +
-            "<size=17><color=" + C_ACCENT + ">" + AllowMicrophoneText() + "</color></size>" +
+            "<size=30><b><color=" + C_TITLE + ">Starting microphone</color></b></size>\n" +
+            "<size=18><color=" + C_MUTED + ">Loading speech model and opening audio input.</color></size>\n\n" +
+            "<size=17><color=" + C_ACCENT + ">Please allow microphone access if prompted.</color></size>" +
             "</align>";
     }
 
@@ -1654,7 +1237,7 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
         }
 
         TMP_Text status = CreateRuntimeText(loader.transform, "VoiceStatus", new Vector2(0f, -18f), new Vector2(260f, 32f));
-        status.text = WaitingForVoiceText();
+        status.text = "Waiting for voice";
         status.fontSize = 18f;
         status.fontStyle = FontStyles.Bold;
         status.color = new Color32(184, 244, 255, 255);
@@ -1667,10 +1250,10 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
     {
         return
             "<align=center>" +
-            "<size=38><b><color=" + C_TITLE + ">" + CalibrationTitle() + "</color></b></size>\n" +
+            "<size=38><b><color=" + C_TITLE + ">Voice Calibration</color></b></size>\n" +
             "<size=16><color=" + C_LINE + ">━━━━━━━━━━━━━━━━━━━━━━━━━━━━</color></size>\n\n" +
-            "<size=30><b><color=" + C_TITLE + ">" + MicrophonePermissionText() + "</color></b></size>\n" +
-            "<size=18><color=" + C_MUTED + ">" + WaitingPermissionText() + "</color></size>" +
+            "<size=30><b><color=" + C_TITLE + ">Microphone permission</color></b></size>\n" +
+            "<size=18><color=" + C_MUTED + ">Waiting for system permission.</color></size>" +
             "</align>";
     }
 
@@ -1678,10 +1261,10 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
     {
         return
             "<align=center>" +
-            "<size=38><b><color=" + C_TITLE + ">" + CalibrationTitle() + "</color></b></size>\n" +
+            "<size=38><b><color=" + C_TITLE + ">Voice Calibration</color></b></size>\n" +
             "<size=16><color=" + C_LINE + ">━━━━━━━━━━━━━━━━━━━━━━━━━━━━</color></size>\n\n" +
-            "<size=30><b><color=" + C_WARN + ">" + PermissionDeniedText() + "</color></b></size>\n" +
-            "<size=18><color=" + C_MUTED + ">" + EnableMicrophoneText() + "</color></size>" +
+            "<size=30><b><color=" + C_WARN + ">Permission denied</color></b></size>\n" +
+            "<size=18><color=" + C_MUTED + ">Enable microphone access for Unity and try again.</color></size>" +
             "</align>";
     }
 
@@ -1689,10 +1272,10 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
     {
         return
             "<align=center>" +
-            "<size=38><b><color=" + C_TITLE + ">" + CalibrationTitle() + "</color></b></size>\n" +
+            "<size=38><b><color=" + C_TITLE + ">Voice Calibration</color></b></size>\n" +
             "<size=16><color=" + C_LINE + ">━━━━━━━━━━━━━━━━━━━━━━━━━━━━</color></size>\n\n" +
-            "<size=30><b><color=" + C_WARN + ">" + MicrophoneUnavailableText() + "</color></b></size>\n" +
-            "<size=20><color=" + C_MUTED + ">" + CheckMicrophoneText() + "</color></size>" +
+            "<size=30><b><color=" + C_WARN + ">Microphone unavailable</color></b></size>\n" +
+            "<size=20><color=" + C_MUTED + ">Check Recognissimo and microphone permissions, then try again.</color></size>" +
             "</align>";
     }
 
@@ -1719,7 +1302,7 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
 
         return
             "<align=center>" +
-            "<size=42><b><color=" + C_TITLE + ">" + CalibrationTitle() + "</color></b></size>\n" +
+            "<size=42><b><color=" + C_TITLE + ">Voice Calibration</color></b></size>\n" +
             "<size=18><color=" + C_LINE + ">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</color></size>\n\n" +
             "<size=30><b><color=" + C_OK + ">Calibration already completed ✓</color></b></size>\n" +
             "<size=20><color=" + C_MUTED + ">This device is already ready for voice recognition.</color></size>\n\n" +
@@ -1733,11 +1316,11 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
 
         return
             "<align=center>" +
-            "<size=42><b><color=" + C_TITLE + ">" + CalibrationTitle() + "</color></b></size>\n" +
+            "<size=42><b><color=" + C_TITLE + ">Voice Calibration</color></b></size>\n" +
             "<size=18><color=" + C_LINE + ">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</color></size>\n\n" +
-            "<size=30><b><color=" + C_OK + ">" + CalibrationCompletedText() + " ✓</color></b></size>\n" +
-            "<size=20><color=" + C_MUTED + ">" + AllSetText() + "</color></size>\n\n" +
-            "<size=18><color=" + C_MUTED + ">" + ReturningInText(secondsLeft) + "</color></size>" +
+            "<size=30><b><color=" + C_OK + ">Calibration completed ✓</color></b></size>\n" +
+            "<size=20><color=" + C_MUTED + ">You’re all set.</color></size>\n\n" +
+            "<size=18><color=" + C_MUTED + ">Returning in <color=" + C_ACCENT + "><b>" + secondsLeft + "</b></color>s…</color></size>" +
             "</align>";
     }
 
@@ -1899,9 +1482,11 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
         {
             calibrationWords = new string[]
             {
-                "MONITOR ONE",
-                "UP",
-                "STOP"
+                "MONITOR",
+                "TEST",
+                "CONTROL",
+                "MUSIC",
+                "READY"
             };
         }
 
@@ -1921,25 +1506,25 @@ public class VoiceCalibrationMRTK3 : MonoBehaviour
         switch (language)
         {
             case HxtendLanguageCode.Spanish:
-                calibrationWords = new[] { "MONITOR UNO", "ARRIBA", "DETENER" };
+                calibrationWords = new[] { "MONITOR", "TEST", "CONTROL", "MUSIC", "READY" };
                 break;
             case HxtendLanguageCode.German:
-                calibrationWords = new[] { "MONITOR EINS", "HOCH", "STOPP" };
+                calibrationWords = new[] { "MONITOR", "TEST", "CONTROL", "MUSIC", "READY" };
                 break;
             case HxtendLanguageCode.Italian:
-                calibrationWords = new[] { "MONITOR UNO", "SU", "STOP" };
+                calibrationWords = new[] { "MONITOR", "TEST", "CONTROL", "MUSIC", "READY" };
                 break;
             case HxtendLanguageCode.French:
-                calibrationWords = new[] { "MONITEUR UN", "HAUT", "ARRETER" };
+                calibrationWords = new[] { "MONITOR", "TEST", "CONTROL", "MUSIC", "READY" };
                 break;
             case HxtendLanguageCode.Russian:
-                calibrationWords = new[] { "МОНИТОР ОДИН", "ВВЕРХ", "СТОП" };
+                calibrationWords = new[] { "MONITOR", "TEST", "CONTROL", "MUSIC", "READY" };
                 break;
             case HxtendLanguageCode.Portuguese:
-                calibrationWords = new[] { "MONITOR UM", "CIMA", "PARAR" };
+                calibrationWords = new[] { "MONITOR", "TEST", "CONTROL", "MUSIC", "READY" };
                 break;
             default:
-                calibrationWords = new[] { "MONITOR ONE", "UP", "STOP" };
+                calibrationWords = new[] { "MONITOR", "TEST", "CONTROL", "MUSIC", "READY" };
                 break;
         }
     }

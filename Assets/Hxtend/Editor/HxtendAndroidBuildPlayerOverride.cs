@@ -20,7 +20,7 @@ public static class HxtendAndroidBuildPlayerOverride
             options.options &= ~BuildOptions.CompressWithLz4HC;
             options.options &= ~BuildOptions.CompressWithLz4;
 
-            Debug.Log("[HxtendAndroidBuildPlayerOverride] Android Build/Build And Run forced to default loose scene data packaging for XREAL.");
+            Debug.Log("[HxtendAndroidBuildPlayerOverride] Android Build/Build And Run forced to default loose scene data packaging for Quest Pro.");
         }
 
         BuildPlayerWindow.DefaultBuildMethods.BuildPlayer(options);

@@ -3663,7 +3663,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 6392925970639659309}
         m_TargetAssemblyTypeName: LED, Assembly-CSharp
-        m_MethodName: OnClick_PowerOn_Toggle
+        m_MethodName: PowerOnToggle
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}

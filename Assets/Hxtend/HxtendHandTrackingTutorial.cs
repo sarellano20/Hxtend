@@ -42,7 +42,8 @@ public sealed class HxtendHandTrackingTutorial : MonoBehaviour
     [SerializeField] private float handInstructionSeconds = 4f;
     [SerializeField] private float completeMessageSeconds = 1.35f;
     [SerializeField] private float distanceFromCamera = 1.75f;
-    [SerializeField] private float verticalOffset = -0.04f;
+    [SerializeField] private float verticalOffset = 0f;
+    [SerializeField] private int placementSettleFrames = 10;
     [SerializeField] private float frameRate = 12f;
     [SerializeField] private float handGuideMaxDepthMeters = 2.25f;
 
@@ -50,7 +51,7 @@ public sealed class HxtendHandTrackingTutorial : MonoBehaviour
     [SerializeField] private bool resetTutorialInInspector;
     [SerializeField] private bool forceRunInEditor = true;
     [SerializeField] private bool allowTimedEditorPreview = true;
-    [SerializeField] private bool forceXrealHandInputSource = true;
+    [SerializeField] private bool forceQuestHandTrackingProbe = true;
 
     private AudioSource audioSource;
     private bool tutorialRunning;
@@ -65,13 +66,14 @@ public sealed class HxtendHandTrackingTutorial : MonoBehaviour
     private GameObject coachRoot;
     private GameObject detectionFrameObject;
     private GameObject openHandCoach;
+    private Coroutine placementSettleRoutine;
     private Transform leftCoachHand;
     private Transform rightCoachHand;
     private readonly List<Renderer> coachRenderers = new List<Renderer>();
     private TutorialStep currentStep;
     private float frameTimer;
     private int frameIndex;
-    private float lastXrealInputSourceAttempt = -10f;
+    private float lastQuestHandProbeAttempt = -10f;
     private float lastHandPointerSeenTime = -10f;
     private bool handPointerHoveringPanel;
     private static AudioClip successClip;
@@ -194,11 +196,13 @@ public sealed class HxtendHandTrackingTutorial : MonoBehaviour
         SetTutorialRuntimeActive(true);
         EnsureAudioSource();
         EnsureCameraTransform();
-        EnsureXrealHandsInputSource(true);
+        EnsureQuestHandTrackingProbe(true);
         ResolveLanguageManager();
         EnsureTutorialUi();
         PlaceInFrontOfCamera();
         SetTutorialVisible(true);
+        StartPlacementSettle();
+        SpeakLocalized("Hand tracking tutorial started.");
         Debug.Log("[HxtendHandTrackingTutorial] Tutorial visible. Camera: " + (cameraTransform != null ? cameraTransform.name : "NULL"));
 
         yield return RunHandsStep();
@@ -246,7 +250,7 @@ public sealed class HxtendHandTrackingTutorial : MonoBehaviour
         while ((stable < handStableSeconds || elapsed < minimumStepSeconds) && !ShouldContinueEditorPreview(elapsed, handInstructionSeconds))
         {
             elapsed += Time.deltaTime;
-            EnsureXrealHandsInputSource(false);
+            EnsureQuestHandTrackingProbe(false);
 
             if (AreHandsDetected())
             {
@@ -259,6 +263,7 @@ public sealed class HxtendHandTrackingTutorial : MonoBehaviour
                     PlaySuccessSound();
                     SetInstruction(T("Pointer detected. Keep aiming at the panel for 4 seconds."));
                     SetStatus(T("Pointer detected"));
+                    SpeakLocalized("Pointer detected. Keep aiming at the panel for 4 seconds.");
                 }
             }
             else
@@ -283,7 +288,7 @@ public sealed class HxtendHandTrackingTutorial : MonoBehaviour
 #if UNITY_EDITOR
         else if (allowTimedEditorPreview)
         {
-            SetInstruction(T("Editor preview complete. On XREAL, this advances after hands are detected for 4 seconds."));
+            SetInstruction(T("Editor preview complete. On Quest Pro, this advances after hands are detected for 4 seconds."));
             SetStatus(T("Ready"));
         }
 #endif
@@ -333,7 +338,7 @@ public sealed class HxtendHandTrackingTutorial : MonoBehaviour
         if (IsTutorialPanelPointerActive())
             return true;
 
-        if (TryGetXrealInputSystemHand())
+        if (TryGetMetaAimHand())
             return true;
 
         if (TryGetUnityXrHand())
@@ -355,32 +360,16 @@ public sealed class HxtendHandTrackingTutorial : MonoBehaviour
             lastHandPointerSeenTime = Time.unscaledTime;
     }
 
-    private void EnsureXrealHandsInputSource(bool immediate)
+    private void EnsureQuestHandTrackingProbe(bool immediate)
     {
-        if (!forceXrealHandInputSource)
+        if (!forceQuestHandTrackingProbe)
             return;
 
-        if (!immediate && Time.unscaledTime - lastXrealInputSourceAttempt < 1f)
+        if (!immediate && Time.unscaledTime - lastQuestHandProbeAttempt < 1f)
             return;
 
-        lastXrealInputSourceAttempt = Time.unscaledTime;
-
-        try
-        {
-            Unity.XR.XREAL.InputSource current = Unity.XR.XREAL.XREALPlugin.GetInputSource();
-            if (current == Unity.XR.XREAL.InputSource.Hands || current == Unity.XR.XREAL.InputSource.ControllerAndHands)
-                return;
-
-            bool changed = Unity.XR.XREAL.XREALPlugin.SetInputSource(Unity.XR.XREAL.InputSource.ControllerAndHands);
-            if (!changed)
-                changed = Unity.XR.XREAL.XREALPlugin.SetInputSource(Unity.XR.XREAL.InputSource.Hands);
-
-            Debug.Log("[HxtendHandTrackingTutorial] XREAL hand input source requested. Previous: " + current + ", success: " + changed);
-        }
-        catch (System.Exception e)
-        {
-            Debug.LogWarning("[HxtendHandTrackingTutorial] Could not request XREAL hand input source: " + e.Message);
-        }
+        lastQuestHandProbeAttempt = Time.unscaledTime;
+        TryGetUnityXrHand();
     }
 
     private bool TryGetUnityXrHand()
@@ -432,35 +421,95 @@ public sealed class HxtendHandTrackingTutorial : MonoBehaviour
         return false;
     }
 
-    private bool TryGetXrealInputSystemHand()
+    private bool TryGetMetaAimHand()
     {
 #if UNITY_INPUT_SYSTEM
         IReadOnlyList<UnityEngine.InputSystem.InputDevice> devices = InputSystem.devices;
         for (int i = 0; i < devices.Count; i++)
         {
-            if (devices[i] is not Unity.XR.XREAL.XREALHandTracking hand || !hand.added || !hand.enabled)
+            UnityEngine.InputSystem.InputDevice hand = devices[i];
+            if (hand == null || !hand.added || !hand.enabled)
                 continue;
 
-            if (hand.isTracked != null && hand.isTracked.isPressed)
+            string layout = hand.layout ?? string.Empty;
+            string name = hand.name ?? string.Empty;
+            string displayName = hand.displayName ?? string.Empty;
+            bool isMetaAimHand =
+                layout.IndexOf("MetaAimHand", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                name.IndexOf("MetaAimHand", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                displayName.IndexOf("Meta Aim Hand", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                displayName.IndexOf("Hand Tracking", System.StringComparison.OrdinalIgnoreCase) >= 0;
+
+            if (!isMetaAimHand)
+                continue;
+
+            if (TryReadButton(hand, "isTracked"))
             {
-                Debug.Log("[HxtendHandTrackingTutorial] Hand detected through XREAL Input System isTracked.");
+                Debug.Log("[HxtendHandTrackingTutorial] Hand detected through Meta Aim Hand isTracked.");
                 return true;
             }
 
-            Vector3 pointerPosition = hand.pointerPosition != null ? hand.pointerPosition.ReadValue() : Vector3.zero;
-            Quaternion pointerRotation = hand.pointerRotation != null ? hand.pointerRotation.ReadValue() : Quaternion.identity;
+            Vector3 pointerPosition = TryReadVector3(hand, "devicePosition", out Vector3 devicePosition) ? devicePosition : Vector3.zero;
+            Quaternion pointerRotation = TryReadQuaternion(hand, "deviceRotation", out Quaternion deviceRotation) ? deviceRotation : Quaternion.identity;
             bool hasPose = pointerPosition.sqrMagnitude > 0.0001f || Quaternion.Angle(pointerRotation, Quaternion.identity) > 0.5f;
-            bool hasPinchSignal = hand.pinchStrengthIndex != null && hand.pinchStrengthIndex.ReadValue() > 0.001f;
+            bool hasPinchSignal = TryReadFloat(hand, "pinchStrengthIndex", out float pinchStrength) && pinchStrength > 0.001f;
 
             if (hasPose || hasPinchSignal)
             {
-                Debug.Log("[HxtendHandTrackingTutorial] Hand detected through XREAL Input System device.");
+                Debug.Log("[HxtendHandTrackingTutorial] Hand detected through Meta Aim Hand device.");
                 return true;
             }
         }
 #endif
         return false;
     }
+
+#if UNITY_INPUT_SYSTEM
+    private static bool TryReadButton(UnityEngine.InputSystem.InputDevice device, string controlName)
+    {
+        UnityEngine.InputSystem.Controls.ButtonControl control = device.TryGetChildControl<UnityEngine.InputSystem.Controls.ButtonControl>(controlName);
+        return control != null && control.isPressed;
+    }
+
+    private static bool TryReadFloat(UnityEngine.InputSystem.InputDevice device, string controlName, out float value)
+    {
+        UnityEngine.InputSystem.Controls.AxisControl control = device.TryGetChildControl<UnityEngine.InputSystem.Controls.AxisControl>(controlName);
+        if (control != null)
+        {
+            value = control.ReadValue();
+            return true;
+        }
+
+        value = 0f;
+        return false;
+    }
+
+    private static bool TryReadVector3(UnityEngine.InputSystem.InputDevice device, string controlName, out Vector3 value)
+    {
+        UnityEngine.InputSystem.Controls.Vector3Control control = device.TryGetChildControl<UnityEngine.InputSystem.Controls.Vector3Control>(controlName);
+        if (control != null)
+        {
+            value = control.ReadValue();
+            return true;
+        }
+
+        value = Vector3.zero;
+        return false;
+    }
+
+    private static bool TryReadQuaternion(UnityEngine.InputSystem.InputDevice device, string controlName, out Quaternion value)
+    {
+        UnityEngine.InputSystem.Controls.QuaternionControl control = device.TryGetChildControl<UnityEngine.InputSystem.Controls.QuaternionControl>(controlName);
+        if (control != null)
+        {
+            value = control.ReadValue();
+            return true;
+        }
+
+        value = Quaternion.identity;
+        return false;
+    }
+#endif
 
     private bool IsHandTrackedInFront(InputDeviceCharacteristics handedness)
     {
@@ -710,11 +759,41 @@ public sealed class HxtendHandTrackingTutorial : MonoBehaviour
             return;
         }
 
-        tutorialRoot.transform.position = cameraTransform.position + cameraTransform.forward * distanceFromCamera + cameraTransform.up * verticalOffset;
+        Vector3 forward = Vector3.ProjectOnPlane(cameraTransform.forward, Vector3.up);
+        if (forward.sqrMagnitude < 0.0001f)
+            forward = Vector3.ProjectOnPlane(cameraTransform.rotation * Vector3.forward, Vector3.up);
+        if (forward.sqrMagnitude < 0.0001f)
+            forward = Vector3.forward;
+
+        forward.Normalize();
+        tutorialRoot.transform.position = cameraTransform.position + forward * Mathf.Max(0.5f, distanceFromCamera) + Vector3.up * verticalOffset;
         Vector3 lookDirection = tutorialRoot.transform.position - cameraTransform.position;
         if (lookDirection.sqrMagnitude < 0.0001f)
-            lookDirection = cameraTransform.forward;
+            lookDirection = forward;
         tutorialRoot.transform.rotation = Quaternion.LookRotation(lookDirection.normalized, Vector3.up);
+    }
+
+    private void StartPlacementSettle()
+    {
+        if (!isActiveAndEnabled)
+            return;
+
+        if (placementSettleRoutine != null)
+            StopCoroutine(placementSettleRoutine);
+
+        placementSettleRoutine = StartCoroutine(PlacementSettleRoutine());
+    }
+
+    private IEnumerator PlacementSettleRoutine()
+    {
+        int frames = Mathf.Max(1, placementSettleFrames);
+        for (int i = 0; i < frames; i++)
+        {
+            PlaceInFrontOfCamera();
+            yield return null;
+        }
+
+        placementSettleRoutine = null;
     }
 
     private void EnsureCameraTransform()
@@ -744,6 +823,12 @@ public sealed class HxtendHandTrackingTutorial : MonoBehaviour
 
     private void SetTutorialVisible(bool visible)
     {
+        if (!visible && placementSettleRoutine != null)
+        {
+            StopCoroutine(placementSettleRoutine);
+            placementSettleRoutine = null;
+        }
+
         if (tutorialRoot != null)
             tutorialRoot.SetActive(visible);
 

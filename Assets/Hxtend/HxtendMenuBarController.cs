@@ -59,11 +59,12 @@ public class HxtendMenuBarController : MonoBehaviour
         HxtendMenuBarController controller = root.AddComponent<HxtendMenuBarController>();
         controller.EnsureMenuBarManipulator();
 
-        controller.CreateRuntimeMenuButton("LayoutButton", "Layout", new Vector2(-292f, 2f), controller.Layout);
-        controller.CreateRuntimeMenuButton("ResetPositionButton", "Reset", new Vector2(-146f, 2f), controller.ResetPosition);
-        controller.CreateRuntimeMenuButton("SettingsButton", "Settings", new Vector2(0f, 2f), controller.Settings);
-        controller.CreateRuntimeMenuButton("AitrolButton", "Aitrol", new Vector2(146f, 2f), controller.OpenAitrol);
-        controller.CreateRuntimeMenuButton("VoiceCommandsButton", "Voice\nCommands", new Vector2(292f, 2f), controller.ToggleVoiceCommands);
+        controller.CreateRuntimeMenuButton("LayoutButton", "Layout", new Vector2(-365f, 2f), controller.Layout);
+        controller.CreateRuntimeMenuButton("ResetPositionButton", "Reset", new Vector2(-219f, 2f), controller.ResetPosition);
+        controller.CreateRuntimeMenuButton("SettingsButton", "Settings", new Vector2(-73f, 2f), controller.Settings);
+        controller.CreateRuntimeMenuButton("AitrolButton", "Aitrol", new Vector2(73f, 2f), controller.OpenAitrol);
+        controller.CreateRuntimeMenuButton("VoiceCommandsButton", "Voice\nCommands", new Vector2(219f, 2f), controller.ToggleVoiceCommands);
+        controller.CreateRuntimeMenuButton("VoiceCalibrationButton", "Voice", new Vector2(365f, 2f), controller.StartVoiceCalibration);
 
         controller.CreateRuntimeSubmenus();
         controller.CreateRuntimeHandle();
@@ -86,7 +87,6 @@ public class HxtendMenuBarController : MonoBehaviour
         if (!Application.isPlaying)
         {
             EnsureVoiceCommandsButton();
-            RemoveVoiceCalibrationButton();
             ResolveSubmenuReferences();
             NormalizeMenuLayout();
             return;
@@ -104,7 +104,6 @@ public class HxtendMenuBarController : MonoBehaviour
             voiceCommandsPanel = FindObjectOfType<HxtendVoiceCommandsPanel>(true);
 
         EnsureVoiceCommandsButton();
-        RemoveVoiceCalibrationButton();
         EnsureProcessorHandMenu();
         ResolveSubmenuReferences();
         ConfigureCoreButtonActions();
@@ -130,7 +129,6 @@ public class HxtendMenuBarController : MonoBehaviour
                 voiceCalibration = FindObjectOfType<VoiceCalibrationMRTK3>(true);
 
             EnsureVoiceCommandsButton();
-            RemoveVoiceCalibrationButton();
             EnsureProcessorHandMenu();
             ResolveSubmenuReferences();
             ConfigureCoreButtonActions();
@@ -144,7 +142,6 @@ public class HxtendMenuBarController : MonoBehaviour
         if (!Application.isPlaying)
         {
             EnsureVoiceCommandsButton();
-            RemoveVoiceCalibrationButton();
             EnsureProcessorHandMenu();
             ResolveSubmenuReferences();
             ConfigureCoreButtonActions();
@@ -159,7 +156,6 @@ public class HxtendMenuBarController : MonoBehaviour
         if (!Application.isPlaying)
         {
             EnsureVoiceCommandsButton();
-            RemoveVoiceCalibrationButton();
             EnsureProcessorHandMenu();
             ResolveSubmenuReferences();
             ConfigureCoreButtonActions();
@@ -292,11 +288,7 @@ public class HxtendMenuBarController : MonoBehaviour
 
     public void CloseApp()
     {
-#if UNITY_EDITOR
-        UnityEditor.EditorApplication.isPlaying = false;
-#else
         Application.Quit();
-#endif
     }
 
     public void OpenAitrol()
@@ -398,14 +390,7 @@ public class HxtendMenuBarController : MonoBehaviour
         if (rootRect != null)
             rootRect.sizeDelta = new Vector2(1080f, rootRect.sizeDelta.y);
 
-        CreateRuntimeMenuButton("VoiceCommandsButton", "Voice\nCommands", new Vector2(292f, 2f), ToggleVoiceCommands);
-    }
-
-    private void RemoveVoiceCalibrationButton()
-    {
-        Transform calibrationButton = transform.Find("VoiceCalibrationButton");
-        if (calibrationButton != null)
-            calibrationButton.gameObject.SetActive(false);
+        CreateRuntimeMenuButton("VoiceCommandsButton", "Voice\nCommands", new Vector2(267.5f, 2f), ToggleVoiceCommands);
     }
 
     private void EnsureProcessorHandMenu()
@@ -427,7 +412,7 @@ public class HxtendMenuBarController : MonoBehaviour
         ConfigureButtonAction("SettingsButton", Settings);
         ConfigureButtonAction("AitrolButton", OpenAitrol);
         ConfigureButtonAction("VoiceCommandsButton", ToggleVoiceCommands);
-        RemoveVoiceCalibrationButton();
+        ConfigureButtonAction("VoiceCalibrationButton", StartVoiceCalibration);
     }
 
     private void ConfigureButtonAction(string buttonName, UnityEngine.Events.UnityAction action)
@@ -508,12 +493,12 @@ public class HxtendMenuBarController : MonoBehaviour
         transform.localScale = Vector3.one * 0.00086f;
         CreateRuntimeHandle();
 
-        RemoveVoiceCalibrationButton();
-        SetButtonPosition("LayoutButton", -292f);
-        SetButtonPosition("ResetPositionButton", -146f);
-        SetButtonPosition("SettingsButton", 0f);
-        SetButtonPosition("AitrolButton", 146f);
-        SetButtonPosition("VoiceCommandsButton", 292f);
+        SetButtonPosition("LayoutButton", -365f);
+        SetButtonPosition("ResetPositionButton", -219f);
+        SetButtonPosition("SettingsButton", -73f);
+        SetButtonPosition("AitrolButton", 73f);
+        SetButtonPosition("VoiceCommandsButton", 219f);
+        SetButtonPosition("VoiceCalibrationButton", 365f);
         AssignVoiceCommandsSpriteInEditor();
 
         Image[] images = GetComponentsInChildren<Image>(true);
@@ -635,7 +620,8 @@ public class HxtendMenuBarController : MonoBehaviour
             "ResetPositionButton",
             "SettingsButton",
             "AitrolButton",
-            "VoiceCommandsButton"
+            "VoiceCommandsButton",
+            "VoiceCalibrationButton"
         };
 
         for (int i = 0; i < buttonNames.Length; i++)

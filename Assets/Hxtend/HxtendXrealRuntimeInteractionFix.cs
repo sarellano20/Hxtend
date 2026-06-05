@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.XR.Interaction.Toolkit;
 
 /// <summary>
-/// Keeps the generated Hxtend runtime objects visible to XREAL/MRTK3 rays after
+/// Keeps the generated Hxtend runtime objects visible to Quest Pro/MRTK3 rays after
 /// WebView and menu elements are created dynamically.
 /// </summary>
 [DefaultExecutionOrder(7000)]
@@ -29,7 +29,7 @@ public sealed class HxtendXrealRuntimeInteractionFix : MonoBehaviour
         if (instance != null)
             return;
 
-        GameObject root = new GameObject("HxtendXrealRuntimeInteractionFix");
+        GameObject root = new GameObject("HxtendQuestProRuntimeInteractionFix");
         DontDestroyOnLoad(root);
         instance = root.AddComponent<HxtendXrealRuntimeInteractionFix>();
     }

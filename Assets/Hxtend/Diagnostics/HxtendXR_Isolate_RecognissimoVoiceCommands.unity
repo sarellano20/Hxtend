@@ -13692,7 +13692,7 @@ MonoBehaviour:
   syncLanguageToDashboard: 1
   dashboardLanguagePollSeconds: 3
   welcomeDuration: 3
-  languageSelectionDelay: 2
+  languageSelectionDelay: 4
 --- !u!114 &989054571
 MonoBehaviour:
   m_ObjectHideFlags: 0

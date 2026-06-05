@@ -1,12 +1,10 @@
 using System.Collections;
-using TMPro;
 using UnityEngine;
-using UnityEngine.Serialization;
+using Vuplex.WebView;
 
 public sealed class HxtendDeferredWebViewLoader : MonoBehaviour
 {
-    [FormerlySerializedAs("webViewName")]
-    [SerializeField] private string contentName = "Deferred_StreamContent";
+    [SerializeField] private string webViewName = "Deferred_WebViewPrefab";
     [SerializeField] private string initialUrl;
     [SerializeField] private float width = 1.46f;
     [SerializeField] private float height = 0.76f;
@@ -15,10 +13,10 @@ public sealed class HxtendDeferredWebViewLoader : MonoBehaviour
     [SerializeField] private bool addAitrolAutoLogin;
     [SerializeField] private bool stretchFeedToViewport;
 
-    private GameObject loadedContent;
+    private WebViewPrefab webViewPrefab;
     private Coroutine loadRoutine;
 
-    public GameObject LoadedContent => loadedContent;
+    public WebViewPrefab WebView => webViewPrefab;
     public string InitialUrl => initialUrl;
     public float Width => width;
     public float Height => height;
@@ -32,7 +30,7 @@ public sealed class HxtendDeferredWebViewLoader : MonoBehaviour
 
     public void Configure(string name, string url, float webViewWidth, float webViewHeight, float webViewResolution, bool aitrolAutoLogin, bool stretchFeed)
     {
-        contentName = name;
+        webViewName = name;
         initialUrl = url;
         width = webViewWidth;
         height = webViewHeight;
@@ -43,7 +41,7 @@ public sealed class HxtendDeferredWebViewLoader : MonoBehaviour
 
     private void OnEnable()
     {
-        if (loadedContent != null)
+        if (webViewPrefab != null)
             return;
 
         if (loadRoutine == null)
@@ -69,74 +67,45 @@ public sealed class HxtendDeferredWebViewLoader : MonoBehaviour
 
         loadRoutine = null;
 
-        if (loadedContent != null || !isActiveAndEnabled)
+        if (webViewPrefab != null || !isActiveAndEnabled)
             yield break;
+
+        webViewPrefab = WebViewPrefab.Instantiate(width, height);
+        webViewPrefab.name = string.IsNullOrWhiteSpace(webViewName) ? "Deferred_WebViewPrefab" : webViewName;
+        webViewPrefab.transform.SetParent(transform, false);
+        webViewPrefab.transform.localPosition = Vector3.zero;
+        webViewPrefab.transform.localRotation = Quaternion.identity;
+        webViewPrefab.transform.localScale = Vector3.one;
+        webViewPrefab.Resolution = Mathf.Max(1f, resolution);
 
         if (stretchFeedToViewport)
         {
-            loadedContent = HxtendStreamSurfaceUtility.CreateOrConfigureStreamSurface(transform, contentName, initialUrl, width, height);
-            yield break;
+            webViewPrefab.InitialUrl = string.Empty;
+            HxtendMonitorFeedWebView fitView = webViewPrefab.GetComponent<HxtendMonitorFeedWebView>();
+            if (fitView == null)
+                fitView = webViewPrefab.gameObject.AddComponent<HxtendMonitorFeedWebView>();
+
+            fitView.Configure(initialUrl, width, height, resolution);
+        }
+        else if (!string.IsNullOrWhiteSpace(initialUrl))
+        {
+            webViewPrefab.InitialUrl = initialUrl;
         }
 
-        loadedContent = CreateLightweightPlaceholder();
-    }
-
-    private GameObject CreateLightweightPlaceholder()
-    {
-        GameObject root = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        root.name = string.IsNullOrWhiteSpace(contentName) ? "Deferred_ContentPlaceholder" : contentName + "_Placeholder";
-        root.transform.SetParent(transform, false);
-        root.transform.localPosition = Vector3.zero;
-        root.transform.localRotation = Quaternion.identity;
-        root.transform.localScale = new Vector3(width, height, 0.006f);
-
-        Collider collider = root.GetComponent<Collider>();
-        if (collider != null)
-            Destroy(collider);
-
-        Renderer renderer = root.GetComponent<Renderer>();
-        if (renderer != null)
-            renderer.sharedMaterial = CreatePlaceholderMaterial();
-
-        if (addAitrolAutoLogin)
-            CreatePlaceholderLabel(root.transform);
-
-        return root;
-    }
-
-    private static Material CreatePlaceholderMaterial()
-    {
-        Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ??
-                        Shader.Find("Unlit/Color") ??
-                        Shader.Find("Standard");
-        Material material = new Material(shader)
+        if (addAitrolAutoLogin && webViewPrefab.GetComponent<HxtendAitrolAutoLogin>() == null)
         {
-            name = "HxtendWebContentDisabledMaterial",
-            color = new Color32(1, 12, 16, 255)
-        };
-
-        if (material.HasProperty("_BaseColor"))
-            material.SetColor("_BaseColor", material.color);
-
-        return material;
+            HxtendAitrolAutoLogin autoLogin = webViewPrefab.gameObject.AddComponent<HxtendAitrolAutoLogin>();
+            SetPrivate(autoLogin, "webViewPrefab", webViewPrefab);
+        }
     }
 
-    private static void CreatePlaceholderLabel(Transform parent)
+    private static void SetPrivate(object target, string fieldName, object value)
     {
-        GameObject label = new GameObject("AITROL_WebDisabled_Label");
-        label.transform.SetParent(parent, false);
-        label.transform.localPosition = new Vector3(0f, 0f, -0.54f);
-        label.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-        label.transform.localScale = new Vector3(0.0013f, 0.0013f, 0.0013f);
+        if (target == null)
+            return;
 
-        RectTransform rect = label.AddComponent<RectTransform>();
-        rect.sizeDelta = new Vector2(900f, 180f);
-
-        TextMeshProUGUI text = label.AddComponent<TextMeshProUGUI>();
-        text.text = "AITROL sin WebView";
-        text.fontSize = 44f;
-        text.fontStyle = FontStyles.Bold;
-        text.alignment = TextAlignmentOptions.Center;
-        text.color = new Color32(175, 244, 250, 220);
+        System.Reflection.FieldInfo field = target.GetType().GetField(fieldName, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        if (field != null)
+            field.SetValue(target, value);
     }
 }

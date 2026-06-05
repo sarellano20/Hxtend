@@ -14,6 +14,7 @@ using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit.UI;
+using Vuplex.WebView;
 
 public static class HxtendMainSceneBuilder
 {
@@ -563,13 +564,14 @@ public static class HxtendMainSceneBuilder
         CreateLine(root.transform, "MenuTopAccent", new Vector2(0f, 58f), new Vector2(760f, 2f), new Color32(90, 236, 248, 72));
         CreateLine(root.transform, "MenuBottomShade", new Vector2(0f, -57f), new Vector2(820f, 2f), new Color32(0, 5, 7, 150));
 
-        float startX = -292f;
-        float gap = 146f;
+        float startX = -446f;
+        float gap = 178.5f;
         CreateMenuButton(root.transform, "LayoutButton", "Layout", LoadMenuIcon(LayoutIconPath, MrtkLayoutIconPath), new Vector2(startX + gap * 0f, 2f), controller, nameof(HxtendMenuBarController.Layout));
         CreateMenuButton(root.transform, "ResetPositionButton", "Reset", LoadMenuIcon(ResetIconPath, MrtkResetIconPath), new Vector2(startX + gap * 1f, 2f), controller, nameof(HxtendMenuBarController.ResetPosition));
         CreateMenuButton(root.transform, "SettingsButton", "Settings", LoadMenuIcon(SettingsIconPath, MrtkSettingsIconPath), new Vector2(startX + gap * 2f, 2f), controller, nameof(HxtendMenuBarController.Settings));
         CreateMenuButton(root.transform, "AitrolButton", "Aitrol", LoadMenuIcon(AitrolIconPath, MrtkAitrolIconPath), new Vector2(startX + gap * 3f, 2f), controller, nameof(HxtendMenuBarController.OpenAitrol));
         CreateMenuButton(root.transform, "VoiceCommandsButton", "Voice\nCommands", LoadMenuIcon("Assets/Logos/voice_command.png", MrtkVoiceIconPath), new Vector2(startX + gap * 4f, 2f), controller, nameof(HxtendMenuBarController.ToggleVoiceCommands));
+        CreateMenuButton(root.transform, "VoiceCalibrationButton", "Voice", LoadMenuIcon(VoiceIconPath, MrtkVoiceIconPath), new Vector2(startX + gap * 5f, 2f), controller, nameof(HxtendMenuBarController.StartVoiceCalibration));
 
         HxtendElasticPanel layoutSubmenu = CreateSubmenuPanel(root.transform, "LayoutSubmenu", new Vector2(startX, 116f), new Vector2(318f, 112f));
         CreateSubmenuButton(layoutSubmenu.transform, "LayoutOneButton", "Layout 1", LoadMenuIcon(null, MrtkLayoutIconPath), new Vector2(-76f, 0f), controller, nameof(HxtendMenuBarController.LayoutOne));
@@ -1132,10 +1134,18 @@ public static class HxtendMainSceneBuilder
 
     private static void CreateMonitorWebView(Transform parent, string monitorName)
     {
-        string initialUrl = monitorName.Contains("Two") || monitorName.Contains("_Two")
+        WebViewPrefab webView = WebViewPrefab.Instantiate(1.46f, 0.76f);
+        GameObject webViewObject = webView.gameObject;
+
+        webViewObject.name = monitorName + "_WebViewPrefab";
+        webView.transform.SetParent(parent, false);
+        webView.transform.localPosition = new Vector3(0.73f, 0.36f, -0.18f);
+        webView.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        webView.transform.localScale = new Vector3(1.46f, 0.76f, 1f);
+        webView.Resolution = 3000f;
+        webView.InitialUrl = monitorName.Contains("Two") || monitorName.Contains("_Two")
             ? "http://192.168.66.93:8002/feed"
             : "http://192.168.66.93:8001/feed";
-        HxtendStreamSurfaceUtility.CreateOrConfigureStreamSurface(parent, monitorName, initialUrl, 1.46f, 0.76f);
     }
 
     private static Material CreateMaterial(string name, Color color)

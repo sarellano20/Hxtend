@@ -11,6 +11,7 @@ using UnityEngine.SceneManagement;
 using TMPro;
 using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit;
+using Vuplex.WebView;
 
 public class jc_api : MonoBehaviour
 {
@@ -76,17 +77,13 @@ public class jc_api : MonoBehaviour
     [SerializeField] private float layoutRepairDelay = 0.12f;
     [SerializeField] private float minMonitorCameraSpaceSeparation = 0.54f;
     [SerializeField] private float maxMonitorDepthDelta = 0.34f;
-    [SerializeField] private float monitorSnapPadding = 0.08f;
-    [SerializeField] private float monitorSnapDepthBlend = 0.035f;
-
-    [Header("Connection State")]
-    [SerializeField] private bool useVisibleMonitorFallbackInEditor = false;
 
     [Header("Debug")]
     [SerializeField] private bool verboseLogs = true;
     [SerializeField] private bool autoActivateExperienceOnStart = false;
     [SerializeField] private float runtimeActivationDelaySeconds = 0.65f;
     [SerializeField] private int runtimeActivationWarmupFrames = 4;
+    [SerializeField] private bool allowRuntimeAitrolFallback = false;
 
     private SocketIOUnity socket;
     private Coroutine mappingCoroutine;
@@ -177,7 +174,7 @@ public class jc_api : MonoBehaviour
             xrCamera = Camera.main.transform;
 
         if (voicePrompts == null)
-            voicePrompts = HxtendVoicePromptPlayer.EnsureInstance();
+            voicePrompts = FindObjectOfType<HxtendVoicePromptPlayer>();
 
         SaveOriginalSlots();
         BindMonitorManipulationEvents();
@@ -396,7 +393,7 @@ public class jc_api : MonoBehaviour
         if (!announceXrealOnStartup || xrealHeartbeatActive)
             return;
 
-        xrealClientId = "unity-xreal-" + SystemInfo.deviceUniqueIdentifier;
+        xrealClientId = "unity-questpro-" + SystemInfo.deviceUniqueIdentifier;
         xrealConnectedSince = Time.realtimeSinceStartup;
         xrealHeartbeatActive = true;
         xrealHeartbeatCoroutine = StartCoroutine(XrealHeartbeatLoop());
@@ -418,7 +415,7 @@ public class jc_api : MonoBehaviour
             return;
         }
 
-        xrealClientId = "unity-xreal-" + SystemInfo.deviceUniqueIdentifier;
+        xrealClientId = "unity-questpro-" + SystemInfo.deviceUniqueIdentifier;
         xrealConnectedSince = Time.realtimeSinceStartup;
         xrealHeartbeatActive = true;
         activeRunner.StartCoroutine(XrealHeartbeatLoop());
@@ -441,7 +438,7 @@ public class jc_api : MonoBehaviour
         if (urls.Count == 0)
             yield break;
 
-        string deviceName = string.IsNullOrWhiteSpace(SystemInfo.deviceName) ? "HXTEND XREAL Ultra 2" : SystemInfo.deviceName;
+        string deviceName = string.IsNullOrWhiteSpace(SystemInfo.deviceName) ? "HXTEND Quest Pro" : SystemInfo.deviceName;
         int connectedSeconds = Mathf.Max(0, Mathf.RoundToInt(Time.realtimeSinceStartup - xrealConnectedSince));
         string json = "{\"socketId\":\"" + EscapeJson(xrealClientId) + "\",\"deviceName\":\"" + EscapeJson(deviceName) + "\",\"connectedSeconds\":" + connectedSeconds + ",\"battery\":0}";
 
@@ -457,9 +454,9 @@ public class jc_api : MonoBehaviour
                 yield return request.SendWebRequest();
 
                 if (request.result == UnityWebRequest.Result.Success)
-                    Log("XREAL heartbeat sent to " + urls[i]);
+                    Log("Quest Pro heartbeat sent to " + urls[i]);
                 else
-                    LogWarning("XREAL heartbeat failed at " + urls[i] + ": " + request.error);
+                    LogWarning("Quest Pro heartbeat failed at " + urls[i] + ": " + request.error);
             }
         }
     }
@@ -952,9 +949,6 @@ public class jc_api : MonoBehaviour
         if (connectedOne || connectedTwo)
             return;
 
-        if (!ShouldUseVisibleMonitorConnectionFallback())
-            return;
-
         bool visibleOne = IsMonitorVisibleInScene(monitorOne);
         bool visibleTwo = IsMonitorVisibleInScene(monitorTwo);
 
@@ -981,15 +975,6 @@ public class jc_api : MonoBehaviour
         {
             connectedTwo = true;
         }
-    }
-
-    private bool ShouldUseVisibleMonitorConnectionFallback()
-    {
-#if UNITY_EDITOR
-        return useVisibleMonitorFallbackInEditor;
-#else
-        return false;
-#endif
     }
 
     private static bool IsMonitorVisibleInScene(GameObject monitor)
@@ -1019,7 +1004,7 @@ public class jc_api : MonoBehaviour
                 StopAnim(ref animMonitorOne);
                 StopAnim(ref animMonitorTwo);
                 if (aitrolVisibleRequested)
-                    AnimateAitrolIfRequested(CameraRelativePosition(0f, -0.05f, 2.18f));
+                    AnimateAitrolIfRequested(CameraRelativePosition(0f, 0.03f, 2.18f));
                 else
                     StopAnim(ref animAitrol);
                 break;
@@ -1049,9 +1034,9 @@ public class jc_api : MonoBehaviour
         {
             float monitorX = includeAitrol ? -0.36f : 0f;
             float depth = (includeAitrol ? 2.68f : 2.60f) + scaleExpansion * 0.35f;
-            Vector3 monitorOnePosition = CameraRelativePosition(monitorX, 0.36f + scaleExpansion * 0.10f, depth);
-            Vector3 monitorTwoPosition = CameraRelativePosition(monitorX, -0.27f - scaleExpansion * 0.10f, depth + 0.01f);
-            Vector3 aitrolPosition = CameraRelativePosition(0.56f + scaleExpansion * 0.18f, -0.27f - scaleExpansion * 0.10f, depth + 0.01f);
+            Vector3 monitorOnePosition = CameraRelativePosition(monitorX, 0.30f + scaleExpansion * 0.08f, depth);
+            Vector3 monitorTwoPosition = CameraRelativePosition(monitorX, -0.18f - scaleExpansion * 0.08f, depth + 0.01f);
+            Vector3 aitrolPosition = CameraRelativePosition(0.56f + scaleExpansion * 0.18f, -0.18f - scaleExpansion * 0.08f, depth + 0.01f);
 
             AnimateToSlot(monitorOne, monitorOnePosition, GetFinalRotation(monitorOnePosition, Quaternion.identity), ref animMonitorOne);
             AnimateToSlot(monitorTwo, monitorTwoPosition, GetFinalRotation(monitorTwoPosition, Quaternion.identity), ref animMonitorTwo);
@@ -1061,9 +1046,9 @@ public class jc_api : MonoBehaviour
 
         float layoutOneDepth = (includeAitrol ? 2.66f : 2.58f) + scaleExpansion * (includeAitrol ? 0.44f : 0.36f);
         float sideOffset = (includeAitrol ? 0.62f : 0.46f) + scaleExpansion * (includeAitrol ? 0.22f : 0.26f);
-        Vector3 monitorOneLayoutOne = CameraRelativePosition(-sideOffset, 0.03f, layoutOneDepth);
-        Vector3 monitorTwoLayoutOne = CameraRelativePosition(includeAitrol ? 0f : sideOffset, 0.03f, layoutOneDepth);
-        Vector3 aitrolLayoutOne = CameraRelativePosition(sideOffset, 0.03f, layoutOneDepth);
+        Vector3 monitorOneLayoutOne = CameraRelativePosition(-sideOffset, 0.06f, layoutOneDepth);
+        Vector3 monitorTwoLayoutOne = CameraRelativePosition(includeAitrol ? 0f : sideOffset, 0.06f, layoutOneDepth);
+        Vector3 aitrolLayoutOne = CameraRelativePosition(sideOffset, 0.06f, layoutOneDepth);
 
         AnimateToSlot(monitorOne, monitorOneLayoutOne, GetFinalRotation(monitorOneLayoutOne, Quaternion.identity), ref animMonitorOne);
         AnimateToSlot(monitorTwo, monitorTwoLayoutOne, GetFinalRotation(monitorTwoLayoutOne, Quaternion.identity), ref animMonitorTwo);
@@ -1074,12 +1059,12 @@ public class jc_api : MonoBehaviour
     {
         bool includeAitrol = aitrolVisibleRequested;
         float scaleExpansion = CurrentLayoutScaleExpansion();
-        Vector3 monitorPosition = CameraRelativePosition(includeAitrol ? -0.50f - scaleExpansion * 0.12f : 0f, 0.02f, (includeAitrol ? 2.58f : 2.46f) + scaleExpansion * 0.30f);
-        Vector3 aitrolPosition = CameraRelativePosition(0.50f + scaleExpansion * 0.12f, 0.02f, 2.58f + scaleExpansion * 0.30f);
+        Vector3 monitorPosition = CameraRelativePosition(includeAitrol ? -0.50f - scaleExpansion * 0.12f : 0f, 0.06f, (includeAitrol ? 2.58f : 2.46f) + scaleExpansion * 0.30f);
+        Vector3 aitrolPosition = CameraRelativePosition(0.50f + scaleExpansion * 0.12f, 0.06f, 2.58f + scaleExpansion * 0.30f);
 
         if (visibleMonitor == null)
         {
-            AnimateAitrolIfRequested(CameraRelativePosition(0f, -0.08f, 2.34f));
+            AnimateAitrolIfRequested(CameraRelativePosition(0f, 0.03f, 2.34f));
             return;
         }
 
@@ -1122,29 +1107,29 @@ public class jc_api : MonoBehaviour
         {
             float monitorX = includeAitrol ? -0.36f : 0f;
             float depth = (includeAitrol ? 2.68f : 2.60f) + scaleExpansion * 0.35f;
-            ApplyPreviewTransform(monitorOne, CameraRelativePosition(monitorX, 0.36f + scaleExpansion * 0.10f, depth));
-            ApplyPreviewTransform(monitorTwo, CameraRelativePosition(monitorX, -0.27f - scaleExpansion * 0.10f, depth + 0.01f));
+            ApplyPreviewTransform(monitorOne, CameraRelativePosition(monitorX, 0.30f + scaleExpansion * 0.08f, depth));
+            ApplyPreviewTransform(monitorTwo, CameraRelativePosition(monitorX, -0.18f - scaleExpansion * 0.08f, depth + 0.01f));
             if (includeAitrol)
-                ApplyPreviewTransform(aitrolSystem, CameraRelativePosition(0.56f + scaleExpansion * 0.18f, -0.27f - scaleExpansion * 0.10f, depth + 0.01f));
+                ApplyPreviewTransform(aitrolSystem, CameraRelativePosition(0.56f + scaleExpansion * 0.18f, -0.18f - scaleExpansion * 0.08f, depth + 0.01f));
         }
         else if (oneVisible && twoVisible)
         {
             float depth = (includeAitrol ? 2.66f : 2.58f) + scaleExpansion * (includeAitrol ? 0.44f : 0.36f);
             float sideOffset = (includeAitrol ? 0.62f : 0.46f) + scaleExpansion * (includeAitrol ? 0.22f : 0.26f);
-            ApplyPreviewTransform(monitorOne, CameraRelativePosition(-sideOffset, 0.03f, depth));
-            ApplyPreviewTransform(monitorTwo, CameraRelativePosition(includeAitrol ? 0f : sideOffset, 0.03f, depth));
+            ApplyPreviewTransform(monitorOne, CameraRelativePosition(-sideOffset, 0.06f, depth));
+            ApplyPreviewTransform(monitorTwo, CameraRelativePosition(includeAitrol ? 0f : sideOffset, 0.06f, depth));
             if (includeAitrol)
-                ApplyPreviewTransform(aitrolSystem, CameraRelativePosition(sideOffset, 0.03f, depth));
+                ApplyPreviewTransform(aitrolSystem, CameraRelativePosition(sideOffset, 0.06f, depth));
         }
         else
         {
             GameObject visibleMonitor = oneVisible ? monitorOne : twoVisible ? monitorTwo : null;
 
             if (visibleMonitor != null)
-                ApplyPreviewTransform(visibleMonitor, CameraRelativePosition(includeAitrol ? -0.50f - scaleExpansion * 0.12f : 0f, 0.02f, (includeAitrol ? 2.58f : 2.46f) + scaleExpansion * 0.30f));
+                ApplyPreviewTransform(visibleMonitor, CameraRelativePosition(includeAitrol ? -0.50f - scaleExpansion * 0.12f : 0f, 0.06f, (includeAitrol ? 2.58f : 2.46f) + scaleExpansion * 0.30f));
 
             if (includeAitrol)
-                ApplyPreviewTransform(aitrolSystem, CameraRelativePosition(0.50f + scaleExpansion * 0.12f, 0.02f, 2.58f + scaleExpansion * 0.30f));
+                ApplyPreviewTransform(aitrolSystem, CameraRelativePosition(0.50f + scaleExpansion * 0.12f, 0.06f, 2.58f + scaleExpansion * 0.30f));
         }
 
         SetMonitorVisible(aitrolSystem, includeAitrol);
@@ -1186,7 +1171,7 @@ public class jc_api : MonoBehaviour
             case LayoutMode.None:
                 SetMonitorVisible(monitorOne, false);
                 SetMonitorVisible(monitorTwo, false);
-                SetMonitorVisible(aitrolSystem, false);
+                SetMonitorVisible(aitrolSystem, aitrolVisibleRequested);
                 break;
 
             case LayoutMode.BothNormal:
@@ -1306,14 +1291,12 @@ public class jc_api : MonoBehaviour
 
     private void NormalizeRuntimeWebViews()
     {
-        HxtendStreamSurfaceUtility.ReplaceLegacyMonitorFeed(monitorOne, RuntimeWebViewWidth, RuntimeWebViewHeight);
-        HxtendStreamSurfaceUtility.ReplaceLegacyMonitorFeed(monitorTwo, RuntimeWebViewWidth, RuntimeWebViewHeight);
-        NormalizeMonitorStreamAnchors(monitorOne);
-        NormalizeMonitorStreamAnchors(monitorTwo);
-        NormalizeMonitorStreamAnchors(aitrolSystem);
+        NormalizeMonitorWebView(monitorOne);
+        NormalizeMonitorWebView(monitorTwo);
+        NormalizeMonitorWebView(aitrolSystem);
     }
 
-    private static void NormalizeMonitorStreamAnchors(GameObject monitorRoot)
+    private static void NormalizeMonitorWebView(GameObject monitorRoot)
     {
         if (monitorRoot == null)
             return;
@@ -1322,15 +1305,58 @@ public class jc_api : MonoBehaviour
         for (int i = 0; i < loaders.Length; i++)
         {
             if (loaders[i] != null)
+                NormalizeWebViewAnchor(loaders[i].transform);
+        }
+
+        WebViewPrefab[] webViews = monitorRoot.GetComponentsInChildren<WebViewPrefab>(true);
+        for (int i = 0; i < webViews.Length; i++)
+        {
+            WebViewPrefab webView = webViews[i];
+            if (webView == null)
+                continue;
+
+            bool isDeferredChild = webView.transform.parent != null &&
+                                   webView.transform.parent.GetComponent<HxtendDeferredWebViewLoader>() != null;
+
+            if (isDeferredChild)
             {
-                NormalizeWebContentAnchor(loaders[i].transform);
-                if (loaders[i].StretchFeedToViewport)
-                    HxtendStreamSurfaceUtility.CreateOrConfigureStreamSurface(loaders[i].transform, monitorRoot.name, loaders[i].InitialUrl, RuntimeWebViewWidth, RuntimeWebViewHeight);
+                HxtendDeferredWebViewLoader loader = webView.transform.parent.GetComponent<HxtendDeferredWebViewLoader>();
+                NormalizeWebViewAnchor(webView.transform.parent);
+                webView.transform.localPosition = Vector3.zero;
+                webView.transform.localRotation = Quaternion.identity;
+
+                if (loader != null && loader.StretchFeedToViewport)
+                {
+                    webView.InitialUrl = string.Empty;
+                    HxtendMonitorFeedWebView fitView = webView.GetComponent<HxtendMonitorFeedWebView>();
+                    if (fitView == null)
+                        fitView = webView.gameObject.AddComponent<HxtendMonitorFeedWebView>();
+
+                    fitView.Configure(loader.InitialUrl, RuntimeWebViewWidth, RuntimeWebViewHeight, Mathf.Max(loader.Resolution, 3600f));
+                }
+            }
+            else
+            {
+                webView.transform.localPosition = RuntimeWebViewAnchorPosition;
+                webView.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            }
+
+            webView.transform.localScale = Vector3.one;
+            bool isAitrol = monitorRoot.name.IndexOf("AITROL", StringComparison.OrdinalIgnoreCase) >= 0;
+            webView.Resolution = isAitrol ? Mathf.Clamp(webView.Resolution, 1f, 1300f) : Mathf.Max(webView.Resolution, 3600f);
+
+            try
+            {
+                webView.Resize(RuntimeWebViewWidth, RuntimeWebViewHeight);
+            }
+            catch
+            {
+                // Vuplex can reject resize before initialization; transform normalization still keeps the frame aligned.
             }
         }
     }
 
-    private static void NormalizeWebContentAnchor(Transform anchor)
+    private static void NormalizeWebViewAnchor(Transform anchor)
     {
         if (anchor == null)
             return;
@@ -1462,7 +1488,7 @@ public class jc_api : MonoBehaviour
         {
             ParentRuntimeObjectToWorldRoot(aitrolSystem);
             ConfigureRuntimeScaleController(aitrolSystem);
-            NormalizeMonitorStreamAnchors(aitrolSystem);
+            NormalizeMonitorWebView(aitrolSystem);
             return;
         }
 
@@ -1473,7 +1499,13 @@ public class jc_api : MonoBehaviour
             aitrolSystem = existingPanel.Root;
             ParentRuntimeObjectToWorldRoot(aitrolSystem);
             ConfigureRuntimeScaleController(aitrolSystem);
-            NormalizeMonitorStreamAnchors(aitrolSystem);
+            NormalizeMonitorWebView(aitrolSystem);
+            return;
+        }
+
+        if (!allowRuntimeAitrolFallback)
+        {
+            Debug.LogError("[HxTend AITROL] AITROL_System is missing from the Runtime scene hierarchy.");
             return;
         }
 
@@ -1482,11 +1514,11 @@ public class jc_api : MonoBehaviour
         panel.SetOwner(this);
         aitrolSystem = panel.Root;
         ParentRuntimeObjectToWorldRoot(aitrolSystem);
-        aitrolSystem.transform.position = CameraRelativePosition(0.72f, -0.04f, 2.68f);
+        aitrolSystem.transform.position = CameraRelativePosition(0.72f, 0.04f, 2.68f);
         aitrolSystem.transform.rotation = GetFinalRotation(aitrolSystem.transform.position, Quaternion.identity);
-        aitrolSystem.transform.localScale = Vector3.one * 0.40f;
+        aitrolSystem.transform.localScale = Vector3.one * 0.45f;
         ConfigureRuntimeScaleController(aitrolSystem);
-        NormalizeMonitorStreamAnchors(aitrolSystem);
+        NormalizeMonitorWebView(aitrolSystem);
     }
 
     private Vector3 GetSlotPosition(Transform slot, Vector3 fallback)
@@ -1512,17 +1544,9 @@ public class jc_api : MonoBehaviour
         if (targetObject.activeSelf == visible)
             return;
 
-        if (!visible)
-            ClearMonitorStreams(targetObject);
-
         targetObject.SetActive(visible);
 
         Log(targetObject.name + " ahora está " + (visible ? "VISIBLE" : "OCULTO"));
-    }
-
-    private static void ClearMonitorStreams(GameObject targetObject)
-    {
-        // Native stream components stop themselves during GameObject deactivation.
     }
 
     private void SetLoaderVisible(bool visible)
@@ -1548,6 +1572,8 @@ public class jc_api : MonoBehaviour
             if (waitingOverlayRoot != null)
                 waitingOverlayRoot.SetActive(false);
 
+            waitingOverlayPlacementLocked = false;
+
             if (runtimeApplicationRoot != null && runtimeApplicationRoot != gameObject && !transform.IsChildOf(runtimeApplicationRoot.transform))
                 runtimeApplicationRoot.SetActive(false);
 
@@ -1562,7 +1588,10 @@ public class jc_api : MonoBehaviour
         if (waiting && !connectProcessorPromptPlayed)
         {
             StopConnectionStatusHide();
-            voicePrompts?.PlayConnectProcessorPrompt();
+            if (voicePrompts == null)
+                voicePrompts = FindObjectOfType<HxtendVoicePromptPlayer>(true);
+
+            voicePrompts?.PlayNoScreensConnectedPrompt();
             connectProcessorPromptPlayed = true;
         }
         else if (!waiting)
@@ -1789,9 +1818,9 @@ public class jc_api : MonoBehaviour
 
     private void NormalizeRuntimeRootScales()
     {
-        NormalizeRuntimeRootScale(monitorOne, 0.48f);
-        NormalizeRuntimeRootScale(monitorTwo, 0.48f);
-        NormalizeRuntimeRootScale(aitrolSystem, 0.42f);
+        NormalizeRuntimeRootScale(monitorOne, 0.52f);
+        NormalizeRuntimeRootScale(monitorTwo, 0.52f);
+        NormalizeRuntimeRootScale(aitrolSystem, 0.45f);
     }
 
     private void NormalizeRuntimeRootScales(LayoutMode mode)
@@ -1801,27 +1830,27 @@ public class jc_api : MonoBehaviour
         switch (mode)
         {
             case LayoutMode.OnlyOneNormal:
-                NormalizeRuntimeRootScale(monitorOne, includeAitrol ? 0.46f : 0.60f);
-                NormalizeRuntimeRootScale(monitorTwo, 0.46f);
+                NormalizeRuntimeRootScale(monitorOne, includeAitrol ? 0.48f : 0.64f);
+                NormalizeRuntimeRootScale(monitorTwo, 0.48f);
                 break;
 
             case LayoutMode.OnlyTwoAsOne:
-                NormalizeRuntimeRootScale(monitorOne, 0.46f);
-                NormalizeRuntimeRootScale(monitorTwo, includeAitrol ? 0.46f : 0.60f);
+                NormalizeRuntimeRootScale(monitorOne, 0.48f);
+                NormalizeRuntimeRootScale(monitorTwo, includeAitrol ? 0.48f : 0.64f);
                 break;
 
             case LayoutMode.BothNormal:
-                NormalizeRuntimeRootScale(monitorOne, includeAitrol ? 0.36f : 0.48f);
-                NormalizeRuntimeRootScale(monitorTwo, includeAitrol ? 0.36f : 0.48f);
+                NormalizeRuntimeRootScale(monitorOne, includeAitrol ? 0.39f : 0.52f);
+                NormalizeRuntimeRootScale(monitorTwo, includeAitrol ? 0.39f : 0.52f);
                 break;
 
             default:
-                NormalizeRuntimeRootScale(monitorOne, 0.50f);
-                NormalizeRuntimeRootScale(monitorTwo, 0.50f);
+                NormalizeRuntimeRootScale(monitorOne, 0.54f);
+                NormalizeRuntimeRootScale(monitorTwo, 0.54f);
                 break;
         }
 
-        NormalizeRuntimeRootScale(aitrolSystem, includeAitrol ? 0.36f : 0.42f);
+        NormalizeRuntimeRootScale(aitrolSystem, includeAitrol ? 0.39f : 0.45f);
     }
 
     private static void NormalizeRuntimeRootScale(GameObject root, float uniformScale)
@@ -2077,12 +2106,10 @@ public class jc_api : MonoBehaviour
     private void OnMonitorManipulationEnded(SelectExitEventArgs args)
     {
         Transform manipulated = args.interactableObject != null ? args.interactableObject.transform : null;
+        bool manipulatedAitrol = aitrolSystem != null && manipulated != null &&
+                                 (manipulated == aitrolSystem.transform || manipulated.IsChildOf(aitrolSystem.transform));
 
-        bool manipulatedMonitor = manipulated != null &&
-                                  ((monitorOne != null && (manipulated == monitorOne.transform || manipulated.IsChildOf(monitorOne.transform))) ||
-                                   (monitorTwo != null && (manipulated == monitorTwo.transform || manipulated.IsChildOf(monitorTwo.transform))));
-
-        if (manipulatedMonitor && NeedsMonitorLayoutRepair())
+        if (manipulatedAitrol || NeedsMonitorLayoutRepair())
             ScheduleMonitorLayoutRepair();
     }
 
@@ -2165,7 +2192,7 @@ public class jc_api : MonoBehaviour
             return;
 
         monitorLayoutRepairPending = false;
-        SnapOverlappingMonitorsIfNeeded();
+        ApplyMonitorLayoutAnimated(lastConnectedOne, lastConnectedTwo, true);
     }
 
     private void RepairAitrolVisibilityIfNeeded()
@@ -2193,149 +2220,18 @@ public class jc_api : MonoBehaviour
         if ((!runtimeLayoutAnchorCaptured && anchor == null) || monitorOne == null || monitorTwo == null)
             return false;
 
-        if (!monitorOne.activeInHierarchy || !monitorTwo.activeInHierarchy)
-            return false;
-
         Vector3 one = RuntimeLayoutAnchorSpace(monitorOne.transform.position, anchor);
         Vector3 two = RuntimeLayoutAnchorSpace(monitorTwo.transform.position, anchor);
 
-        float requiredSeparation = RequiredMonitorSeparation(anchor);
         float horizontalSeparation = Mathf.Abs(one.x - two.x);
         float depthDelta = Mathf.Abs(one.z - two.z);
         float verticalSeparation = Mathf.Abs(one.y - two.y);
 
-        bool closeEnoughInDepth = depthDelta <= Mathf.Max(0.18f, maxMonitorDepthDelta);
-        bool closeEnoughVertically = verticalSeparation < 0.52f;
-        bool tooClose = horizontalSeparation < requiredSeparation && closeEnoughVertically && closeEnoughInDepth;
+        bool tooClose = horizontalSeparation < minMonitorCameraSpaceSeparation && verticalSeparation < 0.46f;
+        bool depthBroken = depthDelta > maxMonitorDepthDelta;
+        bool behindCamera = one.z < 1.2f || two.z < 1.2f;
 
-        return tooClose;
-    }
-
-    private void SnapOverlappingMonitorsIfNeeded()
-    {
-        Transform anchor = xrCamera != null ? xrCamera : Camera.main != null ? Camera.main.transform : null;
-        if ((!runtimeLayoutAnchorCaptured && anchor == null) || monitorOne == null || monitorTwo == null)
-            return;
-
-        if (!monitorOne.activeInHierarchy || !monitorTwo.activeInHierarchy)
-            return;
-
-        Vector3 one = RuntimeLayoutAnchorSpace(monitorOne.transform.position, anchor);
-        Vector3 two = RuntimeLayoutAnchorSpace(monitorTwo.transform.position, anchor);
-        float requiredSeparation = RequiredMonitorSeparation(anchor);
-        float currentSeparation = Mathf.Abs(one.x - two.x);
-        float depthDelta = Mathf.Abs(one.z - two.z);
-        float verticalSeparation = Mathf.Abs(one.y - two.y);
-
-        if (currentSeparation >= requiredSeparation || depthDelta > Mathf.Max(0.18f, maxMonitorDepthDelta) || verticalSeparation > 0.52f)
-            return;
-
-        StopAnim(ref animMonitorOne);
-        StopAnim(ref animMonitorTwo);
-
-        Vector3 center = (one + two) * 0.5f;
-        float halfSeparation = requiredSeparation * 0.5f;
-        float y = center.y;
-        float z = Mathf.Max(1.55f, center.z);
-
-        Vector3 monitorOneAnchorPosition = new Vector3(center.x - halfSeparation, y, z - monitorSnapDepthBlend);
-        Vector3 monitorTwoAnchorPosition = new Vector3(center.x + halfSeparation, y, z + monitorSnapDepthBlend);
-        Vector3 monitorOneWorldPosition = RuntimeLayoutAnchorWorld(monitorOneAnchorPosition, anchor);
-        Vector3 monitorTwoWorldPosition = RuntimeLayoutAnchorWorld(monitorTwoAnchorPosition, anchor);
-
-        AnimateToSlot(monitorOne, monitorOneWorldPosition, GetFinalRotation(monitorOneWorldPosition, Quaternion.identity), ref animMonitorOne);
-        AnimateToSlot(monitorTwo, monitorTwoWorldPosition, GetFinalRotation(monitorTwoWorldPosition, Quaternion.identity), ref animMonitorTwo);
-    }
-
-    private float RequiredMonitorSeparation(Transform fallbackAnchor)
-    {
-        float monitorOneHalfWidth = ProjectedHalfWidthOnLayoutRight(monitorOne, fallbackAnchor);
-        float monitorTwoHalfWidth = ProjectedHalfWidthOnLayoutRight(monitorTwo, fallbackAnchor);
-        float measuredSeparation = monitorOneHalfWidth + monitorTwoHalfWidth + Mathf.Max(0.02f, monitorSnapPadding);
-
-        return Mathf.Max(minMonitorCameraSpaceSeparation, measuredSeparation);
-    }
-
-    private float ProjectedHalfWidthOnLayoutRight(GameObject monitor, Transform fallbackAnchor)
-    {
-        if (monitor == null)
-            return 0.42f;
-
-        Vector3 right = runtimeLayoutAnchorCaptured
-            ? runtimeLayoutAnchorRight
-            : fallbackAnchor != null ? fallbackAnchor.right : Vector3.right;
-
-        Bounds bounds;
-        bool hasBounds = TryGetCombinedBounds(monitor, out bounds);
-        if (!hasBounds)
-            return Mathf.Max(0.34f, monitor.transform.lossyScale.x * 0.92f);
-
-        Vector3 center = bounds.center;
-        Vector3 extents = bounds.extents;
-        float max = 0f;
-
-        for (int x = -1; x <= 1; x += 2)
-        {
-            for (int y = -1; y <= 1; y += 2)
-            {
-                for (int z = -1; z <= 1; z += 2)
-                {
-                    Vector3 corner = center + new Vector3(extents.x * x, extents.y * y, extents.z * z);
-                    max = Mathf.Max(max, Mathf.Abs(Vector3.Dot(corner - center, right)));
-                }
-            }
-        }
-
-        return Mathf.Clamp(max, 0.34f, 0.68f);
-    }
-
-    private static bool TryGetCombinedBounds(GameObject root, out Bounds bounds)
-    {
-        bounds = new Bounds(root != null ? root.transform.position : Vector3.zero, Vector3.zero);
-        if (root == null)
-            return false;
-
-        bool hasBounds = false;
-        Collider[] colliders = root.GetComponentsInChildren<Collider>(true);
-        for (int i = 0; i < colliders.Length; i++)
-        {
-            Collider collider = colliders[i];
-            if (collider == null || !collider.enabled)
-                continue;
-
-            if (!hasBounds)
-            {
-                bounds = collider.bounds;
-                hasBounds = true;
-            }
-            else
-            {
-                bounds.Encapsulate(collider.bounds);
-            }
-        }
-
-        if (hasBounds)
-            return true;
-
-        Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
-        for (int i = 0; i < renderers.Length; i++)
-        {
-            Renderer renderer = renderers[i];
-            if (renderer == null || !renderer.enabled)
-                continue;
-
-            if (!hasBounds)
-            {
-                bounds = renderer.bounds;
-                hasBounds = true;
-            }
-            else
-            {
-                bounds.Encapsulate(renderer.bounds);
-            }
-        }
-
-        return hasBounds;
+        return tooClose || depthBroken || behindCamera;
     }
 
     private Vector3 RuntimeLayoutAnchorSpace(Vector3 worldPosition, Transform fallbackAnchor)
@@ -2348,17 +2244,6 @@ public class jc_api : MonoBehaviour
             Vector3.Dot(delta, runtimeLayoutAnchorRight),
             delta.y,
             Vector3.Dot(delta, runtimeLayoutAnchorForward));
-    }
-
-    private Vector3 RuntimeLayoutAnchorWorld(Vector3 anchorSpacePosition, Transform fallbackAnchor)
-    {
-        if (!runtimeLayoutAnchorCaptured)
-            return fallbackAnchor != null ? fallbackAnchor.TransformPoint(anchorSpacePosition) : anchorSpacePosition;
-
-        return runtimeLayoutAnchorPosition +
-               runtimeLayoutAnchorRight * anchorSpacePosition.x +
-               Vector3.up * anchorSpacePosition.y +
-               runtimeLayoutAnchorForward * anchorSpacePosition.z;
     }
 
     private void StopConnectionStatusHide()
@@ -2393,7 +2278,7 @@ public class jc_api : MonoBehaviour
 
             RectTransform rootRect = waitingOverlayRoot.GetComponent<RectTransform>();
             rootRect.sizeDelta = new Vector2(640f, 260f);
-            waitingOverlayRoot.transform.localScale = Vector3.one * 0.00105f;
+            waitingOverlayRoot.transform.localScale = Vector3.one * 0.00115f;
 
             Image frame = waitingOverlayRoot.AddComponent<Image>();
             frame.color = new Color32(0, 0, 0, 0);
@@ -2523,8 +2408,8 @@ public class jc_api : MonoBehaviour
         if (canvas != null)
             canvas.worldCamera = anchor.GetComponent<Camera>() != null ? anchor.GetComponent<Camera>() : Camera.main;
 
-        waitingOverlayRoot.transform.localScale = Vector3.one * 0.00105f;
-        waitingOverlayRoot.transform.position = anchor.position + anchor.forward * 2.34f + anchor.up * -0.06f;
+        waitingOverlayRoot.transform.localScale = Vector3.one * 0.00115f;
+        waitingOverlayRoot.transform.position = anchor.position + anchor.forward * 2.24f + anchor.up * 0.12f;
         Vector3 lookDirection = waitingOverlayRoot.transform.position - anchor.position;
         if (lookDirection.sqrMagnitude > 0.0001f)
             waitingOverlayRoot.transform.rotation = Quaternion.LookRotation(lookDirection.normalized, Vector3.up);

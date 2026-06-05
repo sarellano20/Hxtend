@@ -2920,7 +2920,6 @@ MonoBehaviour:
   hideObjectOnStart: 1
   forceOnlineForTesting: 0
   showPanelForTesting: 0
-  processorActionDebounceSeconds: 0.22
 --- !u!1 &2245179138246543308
 GameObject:
   m_ObjectHideFlags: 0
@@ -3664,7 +3663,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 6392925970639659309}
         m_TargetAssemblyTypeName: LED, Assembly-CSharp
-        m_MethodName: OnClick_PowerOn_Toggle
+        m_MethodName: PowerOnToggle
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}

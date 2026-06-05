@@ -4,7 +4,7 @@ using TMPro;
 public sealed class HxtendLanguageLoadingBar : MonoBehaviour
 {
     [SerializeField] private RectTransform fill;
-    [SerializeField] private float duration = 2f;
+    [SerializeField] private float duration = 4f;
     [SerializeField] private TMP_Text statusLabel;
     [SerializeField] private string title = "Setting language";
     [SerializeField] private string detail = "Preparing voice and resources...";
@@ -30,7 +30,7 @@ public sealed class HxtendLanguageLoadingBar : MonoBehaviour
     {
         progress = 0f;
         elapsed = 0f;
-        ApplyProgress(0.01f);
+        ApplyProgress(0f);
         ApplyLabel(0f);
     }
 
@@ -51,16 +51,8 @@ public sealed class HxtendLanguageLoadingBar : MonoBehaviour
         detail = string.IsNullOrWhiteSpace(detailText) ? "Preparing voice and resources..." : detailText;
         progress = 0f;
         elapsed = 0f;
-        ApplyProgress(0.01f);
+        ApplyProgress(0f);
         ApplyLabel(0f);
-    }
-
-    public void CompleteNow()
-    {
-        elapsed = duration;
-        progress = 1f;
-        ApplyProgress(1f);
-        ApplyLabel(1f);
     }
 
     private void Update()
@@ -77,7 +69,7 @@ public sealed class HxtendLanguageLoadingBar : MonoBehaviour
         if (fill == null)
             return;
 
-        fill.localScale = new Vector3(Mathf.Clamp(Mathf.Clamp01(value), 0.01f, 1f), baseScale.y, baseScale.z);
+        fill.localScale = new Vector3(Mathf.Clamp01(value), baseScale.y, baseScale.z);
     }
 
     private void ApplyLabel(float value)
@@ -85,7 +77,7 @@ public sealed class HxtendLanguageLoadingBar : MonoBehaviour
         if (statusLabel == null)
             return;
 
-        int percent = Mathf.Clamp(Mathf.CeilToInt(Mathf.Clamp01(value) * 100f), 1, 100);
+        int percent = Mathf.RoundToInt(Mathf.Clamp01(value) * 100f);
         statusLabel.text = title + "\n" + detail + "\n" + percent + "%";
     }
 }

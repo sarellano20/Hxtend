@@ -9,7 +9,7 @@ public sealed class HxtendXrealConnectionReporter : MonoBehaviour
     private const string ReporterName = "HxtendXrealConnectionReporter";
 
     [Header("HxTend Box")]
-    [Tooltip("IP de la caja donde corre el XREAL gate.")]
+    [Tooltip("IP de la caja donde corre el gate de HxTend.")]
     [SerializeField] private string boxIp = "192.168.8.221";
     [SerializeField] private int boxPort = 8765;
     [SerializeField] private int realtimeServerPort = 8000;
@@ -17,7 +17,7 @@ public sealed class HxtendXrealConnectionReporter : MonoBehaviour
     [SerializeField] private string[] dashboardHosts = { "192.168.8.175", "192.168.8.221" };
 
     [Header("Device")]
-    [SerializeField] private string glassesName = "HXTEND XREAL Ultra 2";
+    [SerializeField] private string glassesName = "HXTEND Quest Pro";
 
     [Header("Timing")]
     [SerializeField] private float firstSendDelay = 0.75f;
@@ -38,7 +38,7 @@ public sealed class HxtendXrealConnectionReporter : MonoBehaviour
     private static void Bootstrap()
     {
         // Keep the reporter dormant at app bootstrap. The HxTend box must only
-        // mark the XREAL as connected after QR pairing succeeds.
+        // mark the Quest Pro as connected after QR pairing succeeds.
     }
 
     public static HxtendXrealConnectionReporter EnsureReporter()
@@ -59,7 +59,7 @@ public sealed class HxtendXrealConnectionReporter : MonoBehaviour
     private void Awake()
     {
         if (string.IsNullOrWhiteSpace(clientId))
-            clientId = "xreal-android-" + SystemInfo.deviceUniqueIdentifier;
+            clientId = "questpro-android-" + SystemInfo.deviceUniqueIdentifier;
 
         if (connectedSince <= 0f)
             connectedSince = Time.realtimeSinceStartup;
@@ -143,9 +143,9 @@ public sealed class HxtendXrealConnectionReporter : MonoBehaviour
             yield return request.SendWebRequest();
 
             if (request.result == UnityWebRequest.Result.Success)
-                Debug.Log("HxTend XREAL report OK: " + endpoint + " | " + glassesName);
+                Debug.Log("HxTend Quest Pro report OK: " + endpoint + " | " + glassesName);
             else
-                Debug.LogWarning("HxTend XREAL report failed: " + request.error + " | " + url);
+                Debug.LogWarning("HxTend Quest Pro report failed: " + request.error + " | " + url);
         }
     }
 
@@ -191,9 +191,9 @@ public sealed class HxtendXrealConnectionReporter : MonoBehaviour
             yield return request.SendWebRequest();
 
             if (request.result == UnityWebRequest.Result.Success && request.responseCode >= 200 && request.responseCode < 300)
-                Debug.Log("HxTend XREAL dashboard report OK: " + label + " | " + url);
+                Debug.Log("HxTend Quest Pro dashboard report OK: " + label + " | " + url);
             else
-                Debug.LogWarning("HxTend XREAL dashboard report failed: " + request.responseCode + " " + request.error + " | " + url);
+                Debug.LogWarning("HxTend Quest Pro dashboard report failed: " + request.responseCode + " " + request.error + " | " + url);
         }
     }
 

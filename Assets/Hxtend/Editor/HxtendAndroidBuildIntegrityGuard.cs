@@ -11,11 +11,11 @@ public sealed class HxtendAndroidBuildIntegrityGuard : IPreprocessBuildWithRepor
 {
     public int callbackOrder => -10000;
 
-    [MenuItem("Hxtend/Android/Force XREAL APK Packaging")]
+    [MenuItem("Hxtend/Android/Force Quest Pro APK Packaging")]
     public static void ForceXrealApkPackaging()
     {
         ApplyXrealApkPackagingSettings();
-        Debug.Log("[HxtendAndroidBuildIntegrityGuard] XREAL Android APK packaging settings applied.");
+        Debug.Log("[HxtendAndroidBuildIntegrityGuard] Quest Pro Android APK packaging settings applied.");
     }
 
     public static void ForceClassicApkPackaging()
@@ -46,7 +46,7 @@ public sealed class HxtendAndroidBuildIntegrityGuard : IPreprocessBuildWithRepor
 
         ApplyXrealApkPackagingSettings();
 
-        Debug.Log("[HxtendAndroidBuildIntegrityGuard] Android APK build forced to single APK/no expansion/no app bundle/default loose data for XREAL runtime stability.");
+        Debug.Log("[HxtendAndroidBuildIntegrityGuard] Android APK build forced to single APK/no expansion/no app bundle/default loose data for Quest Pro runtime stability.");
     }
 
     public void OnPostprocessBuild(BuildReport report)
@@ -76,7 +76,7 @@ public sealed class HxtendAndroidBuildIntegrityGuard : IPreprocessBuildWithRepor
             {
                 throw new BuildFailedException(
                     "HxtendXR Android build compressed assets/bin/Data/level0 inside the APK. " +
-                    "XREAL/Unity preload can crash on device with 'level0 is corrupted / Position out of bounds'. " +
+                    "Quest Pro/Unity preload can crash on device with 'level0 is corrupted / Position out of bounds'. " +
                     "The Gradle noCompress list must include Unity level files before building.");
             }
         }
@@ -88,9 +88,9 @@ public sealed class HxtendAndroidBuildIntegrityGuard : IPreprocessBuildWithRepor
         EditorUserBuildSettings.buildAppBundle = false;
         EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
 
-        // XREAL's Android loader expects Unity's loose scene data files
+        // Quest Pro builds keep Unity's loose scene data files
         // (level0 or level0.split0). Unity's packed data.unity3d variant
-        // crashes during preload on the glasses.
+        // can crash during preload on device.
         SetAndroidPlatformSetting("compressionType", "0");
         SetAndroidPlatformSetting("CompressionType", "0");
         SetAndroidPlatformSetting("compressionMethod", "Default");
