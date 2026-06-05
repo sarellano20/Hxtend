@@ -14,9 +14,15 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Hxtend/HxtendXR_Runtime.unity
     guid: 6d9dac86362fe4e09bda0cc39cd14fb0
-  - enabled: 0
-    path: Assets/Hxtend/HxtendXR_Beam.unity
-    guid: a49c5594e1aa24f66abfbeda6023527f
+  - enabled: 1
+    path: Assets/Hxtend/SpectatorView/Scenes/HxtendSpectatorDesktop.unity
+    guid: ae193d14314ce49f0814acba509d36f0
+  - enabled: 1
+    path: Assets/Hxtend/SpectatorView/Scenes/HxtendSpectatorMacAllInOne.unity
+    guid: 359e7422c66914fbfa72f38187d776f0
+  - enabled: 1
+    path: Assets/Hxtend/SpectatorView/Scenes/HxtendKinectCameraServer.unity
+    guid: a9d820e0fad9d42dbbbcbbe5dd45a09d
   m_configObjects:
     UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: 87467803e919cef4394e7f39c6521b51, type: 2}
     com.unity.input.settings: {fileID: 11400000, guid: e61946fb8f8ff5e418d6ebb56cca2034, type: 2}

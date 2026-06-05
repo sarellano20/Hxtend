@@ -7,11 +7,13 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit.UI;
+using Vuplex.WebView;
 
 public static class HxtendRuntimeMonitorFactory
 {
     private const float WebViewWidth = 1.54f;
     private const float WebViewHeight = 0.84f;
+    private static readonly Vector3 WebViewAnchorPosition = new Vector3(0f, 0.405f, -0.205f);
 
     public static GameObject Create(string objectName, string title, string inches, Camera camera, jc_api owner)
     {
@@ -63,7 +65,7 @@ public static class HxtendRuntimeMonitorFactory
         CreateFrame(root.transform, title, inches, controls);
         CreateTitleDragTarget(root.transform, manipulator);
         CreateManipulationSurfaces(root.transform, manipulator);
-        CreateStreamView(root.transform, objectName);
+        CreateWebView(root.transform, objectName);
         CreateVoiceSelectionBadge(root.transform, voiceTarget);
         HxtendXrealRuntimeInteractionFix.HardenRuntimeManipulable(manipulator);
 
@@ -154,12 +156,20 @@ public static class HxtendRuntimeMonitorFactory
         interactable.OnClicked.AddListener(controls.Close);
     }
 
-    private static void CreateStreamView(Transform parent, string monitorName)
+    private static void CreateWebView(Transform parent, string monitorName)
     {
+        GameObject anchor = new GameObject(monitorName + "_WebViewAnchor");
+        anchor.transform.SetParent(parent, false);
+        anchor.transform.localPosition = WebViewAnchorPosition;
+        anchor.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        anchor.transform.localScale = Vector3.one;
+
         bool isMonitorTwo = monitorName.Contains("Two") || monitorName.Contains("_Two");
         string fallbackUrl = isMonitorTwo ? "http://192.168.8.221:8002/feed" : "http://192.168.8.221:8001/feed";
         string url = HxtendQrPairingClient.GetStoredFeedUrl(isMonitorTwo ? 2 : 1, fallbackUrl);
-        HxtendStreamSurfaceUtility.CreateOrConfigureStreamSurface(parent, monitorName, url, WebViewWidth, WebViewHeight);
+
+        HxtendDeferredWebViewLoader loader = anchor.AddComponent<HxtendDeferredWebViewLoader>();
+        loader.Configure(monitorName + "_WebViewPrefab", url, WebViewWidth, WebViewHeight, 3000f, false, true);
     }
 
     private static void CreateTitleDragTarget(Transform parent, ObjectManipulator manipulator)

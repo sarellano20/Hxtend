@@ -121,14 +121,6 @@ public sealed class HxtendXrealPovStreamController : MonoBehaviour
             InvokePrivate(onRecordMethod);
     }
 
-    public void ToggleRecord()
-    {
-        if (IsRecording())
-            StopRecord();
-        else
-            StartRecord();
-    }
-
     public void StopAllCapture()
     {
         StopStream();

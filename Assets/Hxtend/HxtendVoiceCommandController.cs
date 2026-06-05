@@ -30,7 +30,8 @@ public class HxtendVoiceCommandController : MonoBehaviour
     [SerializeField] private bool autoStart = true;
     [SerializeField] private bool keepMicrophoneAlive = true;
     [SerializeField] private float keepAliveInterval = 1.4f;
-    [SerializeField] private bool includeEnglishFallbackCommands = false;
+    [SerializeField] private bool includeEnglishFallbackCommands = true;
+    [SerializeField] private bool forceEnglishRuntimeCommandModel = true;
     [SerializeField] private float suppressFollowAfterStopSeconds = 2.4f;
 
     private HxtendMonitorVoiceTarget selectedMonitor;
@@ -378,13 +379,9 @@ public class HxtendVoiceCommandController : MonoBehaviour
         if (languageManager == null)
             languageManager = HxtendLanguageManager.Instance;
 
-        if (Application.isPlaying)
-        {
-            includeEnglishFallbackCommands = false;
-        }
-
-        HxtendLanguageCode activeLanguage = ResolveActiveVoiceLanguage();
-        SystemLanguage recognizerLanguage = ResolveRecognissimoLanguage(HxtendLanguageManager.ToSystemLanguage(activeLanguage));
+        SystemLanguage recognizerLanguage = ResolveRecognissimoLanguage(languageManager != null ? languageManager.ToSystemLanguage() : SystemLanguage.English);
+        if (Application.isPlaying && forceEnglishRuntimeCommandModel)
+            recognizerLanguage = SystemLanguage.English;
 
         languageModelProvider.language = recognizerLanguage;
         languageModelProvider.languageModels = CreateLanguageModels();
@@ -401,7 +398,7 @@ public class HxtendVoiceCommandController : MonoBehaviour
         if (Application.isPlaying)
         {
             voiceControl.Commands = BuildCommands();
-            Debug.Log("[HxtendVoiceCommandController] Runtime voice commands configured: " + voiceControl.Commands.Count + " Language: " + languageModelProvider.language + " Commands: " + activeLanguage);
+            Debug.Log("[HxtendVoiceCommandController] Runtime voice commands configured: " + voiceControl.Commands.Count + " Language: " + languageModelProvider.language);
         }
         else if (!HasPersistentSceneCommandHandlers(voiceControl.Commands))
         {
@@ -421,205 +418,20 @@ public class HxtendVoiceCommandController : MonoBehaviour
     private List<VoiceControlCommand> BuildCommands()
     {
         List<VoiceControlCommand> commands = new List<VoiceControlCommand>();
-        HxtendLanguageCode activeLanguage = ResolveActiveVoiceLanguage();
+        HxtendLanguageCode activeLanguage = languageManager != null ? languageManager.CurrentLanguage : HxtendLanguageCode.English;
 
-        AddPhraseSet(commands, StrictLanguagePhrases(VoiceCommandPhrases.For(activeLanguage), activeLanguage));
-        AddPhraseSet(commands, StrictLanguagePhrases(VoiceCommandPhrases.SupplementsFor(activeLanguage), activeLanguage));
+        if (forceEnglishRuntimeCommandModel)
+        {
+            AddPhraseSet(commands, VoiceCommandPhrases.For(HxtendLanguageCode.English));
+            return commands;
+        }
+
+        AddPhraseSet(commands, VoiceCommandPhrases.For(activeLanguage));
 
         if (includeEnglishFallbackCommands && activeLanguage != HxtendLanguageCode.English)
             AddPhraseSet(commands, VoiceCommandPhrases.For(HxtendLanguageCode.English));
 
         return commands;
-    }
-
-    private static VoiceCommandPhrases StrictLanguagePhrases(VoiceCommandPhrases phrases, HxtendLanguageCode language)
-    {
-        if (language == HxtendLanguageCode.English)
-            return phrases;
-
-        phrases.MonitorOne = StripEnglishAliases(phrases.MonitorOne);
-        phrases.MonitorTwo = StripEnglishAliases(phrases.MonitorTwo);
-        phrases.StopFollowMeAllMonitors = StripEnglishAliases(phrases.StopFollowMeAllMonitors);
-        phrases.StopFollowMe = StripEnglishAliases(phrases.StopFollowMe);
-        phrases.FollowMeAllMonitors = StripEnglishAliases(phrases.FollowMeAllMonitors);
-        phrases.FollowMe = StripEnglishAliases(phrases.FollowMe);
-        phrases.Up = StripEnglishAliases(phrases.Up);
-        phrases.Down = StripEnglishAliases(phrases.Down);
-        phrases.Left = StripEnglishAliases(phrases.Left);
-        phrases.Right = StripEnglishAliases(phrases.Right);
-        phrases.ZoomIn = StripEnglishAliases(phrases.ZoomIn);
-        phrases.ZoomOut = StripEnglishAliases(phrases.ZoomOut);
-        phrases.Increase = StripEnglishAliases(phrases.Increase);
-        phrases.Decrease = StripEnglishAliases(phrases.Decrease);
-        phrases.ResetPosition = StripEnglishAliases(phrases.ResetPosition);
-        phrases.RecenterObjects = StripEnglishAliases(phrases.RecenterObjects);
-        phrases.LayoutOne = StripEnglishAliases(phrases.LayoutOne);
-        phrases.LayoutTwo = StripEnglishAliases(phrases.LayoutTwo);
-        phrases.ShowAitrol = StripEnglishAliases(phrases.ShowAitrol);
-        phrases.CloseAitrol = StripEnglishAliases(phrases.CloseAitrol);
-        phrases.ShowVoiceCommands = StripEnglishAliases(phrases.ShowVoiceCommands);
-        phrases.CloseVoiceCommands = StripEnglishAliases(phrases.CloseVoiceCommands);
-        phrases.Inch55 = StripEnglishAliases(phrases.Inch55);
-        phrases.Inch65 = StripEnglishAliases(phrases.Inch65);
-        phrases.Inch75 = StripEnglishAliases(phrases.Inch75);
-        phrases.Inch95 = StripEnglishAliases(phrases.Inch95);
-        phrases.Inch120 = StripEnglishAliases(phrases.Inch120);
-        phrases.Settings = StripEnglishAliases(phrases.Settings);
-        phrases.Capture = StripEnglishAliases(phrases.Capture);
-        phrases.Stream = StripEnglishAliases(phrases.Stream);
-        phrases.Record = StripEnglishAliases(phrases.Record);
-        phrases.StopStream = StripEnglishAliases(phrases.StopStream);
-        phrases.Stop = StripEnglishAliases(phrases.Stop);
-        phrases.ProcessorWhiteBalance = StripEnglishAliases(phrases.ProcessorWhiteBalance);
-        phrases.ProcessorFlash = StripEnglishAliases(phrases.ProcessorFlash);
-        phrases.ProcessorMoreFlash = StripEnglishAliases(phrases.ProcessorMoreFlash);
-        phrases.ProcessorLessFlash = StripEnglishAliases(phrases.ProcessorLessFlash);
-        phrases.ProcessorBorderType = StripEnglishAliases(phrases.ProcessorBorderType);
-        phrases.ProcessorPowerOn = StripEnglishAliases(phrases.ProcessorPowerOn);
-        phrases.ProcessorPowerOff = StripEnglishAliases(phrases.ProcessorPowerOff);
-        phrases.ProcessorZoom = StripEnglishAliases(phrases.ProcessorZoom);
-
-        return phrases;
-    }
-
-    private static string StripEnglishAliases(string phrase)
-    {
-        if (string.IsNullOrWhiteSpace(phrase))
-            return phrase;
-
-        string[] parts = phrase.Split('|');
-        List<string> kept = new List<string>(parts.Length);
-        foreach (string part in parts)
-        {
-            string trimmed = part.Trim();
-            if (string.IsNullOrWhiteSpace(trimmed) || IsEnglishOnlyAlias(trimmed))
-                continue;
-
-            kept.Add(trimmed);
-        }
-
-        return string.Join("|", kept);
-    }
-
-    private static bool IsEnglishOnlyAlias(string phrase)
-    {
-        switch (phrase.ToLowerInvariant())
-        {
-            case "up":
-            case "down":
-            case "left":
-            case "right":
-            case "zoom in":
-            case "zooming":
-            case "zoom out":
-            case "increase":
-            case "decrease":
-            case "reset position":
-            case "recenter objects":
-            case "center objects":
-            case "follow me":
-            case "follow me all monitors":
-            case "follow all monitors":
-            case "stop follow me":
-            case "stop following":
-            case "stop all monitors":
-            case "stop follow all monitors":
-            case "stop following all monitors":
-            case "layout one":
-            case "layout two":
-            case "layout to":
-            case "layout too":
-            case "show aitrol":
-            case "show a troll":
-            case "show atrol":
-            case "show a trial":
-            case "close aitrol":
-            case "close a troll":
-            case "close atrol":
-            case "close a trial":
-            case "show voice commands":
-            case "show voice command":
-            case "close voice commands":
-            case "close voice command":
-            case "55 inch":
-            case "55 inches":
-            case "fifty five inch":
-            case "fifty five inches":
-            case "fifty-five inch":
-            case "fifty-five inches":
-            case "65 inch":
-            case "65 inches":
-            case "sixty five inch":
-            case "sixty five inches":
-            case "sixty-five inch":
-            case "sixty-five inches":
-            case "75 inch":
-            case "75 inches":
-            case "seventy five inch":
-            case "seventy five inches":
-            case "seventy-five inch":
-            case "seventy-five inches":
-            case "95 inch":
-            case "95 inches":
-            case "ninety five inch":
-            case "ninety five inches":
-            case "ninety-five inch":
-            case "ninety-five inches":
-            case "120 inch":
-            case "120 inches":
-            case "one hundred twenty inch":
-            case "one hundred twenty inches":
-            case "one twenty inch":
-            case "one twenty inches":
-            case "one hundred and twenty inch":
-            case "one hundred and twenty inches":
-            case "stream":
-            case "start stream":
-            case "start streaming":
-            case "show stream":
-            case "open stream":
-            case "stop stream":
-            case "stop streaming":
-            case "close stream":
-            case "end stream":
-            case "record":
-            case "start record":
-            case "start recording":
-            case "stop":
-            case "stop capture":
-            case "stop recording":
-            case "white balance":
-            case "wb":
-            case "more flash":
-            case "increase flash":
-            case "less flash":
-            case "decrease flash":
-            case "border type":
-            case "boarder type":
-            case "frame":
-            case "power on":
-            case "turn on":
-            case "power off":
-            case "power of":
-            case "turn off":
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    private HxtendLanguageCode ResolveActiveVoiceLanguage()
-    {
-        HxtendLanguageCode activeLanguage = languageManager != null ? languageManager.CurrentLanguage : HxtendLanguageCode.English;
-        HxtendLanguageCode savedLanguage = HxtendLanguageManager.HasSavedLanguage ? HxtendLanguageManager.SavedLanguage : activeLanguage;
-
-        if (activeLanguage == HxtendLanguageCode.English && savedLanguage != HxtendLanguageCode.English)
-            activeLanguage = savedLanguage;
-
-        if (activeLanguage == HxtendLanguageCode.Chinese)
-            activeLanguage = HxtendLanguageCode.English;
-
-        return activeLanguage;
     }
 
     private void AddPhraseSet(List<VoiceControlCommand> commands, VoiceCommandPhrases phrases)
@@ -1660,28 +1472,13 @@ public class HxtendVoiceCommandController : MonoBehaviour
 
     private void OnRecognizerStarted()
     {
-        if (IsRuntimeMicrophoneRecording())
-        {
-            Debug.Log("[HxtendVoiceCommandController] Recognissimo voice commands are listening.");
-        }
-        else
-        {
-            Debug.LogWarning("[HxtendVoiceCommandController] Recognissimo started, waiting for microphone recording.");
-        }
+        Debug.Log("[HxtendVoiceCommandController] Recognissimo voice commands are listening.");
     }
 
     private void OnRecognizerFinished()
     {
         Debug.Log("[HxtendVoiceCommandController] Recognissimo voice commands stopped.");
         RecoverRecognizerSoon();
-    }
-
-    private bool IsRuntimeMicrophoneRecording()
-    {
-        return microphoneSpeechSource != null &&
-               microphoneSpeechSource.enabled &&
-               !microphoneSpeechSource.IsPaused &&
-               microphoneSpeechSource.IsRecording;
     }
 
     private void RecoverRecognizerSoon()
@@ -1747,121 +1544,6 @@ public class HxtendVoiceCommandController : MonoBehaviour
         public string ProcessorPowerOn;
         public string ProcessorPowerOff;
         public string ProcessorZoom;
-
-        public static VoiceCommandPhrases SupplementsFor(HxtendLanguageCode language)
-        {
-            switch (language)
-            {
-                case HxtendLanguageCode.Spanish:
-                    return new VoiceCommandPhrases
-                    {
-                        MonitorOne = "pantalla uno|pantalla 1",
-                        MonitorTwo = "pantalla dos|pantalla 2",
-                        FollowMe = "sigueme|sígueme",
-                        FollowMeAllMonitors = "sigueme todos los monitores|sígueme todos los monitores|seguir todos",
-                        StopFollowMeAllMonitors = "detener todos los monitores|detener seguimiento de todos|dejar de seguir todos",
-                        StopFollowMe = "deja de seguir|parar seguimiento",
-                        ZoomIn = "acercar zoom|agrandar",
-                        ZoomOut = "alejar zoom|reducir",
-                        ResetPosition = "reiniciar posicion|restablecer posicion",
-                        RecenterObjects = "centrar objeto|centrar objetos",
-                        Settings = "configuracion|ajustes",
-                        ProcessorWhiteBalance = "balance de blancos|blancos",
-                        ProcessorFlash = "flash|linterna|luz",
-                        ProcessorMoreFlash = "mas flash|más flash|subir flash|aumentar luz",
-                        ProcessorLessFlash = "menos flash|bajar flash|disminuir luz",
-                        ProcessorBorderType = "tipo de borde|borde|marco",
-                        ProcessorPowerOn = "encender|prender|power on",
-                        ProcessorPowerOff = "apagar|power off",
-                        ProcessorZoom = "zoom|acercamiento"
-                    };
-                case HxtendLanguageCode.German:
-                    return new VoiceCommandPhrases
-                    {
-                        FollowMeAllMonitors = "alle monitore folge mir|alle monitore folgen",
-                        StopFollowMeAllMonitors = "alle monitore nicht mehr folgen|stoppe alle monitore",
-                        ZoomIn = "zoom hinein|naeher",
-                        ZoomOut = "zoom heraus|weiter weg",
-                        ResetPosition = "position zuruecksetzen",
-                        ProcessorWhiteBalance = "weißabgleich|weissabgleich",
-                        ProcessorFlash = "blitz|licht",
-                        ProcessorMoreFlash = "mehr blitz|mehr licht",
-                        ProcessorLessFlash = "weniger blitz|weniger licht",
-                        ProcessorBorderType = "randtyp|rahmen",
-                        ProcessorPowerOn = "einschalten",
-                        ProcessorPowerOff = "ausschalten",
-                        ProcessorZoom = "zoom"
-                    };
-                case HxtendLanguageCode.Italian:
-                    return new VoiceCommandPhrases
-                    {
-                        FollowMeAllMonitors = "seguimi tutti i monitor|segui tutti i monitor",
-                        StopFollowMeAllMonitors = "ferma tutti i monitor|smetti di seguire tutti",
-                        ProcessorWhiteBalance = "bilanciamento del bianco|bilanciamento bianco",
-                        ProcessorFlash = "flash|luce",
-                        ProcessorMoreFlash = "piu flash|più flash|aumenta luce",
-                        ProcessorLessFlash = "meno flash|diminuisci luce",
-                        ProcessorBorderType = "tipo bordo|cornice",
-                        ProcessorPowerOn = "accendi",
-                        ProcessorPowerOff = "spegni",
-                        ProcessorZoom = "zoom"
-                    };
-                case HxtendLanguageCode.French:
-                    return new VoiceCommandPhrases
-                    {
-                        FollowMe = "suis-moi|suis moi",
-                        FollowMeAllMonitors = "suis moi tous les moniteurs|suivre tous les moniteurs",
-                        StopFollowMeAllMonitors = "arreter tous les moniteurs|arrêter tous les moniteurs|arrete de suivre tous",
-                        StopFollowMe = "arrete de suivre|arrête de suivre",
-                        ZoomOut = "dezoomer|dézoomer",
-                        ResetPosition = "reinitialiser position|réinitialiser position",
-                        RecenterObjects = "recentre objets|recentrer les objets",
-                        Settings = "reglages|réglages|parametres|paramètres",
-                        ProcessorWhiteBalance = "balance des blancs",
-                        ProcessorFlash = "flash|lumiere|lumière",
-                        ProcessorMoreFlash = "plus de flash|augmenter lumiere|augmenter lumière",
-                        ProcessorLessFlash = "moins de flash|reduire lumiere|réduire lumière",
-                        ProcessorBorderType = "type de bordure|cadre",
-                        ProcessorPowerOn = "allumer",
-                        ProcessorPowerOff = "eteindre|éteindre",
-                        ProcessorZoom = "zoom"
-                    };
-                case HxtendLanguageCode.Russian:
-                    return new VoiceCommandPhrases
-                    {
-                        FollowMeAllMonitors = "все мониторы следуйте за мной",
-                        StopFollowMeAllMonitors = "остановить все мониторы",
-                        ProcessorWhiteBalance = "баланс белого",
-                        ProcessorFlash = "вспышка|свет",
-                        ProcessorMoreFlash = "больше света|ярче",
-                        ProcessorLessFlash = "меньше света|темнее",
-                        ProcessorBorderType = "тип рамки|рамка",
-                        ProcessorPowerOn = "включить",
-                        ProcessorPowerOff = "выключить",
-                        ProcessorZoom = "зум"
-                    };
-                case HxtendLanguageCode.Portuguese:
-                    return new VoiceCommandPhrases
-                    {
-                        FollowMe = "siga-me|siga me",
-                        FollowMeAllMonitors = "siga me todos os monitores|seguir todos os monitores",
-                        StopFollowMeAllMonitors = "parar todos os monitores|parar de seguir todos",
-                        ResetPosition = "reiniciar posicao|redefinir posicao",
-                        RecenterObjects = "centralizar objeto|centralizar objetos",
-                        Settings = "configuracoes|configurações",
-                        ProcessorWhiteBalance = "balanco de brancos|balanço de brancos|balanco branco",
-                        ProcessorFlash = "flash|luz",
-                        ProcessorMoreFlash = "mais flash|aumentar luz",
-                        ProcessorLessFlash = "menos flash|diminuir luz",
-                        ProcessorBorderType = "tipo de borda|borda|moldura",
-                        ProcessorPowerOn = "ligar",
-                        ProcessorPowerOff = "desligar",
-                        ProcessorZoom = "zoom"
-                    };
-                default:
-                    return new VoiceCommandPhrases();
-            }
-        }
 
         public static VoiceCommandPhrases For(HxtendLanguageCode language)
         {

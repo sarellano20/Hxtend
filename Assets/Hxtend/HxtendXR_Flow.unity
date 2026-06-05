@@ -751,6 +751,7 @@ GameObject:
   - component: {fileID: 18079006}
   - component: {fileID: 18079005}
   - component: {fileID: 18079004}
+  - component: {fileID: 18079007}
   m_Layer: 0
   m_Name: LanguageLoadingPanel
   m_TagString: Untagged
@@ -823,6 +824,22 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 1200, y: 900}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &18079007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 18079003}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b8860c42e614423989ec45ffcfc94f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncId: HxtendXR_Flow:HxtendExperience/LanguageLoadingPanel
+  prefabId: 
+  poseSource: {fileID: 0}
+  syncWhenInactive: 1
 --- !u!1 &27536477
 GameObject:
   m_ObjectHideFlags: 0
@@ -8673,6 +8690,7 @@ GameObject:
   - component: {fileID: 456243815}
   - component: {fileID: 456243814}
   - component: {fileID: 456243813}
+  - component: {fileID: 456243816}
   m_Layer: 0
   m_Name: ProfileSelectionPanel
   m_TagString: Untagged
@@ -8773,6 +8791,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 456243811}
   m_CullTransparentMesh: 1
+--- !u!114 &456243816
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 456243811}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b8860c42e614423989ec45ffcfc94f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncId: HxtendXR_Flow:HxtendExperience/ProfileSelectionPanel
+  prefabId: 
+  poseSource: {fileID: 0}
+  syncWhenInactive: 1
 --- !u!1 &467727203
 GameObject:
   m_ObjectHideFlags: 0
@@ -11026,6 +11060,7 @@ GameObject:
   - component: {fileID: 725779045}
   - component: {fileID: 725779044}
   - component: {fileID: 725779043}
+  - component: {fileID: 725779046}
   m_Layer: 0
   m_Name: InitialLoadingPanel
   m_TagString: Untagged
@@ -11098,6 +11133,22 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 1200, y: 900}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &725779046
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 725779042}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b8860c42e614423989ec45ffcfc94f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncId: HxtendXR_Flow:HxtendExperience/InitialLoadingPanel
+  prefabId: 
+  poseSource: {fileID: 0}
+  syncWhenInactive: 1
 --- !u!1 &725814867
 GameObject:
   m_ObjectHideFlags: 0
@@ -12573,7 +12624,7 @@ MonoBehaviour:
   preferRuntimeMonitorApi: 1
   loadRuntimeSceneSingle: 1
   welcomeDuration: 3
-  languageSelectionDelay: 2
+  languageSelectionDelay: 4
 --- !u!114 &989054571
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16793,6 +16844,7 @@ GameObject:
   - component: {fileID: 1624690440}
   - component: {fileID: 1624690442}
   - component: {fileID: 1624690441}
+  - component: {fileID: 1624690443}
   m_Layer: 0
   m_Name: WelcomePanel
   m_TagString: Untagged
@@ -16863,6 +16915,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1624690439}
   m_CullTransparentMesh: 1
+--- !u!114 &1624690443
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1624690439}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b8860c42e614423989ec45ffcfc94f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncId: HxtendXR_Flow:HxtendExperience/WelcomePanel
+  prefabId: 
+  poseSource: {fileID: 0}
+  syncWhenInactive: 1
 --- !u!1 &1631942949
 GameObject:
   m_ObjectHideFlags: 0
@@ -17251,6 +17319,7 @@ GameObject:
   - component: {fileID: 1667313421}
   - component: {fileID: 1667313420}
   - component: {fileID: 1667313419}
+  - component: {fileID: 1667313422}
   m_Layer: 0
   m_Name: LanguageSelectionPanel
   m_TagString: Untagged
@@ -17316,6 +17385,22 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 1200, y: 900}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1667313422
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1667313418}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b8860c42e614423989ec45ffcfc94f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncId: HxtendXR_Flow:HxtendExperience/LanguageSelectionPanel
+  prefabId: 
+  poseSource: {fileID: 0}
+  syncWhenInactive: 1
 --- !u!1 &1670005130
 GameObject:
   m_ObjectHideFlags: 0
@@ -18544,6 +18629,7 @@ GameObject:
   - component: {fileID: 1759607401}
   - component: {fileID: 1759607400}
   - component: {fileID: 1759607399}
+  - component: {fileID: 1759607404}
   m_Layer: 0
   m_Name: HxtendExperience
   m_TagString: Untagged
@@ -18674,6 +18760,22 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
+--- !u!114 &1759607404
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1759607397}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b8860c42e614423989ec45ffcfc94f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncId: HxtendXR_Flow:HxtendExperience
+  prefabId: 
+  poseSource: {fileID: 0}
+  syncWhenInactive: 1
 --- !u!1 &1769004497
 GameObject:
   m_ObjectHideFlags: 0

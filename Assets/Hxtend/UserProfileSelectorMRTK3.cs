@@ -57,7 +57,7 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
 
     [Header("Timing")]
     public float welcomeDuration = 3f;
-    public float languageSelectionDelay = 2f;
+    public float languageSelectionDelay = 4f;
 
     private Coroutine welcomeRoutine;
     private Coroutine loadingRoutine;
@@ -67,14 +67,13 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
     private bool selectingLanguage;
     private bool runtimeSceneLoaded;
     private HxtendVoiceCommandController voiceCommandController;
-    private VoiceCalibrationMRTK3 voiceCalibration;
 
     public bool IsExperienceActive => restOfScene != null && restOfScene.activeInHierarchy;
 
     private void Start()
     {
         if (voicePrompts == null)
-            voicePrompts = HxtendVoicePromptPlayer.EnsureInstance();
+            voicePrompts = FindObjectOfType<HxtendVoicePromptPlayer>(true);
 
         if (monitorApi == null)
             monitorApi = FindObjectOfType<jc_api>(true);
@@ -420,19 +419,12 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
         ConfigureLanguageProgressBar();
 
         if (syncLanguageToDashboard)
-            StartCoroutine(PushLanguageToDashboard(language));
+            yield return StartCoroutine(PushLanguageToDashboard(language));
 
-        yield return new WaitForSecondsRealtime(Mathf.Max(0.05f, languageSelectionDelay));
-        CompleteLanguageProgressBar();
-        yield return null;
-
-        if (languageLoadingText != null && languageManager != null)
-            languageLoadingText.text = languageManager.Translate("Calibrating language");
+        yield return new WaitForSeconds(Mathf.Max(0.05f, languageSelectionDelay));
 
         if (languageLoadingPanel != null)
             languageLoadingPanel.SetActive(false);
-
-        yield return StartCoroutine(RunLanguageVoiceCalibration());
 
         yield return StartCoroutine(RunPostLogoTutorialFlow());
 
@@ -442,26 +434,6 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
         voicePrompts?.PlaySelectProfilePrompt();
         selectingLanguage = false;
         languageRoutine = null;
-    }
-
-    private IEnumerator RunLanguageVoiceCalibration()
-    {
-        if (voiceCalibration == null || !voiceCalibration.IsConfigured)
-            voiceCalibration = VoiceCalibrationMRTK3.CreateRuntimeCalibration();
-
-        if (voiceCalibration == null || !voiceCalibration.IsConfigured)
-            yield break;
-
-        if (languageLoadingText != null && languageManager != null)
-            languageLoadingText.text = languageManager.Translate("Calibrating language");
-
-        if (languageLoadingPanel != null)
-            languageLoadingPanel.SetActive(false);
-
-        voiceCalibration.StartLanguageCalibration();
-
-        while (voiceCalibration != null && voiceCalibration.IsRunning)
-            yield return null;
     }
 
     private IEnumerator PushLanguageToDashboard(HxtendLanguageCode language)
@@ -611,16 +583,6 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
         loadingBar.Configure(Mathf.Max(0.05f, languageSelectionDelay), languageLoadingText, title, detail);
     }
 
-    private void CompleteLanguageProgressBar()
-    {
-        if (languageLoadingPanel == null)
-            return;
-
-        HxtendLanguageLoadingBar loadingBar = languageLoadingPanel.GetComponent<HxtendLanguageLoadingBar>();
-        if (loadingBar != null)
-            loadingBar.CompleteNow();
-    }
-
     private static RectTransform CreateRuntimeRect(Transform parent, string name, Vector2 position, Vector2 size)
     {
         GameObject go = new GameObject(name, typeof(RectTransform));
@@ -735,7 +697,7 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
         try
         {
             if (voicePrompts == null)
-                voicePrompts = HxtendVoicePromptPlayer.EnsureInstance();
+                voicePrompts = FindObjectOfType<HxtendVoicePromptPlayer>(true);
 
             voicePrompts?.PlayDoctorWelcome(displayDoctorName);
         }

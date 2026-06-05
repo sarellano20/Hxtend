@@ -6,10 +6,8 @@ public static class HxtendAndroidRuntimeGuard
     private static void ApplyRuntimeSettings()
     {
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
-        Application.targetFrameRate = 50;
-        Application.runInBackground = false;
-        QualitySettings.vSyncCount = 0;
+        Application.targetFrameRate = 60;
 
-        Debug.Log("[HxtendAndroidRuntimeGuard] XREAL runtime set to 50 fps with background rendering disabled.");
+        Debug.Log("[HxtendAndroidRuntimeGuard] Screen sleep disabled and target frame rate set for XREAL runtime.");
     }
 }

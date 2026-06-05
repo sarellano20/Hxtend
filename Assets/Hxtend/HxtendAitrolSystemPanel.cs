@@ -4,15 +4,17 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit.UI;
+using Vuplex.WebView;
 
 [ExecuteAlways]
 public class HxtendAitrolSystemPanel : MonoBehaviour
 {
-    private const float ContentWidth = 1.54f;
-    private const float ContentHeight = 0.84f;
-    private static readonly Vector3 ContentAnchorPosition = new Vector3(0f, 0.405f, -0.205f);
+    private const float WebViewWidth = 1.54f;
+    private const float WebViewHeight = 0.84f;
+    private static readonly Vector3 WebViewAnchorPosition = new Vector3(0f, 0.405f, -0.205f);
 
     [SerializeField] private GameObject panelRoot;
+    [SerializeField] private WebViewPrefab webViewPrefab;
     [SerializeField] private Camera targetCamera;
     [SerializeField] private string title = "AITROL";
     [SerializeField] private jc_api ownerApi;
@@ -22,25 +24,28 @@ public class HxtendAitrolSystemPanel : MonoBehaviour
     private void Awake()
     {
         EnsureReferences();
-        NormalizeWebContentTransform();
+        NormalizeWebViewTransform();
     }
 
     private void OnEnable()
     {
         EnsureReferences();
-        NormalizeWebContentTransform();
+        NormalizeWebViewTransform();
     }
 
     private void OnValidate()
     {
         EnsureReferences();
-        NormalizeWebContentTransform();
+        NormalizeWebViewTransform();
     }
 
     private void EnsureReferences()
     {
         if (panelRoot == null)
             panelRoot = gameObject;
+
+        if (webViewPrefab == null)
+            webViewPrefab = GetComponentInChildren<WebViewPrefab>(true);
     }
 
     public static HxtendAitrolSystemPanel Create(Camera camera)
@@ -182,25 +187,50 @@ public class HxtendAitrolSystemPanel : MonoBehaviour
 
     private void CreateWebView(Transform parent)
     {
-        GameObject anchor = new GameObject("AITROL_ContentAnchor");
+        GameObject anchor = new GameObject("AITROL_WebViewAnchor");
         anchor.transform.SetParent(parent, false);
-        anchor.transform.localPosition = ContentAnchorPosition;
+        anchor.transform.localPosition = WebViewAnchorPosition;
         anchor.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
         anchor.transform.localScale = Vector3.one;
 
         HxtendDeferredWebViewLoader loader = anchor.AddComponent<HxtendDeferredWebViewLoader>();
-        loader.Configure("AITROL_Content", "http://190.57.138.94/sis_medico/public/login", ContentWidth, ContentHeight, 1300f, true);
+        loader.Configure("AITROL_WebViewPrefab", "http://190.57.138.94/sis_medico/public/login", WebViewWidth, WebViewHeight, 1300f, true);
     }
 
-    private void NormalizeWebContentTransform()
+    private void NormalizeWebViewTransform()
     {
-        Transform anchor = transform.Find("AITROL_ContentAnchor");
-        if (anchor == null)
+        if (webViewPrefab == null)
             return;
 
-        anchor.localPosition = ContentAnchorPosition;
-        anchor.localRotation = Quaternion.Euler(0f, 180f, 0f);
-        anchor.localScale = Vector3.one;
+        bool isDeferredChild = webViewPrefab.transform.parent != null &&
+                               webViewPrefab.transform.parent.GetComponent<HxtendDeferredWebViewLoader>() != null;
+
+        if (isDeferredChild)
+        {
+            Transform anchor = webViewPrefab.transform.parent;
+            anchor.localPosition = WebViewAnchorPosition;
+            anchor.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            anchor.localScale = Vector3.one;
+            webViewPrefab.transform.localPosition = Vector3.zero;
+            webViewPrefab.transform.localRotation = Quaternion.identity;
+        }
+        else
+        {
+            webViewPrefab.transform.localPosition = WebViewAnchorPosition;
+            webViewPrefab.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        }
+
+        webViewPrefab.transform.localScale = Vector3.one;
+        webViewPrefab.Resolution = Mathf.Clamp(webViewPrefab.Resolution, 1f, 1300f);
+
+        try
+        {
+            webViewPrefab.Resize(WebViewWidth, WebViewHeight);
+        }
+        catch
+        {
+            // Vuplex can reject resize before initialization; the transform still keeps it framed.
+        }
     }
 
     private static void CreateTitleDragTarget(Transform parent, ObjectManipulator manipulator)

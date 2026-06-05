@@ -1334,6 +1334,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 141705688}
+  - component: {fileID: 141705689}
   m_Layer: 0
   m_Name: HxtendMonitorLayoutSlots
   m_TagString: Untagged
@@ -1359,6 +1360,22 @@ Transform:
   - {fileID: 1251607409}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &141705689
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 141705687}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b8860c42e614423989ec45ffcfc94f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncId: HxtendXR_Runtime:HxtendMonitorLayoutSlots
+  prefabId: 
+  poseSource: {fileID: 0}
+  syncWhenInactive: 1
 --- !u!1 &148809371
 GameObject:
   m_ObjectHideFlags: 0
@@ -5261,13 +5278,12 @@ MonoBehaviour:
   povStreamController: {fileID: 1838138164}
   ledController: {fileID: 1035464728}
   processorHandMenu: {fileID: 0}
-  monitorTargets:
-  - {fileID: 1500749147}
-  - {fileID: 1565238911}
+  monitorTargets: []
   autoStart: 1
   keepMicrophoneAlive: 1
   keepAliveInterval: 1.4
-  includeEnglishFallbackCommands: 0
+  includeEnglishFallbackCommands: 1
+  forceEnglishRuntimeCommandModel: 1
   suppressFollowAfterStopSeconds: 2.4
 --- !u!114 &435320733
 MonoBehaviour:
@@ -10271,6 +10287,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 637171928}
+  - component: {fileID: 637171929}
   m_Layer: 0
   m_Name: HxtendRuntimeWorldRoot
   m_TagString: Untagged
@@ -10296,6 +10313,22 @@ Transform:
   - {fileID: 1737376773}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &637171929
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 637171927}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b8860c42e614423989ec45ffcfc94f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncId: HxtendXR_Runtime:HxtendRuntimeWorldRoot
+  prefabId: 
+  poseSource: {fileID: 0}
+  syncWhenInactive: 1
 --- !u!21 &644682340
 Material:
   serializedVersion: 8
@@ -11884,7 +11917,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 661524d5c2c1a4e18b32ca96c6d8bac5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  contentName: AITROL_Content
+  webViewName: AITROL_WebViewPrefab
   initialUrl: http://190.57.138.94/sis_medico/public/login
   width: 1.54
   height: 0.84
@@ -12664,9 +12697,6 @@ MonoBehaviour:
   layoutRepairDelay: 0.12
   minMonitorCameraSpaceSeparation: 0.58
   maxMonitorDepthDelta: 0.34
-  monitorSnapPadding: 0.08
-  monitorSnapDepthBlend: 0.035
-  useVisibleMonitorFallbackInEditor: 0
   verboseLogs: 1
   autoActivateExperienceOnStart: 1
   runtimeActivationDelaySeconds: 0.18
@@ -13290,6 +13320,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1035464729}
   - component: {fileID: 1035464728}
+  - component: {fileID: 1035464730}
   m_Layer: 0
   m_Name: HxtendLEDController
   m_TagString: Untagged
@@ -13353,6 +13384,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1035464730
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1035464727}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b8860c42e614423989ec45ffcfc94f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncId: HxtendXR_Runtime:HxtendLEDController
+  prefabId: 
+  poseSource: {fileID: 0}
+  syncWhenInactive: 1
 --- !u!1 &1043745585
 GameObject:
   m_ObjectHideFlags: 0
@@ -13584,7 +13631,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 661524d5c2c1a4e18b32ca96c6d8bac5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  contentName: Monitor_Two_StreamContent
+  webViewName: Monitor_Two_WebViewPrefab
   initialUrl: http://192.168.8.221:8002/feed
   width: 1.54
   height: 0.84
@@ -14561,7 +14608,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 661524d5c2c1a4e18b32ca96c6d8bac5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  contentName: Monitor_One_StreamContent
+  webViewName: Monitor_One_WebViewPrefab
   initialUrl: http://192.168.8.221:8001/feed
   width: 1.54
   height: 0.84
@@ -16598,6 +16645,7 @@ GameObject:
   - component: {fileID: 1500749149}
   - component: {fileID: 1500749148}
   - component: {fileID: 1500749147}
+  - component: {fileID: 1500749157}
   m_Layer: 0
   m_Name: Monitor_Two
   m_TagString: Untagged
@@ -17128,6 +17176,22 @@ Transform:
   - {fileID: 889750255}
   m_Father: {fileID: 637171928}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1500749157
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1500749146}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b8860c42e614423989ec45ffcfc94f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncId: HxtendXR_Runtime:HxtendRuntimeWorldRoot/Monitor_Two
+  prefabId: 
+  poseSource: {fileID: 0}
+  syncWhenInactive: 1
 --- !u!1 &1508572538
 GameObject:
   m_ObjectHideFlags: 0
@@ -17715,6 +17779,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1541802981}
+  - component: {fileID: 1541802982}
   m_Layer: 0
   m_Name: ApplicationRoot
   m_TagString: Untagged
@@ -17743,6 +17808,22 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 1200, y: 900}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1541802982
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1541802980}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b8860c42e614423989ec45ffcfc94f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncId: HxtendXR_Runtime:HxtendExperience/ApplicationRoot
+  prefabId: 
+  poseSource: {fileID: 0}
+  syncWhenInactive: 1
 --- !u!1 &1550360930
 GameObject:
   m_ObjectHideFlags: 0
@@ -17971,6 +18052,7 @@ GameObject:
   - component: {fileID: 1565238913}
   - component: {fileID: 1565238912}
   - component: {fileID: 1565238911}
+  - component: {fileID: 1565238921}
   m_Layer: 0
   m_Name: Monitor_One
   m_TagString: Untagged
@@ -18501,6 +18583,22 @@ Transform:
   - {fileID: 1539629157}
   m_Father: {fileID: 637171928}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1565238921
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1565238910}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b8860c42e614423989ec45ffcfc94f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncId: HxtendXR_Runtime:HxtendRuntimeWorldRoot/Monitor_One
+  prefabId: 
+  poseSource: {fileID: 0}
+  syncWhenInactive: 1
 --- !u!1 &1598821961
 GameObject:
   m_ObjectHideFlags: 0
@@ -20602,6 +20700,7 @@ GameObject:
   - component: {fileID: 1759607402}
   - component: {fileID: 1759607401}
   - component: {fileID: 1759607400}
+  - component: {fileID: 1759607404}
   m_Layer: 0
   m_Name: HxtendExperience
   m_TagString: Untagged
@@ -20713,6 +20812,22 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
+--- !u!114 &1759607404
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1759607397}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b8860c42e614423989ec45ffcfc94f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  syncId: HxtendXR_Runtime:HxtendExperience
+  prefabId: 
+  poseSource: {fileID: 0}
+  syncWhenInactive: 1
 --- !u!1 &1768688642
 GameObject:
   m_ObjectHideFlags: 0

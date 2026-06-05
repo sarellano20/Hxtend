@@ -17,10 +17,6 @@ public enum HxtendLanguageCode
 
 public class HxtendLanguageManager : MonoBehaviour
 {
-    private const string SavedLanguageKey = "Hxtend.SelectedLanguage";
-    private static bool hasRuntimeLanguage;
-    private static HxtendLanguageCode runtimeLanguage = HxtendLanguageCode.English;
-
     public static HxtendLanguageManager Instance { get; private set; }
 
     [SerializeField] private HxtendLanguageCode currentLanguage = HxtendLanguageCode.English;
@@ -32,8 +28,6 @@ public class HxtendLanguageManager : MonoBehaviour
     public event Action<HxtendLanguageCode> LanguageChanged;
 
     public HxtendLanguageCode CurrentLanguage => currentLanguage;
-    public static bool HasSavedLanguage => hasRuntimeLanguage || PlayerPrefs.HasKey(SavedLanguageKey);
-    public static HxtendLanguageCode SavedLanguage => ResolveSavedLanguage(HxtendLanguageCode.English);
 
     private void Awake()
     {
@@ -45,7 +39,6 @@ public class HxtendLanguageManager : MonoBehaviour
 
         Instance = this;
         BuildTranslations();
-        currentLanguage = ResolveSavedLanguage(currentLanguage);
     }
 
     private void Start()
@@ -55,8 +48,13 @@ public class HxtendLanguageManager : MonoBehaviour
 
     public void SetLanguage(HxtendLanguageCode language)
     {
+        if (currentLanguage == language)
+        {
+            RefreshAllText();
+            return;
+        }
+
         currentLanguage = language;
-        SaveLanguage(currentLanguage);
 
         if (refreshAllTextOnChange)
             RefreshAllText();
@@ -85,12 +83,7 @@ public class HxtendLanguageManager : MonoBehaviour
 
     public SystemLanguage ToSystemLanguage()
     {
-        return ToSystemLanguage(currentLanguage);
-    }
-
-    public static SystemLanguage ToSystemLanguage(HxtendLanguageCode language)
-    {
-        switch (language)
+        switch (currentLanguage)
         {
             case HxtendLanguageCode.Spanish:
                 return SystemLanguage.Spanish;
@@ -108,40 +101,6 @@ public class HxtendLanguageManager : MonoBehaviour
                 return SystemLanguage.Chinese;
             default:
                 return SystemLanguage.English;
-        }
-    }
-
-    private static HxtendLanguageCode ResolveSavedLanguage(HxtendLanguageCode fallback)
-    {
-        if (hasRuntimeLanguage)
-            return runtimeLanguage;
-
-        if (!PlayerPrefs.HasKey(SavedLanguageKey))
-            return fallback;
-
-        return ParseLanguageCodeValue(PlayerPrefs.GetString(SavedLanguageKey), fallback);
-    }
-
-    private static void SaveLanguage(HxtendLanguageCode language)
-    {
-        runtimeLanguage = language;
-        hasRuntimeLanguage = true;
-        PlayerPrefs.SetString(SavedLanguageKey, ToLanguageCode(language));
-        PlayerPrefs.Save();
-    }
-
-    public static string ToLanguageCode(HxtendLanguageCode language)
-    {
-        switch (language)
-        {
-            case HxtendLanguageCode.Spanish: return "es-ES";
-            case HxtendLanguageCode.German: return "de-DE";
-            case HxtendLanguageCode.Italian: return "it-IT";
-            case HxtendLanguageCode.French: return "fr-FR";
-            case HxtendLanguageCode.Russian: return "ru-RU";
-            case HxtendLanguageCode.Portuguese: return "pt-PT";
-            case HxtendLanguageCode.Chinese: return "zh-CN";
-            default: return "en-US";
         }
     }
 
@@ -348,7 +307,6 @@ public class HxtendLanguageManager : MonoBehaviour
         Add(HxtendLanguageCode.Portuguese, "Selecting language...", "Selecionando idioma...");
         Add(HxtendLanguageCode.Portuguese, "Setting language", "Configurando idioma");
         Add(HxtendLanguageCode.Portuguese, "Preparing voice and resources...", "Preparando voz e recursos...");
-        Add(HxtendLanguageCode.Portuguese, "Calibrating language", "Calibrando idioma");
         Add(HxtendLanguageCode.Portuguese, "Select Profile", "Selecionar perfil");
         Add(HxtendLanguageCode.Portuguese, "Profiles", "Perfis");
         Add(HxtendLanguageCode.Portuguese, "Loading profiles...", "Carregando perfis...");
@@ -365,10 +323,8 @@ public class HxtendLanguageManager : MonoBehaviour
         Add(HxtendLanguageCode.Portuguese, "Layout 1", "Layout 1");
         Add(HxtendLanguageCode.Portuguese, "Layout 2", "Layout 2");
         Add(HxtendLanguageCode.Portuguese, "Capture", "Captura");
-        Add(HxtendLanguageCode.Portuguese, "Close", "Fechar");
         Add(HxtendLanguageCode.Portuguese, "Close App", "Fechar app");
         Add(HxtendLanguageCode.Portuguese, "Stream", "Transmitir");
-        Add(HxtendLanguageCode.Portuguese, "View", "Ver");
         Add(HxtendLanguageCode.Portuguese, "Record", "Gravar");
         Add(HxtendLanguageCode.Portuguese, "Stop", "Parar");
         Add(HxtendLanguageCode.Portuguese, "VOICE SELECTED", "VOZ SELECIONADA");
@@ -428,11 +384,6 @@ public class HxtendLanguageManager : MonoBehaviour
 
     public HxtendLanguageCode ParseLanguageCode(string code)
     {
-        return ParseLanguageCodeValue(code, HxtendLanguageCode.English);
-    }
-
-    private static HxtendLanguageCode ParseLanguageCodeValue(string code, HxtendLanguageCode fallback)
-    {
         switch ((code ?? "").Trim().ToLowerInvariant())
         {
             case "es":
@@ -465,7 +416,7 @@ public class HxtendLanguageManager : MonoBehaviour
             case "chinese":
                 return HxtendLanguageCode.Chinese;
             default:
-                return fallback;
+                return HxtendLanguageCode.English;
         }
     }
 
@@ -492,7 +443,6 @@ public class HxtendLanguageManager : MonoBehaviour
         AddAll("Selecting language...", "Selecting language...", "Seleccionando idioma...", "Sprache wird ausgewählt...", "Selezione lingua...", "Sélection de la langue...", "Выбор языка...", "正在选择语言...");
         AddAll("Setting language", "Setting language", "Configurando idioma", "Sprache wird eingestellt", "Impostazione lingua", "Configuration de la langue", "Настройка языка", "正在设置语言");
         AddAll("Preparing voice and resources...", "Preparing voice and resources...", "Preparando voz y recursos...", "Stimme und Ressourcen werden vorbereitet...", "Preparazione voce e risorse...", "Préparation de la voix et des ressources...", "Подготовка голоса и ресурсов...", "正在准备语音和资源...");
-        AddAll("Calibrating language", "Calibrating language", "Calibrando idioma", "Sprache kalibrieren", "Calibrazione lingua", "Calibration de la langue", "Калибровка языка", "正在校准语言");
         AddAll("Select Profile", "Select Profile", "Selecciona perfil", "Profil auswählen", "Seleziona profilo", "Choisir le profil", "Выберите профиль", "选择个人资料");
         AddAll("Profiles", "Profiles", "Perfiles", "Profile", "Profili", "Profils", "Профили", "个人资料");
         AddAll("Loading profiles...", "Loading profiles...", "Cargando perfiles...", "Profile werden geladen...", "Caricamento profili...", "Chargement des profils...", "Загрузка профилей...", "正在加载个人资料...");
@@ -508,10 +458,8 @@ public class HxtendLanguageManager : MonoBehaviour
         AddAll("Layout 1", "Layout 1", "Diseño 1", "Layout 1", "Layout 1", "Disposition 1", "Макет 1", "布局 1");
         AddAll("Layout 2", "Layout 2", "Diseño 2", "Layout 2", "Layout 2", "Disposition 2", "Макет 2", "布局 2");
         AddAll("Capture", "Capture", "Captura", "Aufnahme", "Cattura", "Capture", "Захват", "捕获");
-        AddAll("Close", "Close", "Cerrar", "Schließen", "Chiudi", "Fermer", "Закрыть", "关闭");
         AddAll("Close App", "Close App", "Cerrar app", "App schließen", "Chiudi app", "Fermer app", "Закрыть приложение", "关闭应用");
         AddAll("Stream", "Stream", "Transmitir", "Stream", "Stream", "Diffuser", "Стрим", "串流");
-        AddAll("View", "View", "Ver", "Ansehen", "Vedi", "Voir", "Вид", "查看");
         AddAll("Record", "Record", "Grabar", "Aufnehmen", "Registra", "Enregistrer", "Запись", "录制");
         AddAll("Stop", "Stop", "Detener", "Stopp", "Stop", "Arrêter", "Стоп", "停止");
         AddAll("VOICE SELECTED", "VOICE SELECTED", "VOZ SELECCIONADA", "SPRACHE AKTIV", "VOCE ATTIVA", "VOIX ACTIVE", "ГОЛОС АКТИВЕН", "语音已选择");

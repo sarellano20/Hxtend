@@ -114,7 +114,7 @@ public static class HxtendRuntimeSceneStabilityFixer
                     continue;
 
                 string typeName = behaviour.GetType().FullName;
-                if (typeName.EndsWith(".WebViewPrefab") || typeName.EndsWith(".CanvasWebViewPrefab"))
+                if (typeName == "Vuplex.WebView.WebViewPrefab" || typeName == "Vuplex.WebView.CanvasWebViewPrefab")
                 {
                     behaviour.enabled = false;
                     disabled++;

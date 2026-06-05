@@ -23,22 +23,8 @@ public class HxtendVoicePromptPlayer : MonoBehaviour
     private AndroidJavaObject androidLocale;
     private bool androidTtsReady;
     private string queuedAndroidMessage;
-    private AudioClip queuedAndroidFallbackClip;
 #endif
     private Coroutine doctorWelcomeRetryRoutine;
-
-    public static HxtendVoicePromptPlayer EnsureInstance()
-    {
-        if (persistentInstance != null)
-            return persistentInstance;
-
-        HxtendVoicePromptPlayer existing = FindObjectOfType<HxtendVoicePromptPlayer>(true);
-        if (existing != null)
-            return existing;
-
-        GameObject host = new GameObject("HxtendVoicePrompts_Runtime");
-        return host.AddComponent<HxtendVoicePromptPlayer>();
-    }
 
     private void Awake()
     {
@@ -55,7 +41,8 @@ public class HxtendVoicePromptPlayer : MonoBehaviour
         useLocalizedTextToSpeech = true;
         useTextToSpeechForDoctorName = true;
 
-        ResolveLanguageManager();
+        if (languageManager == null)
+            languageManager = HxtendLanguageManager.Instance != null ? HxtendLanguageManager.Instance : FindObjectOfType<HxtendLanguageManager>();
 
         ConfigureAudioSource();
         PreloadClips();
@@ -70,63 +57,22 @@ public class HxtendVoicePromptPlayer : MonoBehaviour
 
     private void OnEnable()
     {
-        ResolveLanguageManager();
+        if (languageManager == null)
+            languageManager = HxtendLanguageManager.Instance != null ? HxtendLanguageManager.Instance : FindObjectOfType<HxtendLanguageManager>();
+
+        if (languageManager != null)
+            languageManager.LanguageChanged += OnLanguageChanged;
     }
 
     private void Start()
     {
-        ResolveLanguageManager();
         WarmPlatformVoice();
-    }
-
-    private void Update()
-    {
-#if UNITY_ANDROID && !UNITY_EDITOR
-        if (androidTextToSpeech != null && androidTtsReady && !string.IsNullOrWhiteSpace(queuedAndroidMessage))
-        {
-            string message = queuedAndroidMessage;
-            AudioClip fallbackClip = queuedAndroidFallbackClip;
-            queuedAndroidMessage = null;
-            queuedAndroidFallbackClip = null;
-
-            if (!SpeakAndroidNow(message))
-                PlayClip(fallbackClip);
-        }
-#endif
     }
 
     private void OnDisable()
     {
         if (languageManager != null)
             languageManager.LanguageChanged -= OnLanguageChanged;
-    }
-
-    private void ResolveLanguageManager()
-    {
-        HxtendLanguageManager nextManager = HxtendLanguageManager.Instance != null
-            ? HxtendLanguageManager.Instance
-            : FindObjectOfType<HxtendLanguageManager>();
-
-        if (languageManager != nextManager)
-        {
-            if (languageManager != null)
-                languageManager.LanguageChanged -= OnLanguageChanged;
-
-            languageManager = nextManager;
-
-            if (languageManager != null)
-            {
-                languageManager.LanguageChanged -= OnLanguageChanged;
-                languageManager.LanguageChanged += OnLanguageChanged;
-            }
-        }
-
-        if (languageManager != null &&
-            HxtendLanguageManager.HasSavedLanguage &&
-            languageManager.CurrentLanguage != HxtendLanguageManager.SavedLanguage)
-        {
-            languageManager.SetLanguage(HxtendLanguageManager.SavedLanguage);
-        }
     }
 
     private void ConfigureAudioSource()
@@ -223,15 +169,12 @@ public class HxtendVoicePromptPlayer : MonoBehaviour
 
             if (androidTextToSpeech != null && androidTtsReady)
             {
-                if (!SpeakAndroidNow(message))
-                    PlayClip(welcomeDoctorClip);
-
+                SpeakAndroidNow(message);
                 doctorWelcomeRetryRoutine = null;
                 yield break;
             }
 
             queuedAndroidMessage = message;
-            queuedAndroidFallbackClip = welcomeDoctorClip;
             yield return new WaitForSecondsRealtime(0.25f);
         }
 #else
@@ -253,7 +196,8 @@ public class HxtendVoicePromptPlayer : MonoBehaviour
         if (!useLocalizedTextToSpeech)
             return false;
 
-        ResolveLanguageManager();
+        if (languageManager == null)
+            languageManager = HxtendLanguageManager.Instance != null ? HxtendLanguageManager.Instance : FindObjectOfType<HxtendLanguageManager>();
 
         string message = languageManager != null ? languageManager.Translate(key) : key;
         return TrySpeakWithPlatformVoice(message, fallbackClip);
@@ -286,15 +230,11 @@ public class HxtendVoicePromptPlayer : MonoBehaviour
 
             if (androidTextToSpeech != null && androidTtsReady)
             {
-                bool spoken = SpeakAndroidNow(message);
-                if (!spoken)
-                    PlayClip(fallbackClip);
-
-                return spoken || fallbackClip != null;
+                SpeakAndroidNow(message);
+                return true;
             }
 
             queuedAndroidMessage = message;
-            queuedAndroidFallbackClip = fallbackClip;
             if (androidTextToSpeech != null)
             {
                 ConfigureAndroidTts();
@@ -345,7 +285,6 @@ public class HxtendVoicePromptPlayer : MonoBehaviour
 
     private void OnLanguageChanged(HxtendLanguageCode language)
     {
-        ResolveLanguageManager();
 #if UNITY_ANDROID && !UNITY_EDITOR
         try
         {
@@ -369,7 +308,6 @@ public class HxtendVoicePromptPlayer : MonoBehaviour
     private AndroidJavaObject CreateAndroidLocale()
     {
 #if UNITY_ANDROID && !UNITY_EDITOR
-        ResolveLanguageManager();
         using (AndroidJavaClass localeClass = new AndroidJavaClass("java.util.Locale"))
         {
             string languageTag = languageManager != null ? languageManager.AndroidLanguageTag() : "en-US";
@@ -405,7 +343,9 @@ public class HxtendVoicePromptPlayer : MonoBehaviour
 
         if (!string.IsNullOrWhiteSpace(queuedAndroidMessage))
         {
-            // The Android callback can arrive off Unity's main thread. Update() will speak it safely.
+            string message = queuedAndroidMessage;
+            queuedAndroidMessage = null;
+            SpeakAndroidNow(message);
         }
 #endif
     }
@@ -415,7 +355,6 @@ public class HxtendVoicePromptPlayer : MonoBehaviour
 #if UNITY_ANDROID && !UNITY_EDITOR
         androidTtsReady = false;
         queuedAndroidMessage = null;
-        queuedAndroidFallbackClip = null;
 #endif
     }
 
@@ -447,7 +386,6 @@ public class HxtendVoicePromptPlayer : MonoBehaviour
     private AndroidJavaObject CreateAndroidLanguageOnlyLocale()
     {
 #if UNITY_ANDROID && !UNITY_EDITOR
-        ResolveLanguageManager();
         try
         {
             string languageCode = languageManager != null ? languageManager.AndroidLanguageCode() : "en";
@@ -462,11 +400,11 @@ public class HxtendVoicePromptPlayer : MonoBehaviour
 #endif
     }
 
-    private bool SpeakAndroidNow(string message)
+    private void SpeakAndroidNow(string message)
     {
 #if UNITY_ANDROID && !UNITY_EDITOR
         if (androidTextToSpeech == null || string.IsNullOrWhiteSpace(message))
-            return false;
+            return;
 
         ConfigureAndroidTts();
         androidTextToSpeech.Call("stop");
@@ -474,15 +412,8 @@ public class HxtendVoicePromptPlayer : MonoBehaviour
         {
             int result = androidTextToSpeech.Call<int>("speak", message, 0, bundle, "hxtend-voice-prompt");
             if (result < 0)
-            {
                 Debug.LogWarning("[HxtendVoicePromptPlayer] Android TTS rejected prompt: " + message);
-                return false;
-            }
         }
-
-        return true;
-#else
-        return false;
 #endif
     }
 
@@ -490,9 +421,10 @@ public class HxtendVoicePromptPlayer : MonoBehaviour
     {
         string cleanName = string.IsNullOrWhiteSpace(doctorName) ? "Doctor" : doctorName.Trim();
 
-        ResolveLanguageManager();
+        if (languageManager == null)
+            languageManager = HxtendLanguageManager.Instance != null ? HxtendLanguageManager.Instance : FindObjectOfType<HxtendLanguageManager>();
 
-        HxtendLanguageCode language = languageManager != null ? languageManager.CurrentLanguage : HxtendLanguageManager.SavedLanguage;
+        HxtendLanguageCode language = languageManager != null ? languageManager.CurrentLanguage : HxtendLanguageCode.English;
 
         switch (language)
         {
@@ -527,7 +459,6 @@ public class HxtendVoicePromptPlayer : MonoBehaviour
         androidTextToSpeechListener = null;
         androidTtsReady = false;
         queuedAndroidMessage = null;
-        queuedAndroidFallbackClip = null;
 #endif
         if (persistentInstance == this)
             persistentInstance = null;

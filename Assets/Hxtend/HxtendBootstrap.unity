@@ -153,6 +153,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   experienceSceneName: HxtendXR_Flow
   loadDelaySeconds: 0.5
+  scanSpectatorQrBeforeExperience: 1
 --- !u!4 &1072142242
 Transform:
   m_ObjectHideFlags: 0
@@ -168,6 +169,142 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1419104118
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1419104120}
+  - component: {fileID: 1419104119}
+  m_Layer: 0
+  m_Name: Hxtend Spectator Pose Broadcaster
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1419104119
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1419104118}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95883cf4d623140ba90894aaaacbd472, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  remoteAddress: 192.168.8.175
+  remotePort: 54545
+  allowBroadcast: 1
+  sessionId: hxtend-xreal
+  persistAcrossSceneLoads: 1
+  sendRate: 30
+  cameraToSend: {fileID: 0}
+  sendCameraPose: 0
+  sendSpatialAnchors: 1
+  sendPoseInAnchorSpace: 1
+  originAnchorNameContains: Spectator
+--- !u!4 &1419104120
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1419104118}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1893482291
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1893482293}
+  - component: {fileID: 1893482292}
+  - component: {fileID: 1893482295}
+  - component: {fileID: 1893482294}
+  m_Layer: 0
+  m_Name: Hxtend Spectator Camera Anchor Controller
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1893482292
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1893482291}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ccfdf7781abce431ba8557e725a4a8e8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  anchorName: SpectatorCameraAnchor
+  xrealCamera: {fileID: 0}
+  explicitPose: {fileID: 0}
+  createOnStart: 0
+  showRuntimeControls: 0
+  createInFrontOfCameraMeters: 0
+--- !u!4 &1893482293
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1893482291}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1893482294
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1893482291}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e93082338c1846f4ad83069fea9805a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  cameraAnchor: {fileID: 1893482292}
+  expectedPayloadPrefix: hxtend-spectator://join
+--- !u!114 &1893482295
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1893482291}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae5c3ba2dd3994dc3aae6fe36d0925cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  broadcaster: {fileID: 1419104119}
+  requireQrBeforeExperience: 1
+  timeoutSeconds: 30
 --- !u!1 &2010042578
 GameObject:
   m_ObjectHideFlags: 0
@@ -257,3 +394,5 @@ SceneRoots:
   m_Roots:
   - {fileID: 2010042580}
   - {fileID: 1072142242}
+  - {fileID: 1419104120}
+  - {fileID: 1893482293}
