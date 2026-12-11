@@ -1,35 +1,106 @@
 import fs from "fs";
 import path from "path";
+import { getCameraStreamHost } from "../../../utils/stream-hosts";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIR, "user-dashboard-config.json");
+const MAX_DASHBOARD_MONITORS = 8;
+const DASHBOARD_STREAM_HOST = getCameraStreamHost();
 
 const PLAN_DEFINITIONS = {
   basic: {
     id: "basic",
     name: "Basic Plan",
-    monitors: 2,
+    monitors: MAX_DASHBOARD_MONITORS,
   },
   pro4: {
     id: "pro4",
-    name: "Pro 4 Monitors",
-    monitors: 4,
+    name: "Pro Plan",
+    monitors: MAX_DASHBOARD_MONITORS,
   },
   ultra6: {
     id: "ultra6",
-    name: "Ultra 6 Monitors",
-    monitors: 6,
+    name: "Ultra Plan",
+    monitors: MAX_DASHBOARD_MONITORS,
   },
 };
 
-const DEFAULT_PORTS = {
-  "monitor-1": 8001,
-  "monitor-2": 8002,
-  "monitor-3": 8003,
-  "monitor-4": 8004,
-  "monitor-5": 8005,
-  "monitor-6": 8006,
+const DEFAULT_XR_LAYOUT_DISTANCE = 2.58;
+const ALLOWED_XR_LAYOUT_PRESETS = new Set([
+  "side-by-side",
+  "stacked",
+  "primary-left",
+  "primary-right",
+  "top-focus",
+  "bottom-focus",
+]);
+const RUNTIME_XR_LAYOUT_PRESET = /^layout-([1-8])-[a-d]$/i;
+const DEFAULT_XR_LAYOUT = {
+  preset: "side-by-side",
+  monitors: [
+    {
+      id: "monitor-1",
+      x: -0.46,
+      y: 0.03,
+      z: DEFAULT_XR_LAYOUT_DISTANCE,
+      inches: 43,
+    },
+    {
+      id: "monitor-2",
+      x: 0.46,
+      y: 0.03,
+      z: DEFAULT_XR_LAYOUT_DISTANCE,
+      inches: 43,
+    },
+  ],
 };
+
+const XR_LAYOUT_PRESET_MONITORS = {
+  "side-by-side": DEFAULT_XR_LAYOUT.monitors,
+  stacked: [
+    { id: "monitor-1", x: 0, y: 0.36, z: DEFAULT_XR_LAYOUT_DISTANCE, inches: 43 },
+    { id: "monitor-2", x: 0, y: -0.27, z: DEFAULT_XR_LAYOUT_DISTANCE, inches: 43 },
+  ],
+  "primary-left": [
+    { id: "monitor-1", x: -0.38, y: 0.05, z: DEFAULT_XR_LAYOUT_DISTANCE, inches: 55 },
+    { id: "monitor-2", x: 0.48, y: 0.05, z: DEFAULT_XR_LAYOUT_DISTANCE, inches: 43 },
+  ],
+  "primary-right": [
+    { id: "monitor-1", x: -0.48, y: 0.05, z: DEFAULT_XR_LAYOUT_DISTANCE, inches: 43 },
+    { id: "monitor-2", x: 0.38, y: 0.05, z: DEFAULT_XR_LAYOUT_DISTANCE, inches: 55 },
+  ],
+  "top-focus": [
+    { id: "monitor-1", x: 0, y: 0.34, z: DEFAULT_XR_LAYOUT_DISTANCE, inches: 55 },
+    { id: "monitor-2", x: 0, y: -0.28, z: DEFAULT_XR_LAYOUT_DISTANCE, inches: 43 },
+  ],
+  "bottom-focus": [
+    { id: "monitor-1", x: 0, y: 0.34, z: DEFAULT_XR_LAYOUT_DISTANCE, inches: 43 },
+    { id: "monitor-2", x: 0, y: -0.28, z: DEFAULT_XR_LAYOUT_DISTANCE, inches: 55 },
+  ],
+};
+
+function isAllowedXrLayoutPreset(value) {
+  return ALLOWED_XR_LAYOUT_PRESETS.has(value) || RUNTIME_XR_LAYOUT_PRESET.test(value);
+}
+
+function runtimeArcLayoutMonitors(count) {
+  const spacing = 0.86;
+  const centerY = 0.18;
+  const centerZ = 2.64;
+  const center = (count - 1) / 2;
+
+  return Array.from({ length: count }, (_, index) => {
+    const slot = index - center;
+    const distance = Math.abs(slot);
+    return {
+      id: `monitor-${index + 1}`,
+      x: Number((slot * spacing).toFixed(3)),
+      y: Number(centerY.toFixed(3)),
+      z: Number((centerZ + distance * 0.1 + slot * slot * 0.015).toFixed(3)),
+      inches: 43,
+    };
+  });
+}
 
 function ensureDataFile() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -65,50 +136,34 @@ function normalizePlan(rawPlan) {
 }
 
 function createMonitorLayoutForPlan(planId) {
-  if (planId === "pro4") {
-    return [
-      { id: "monitor-1", title: "Main Monitor", locked: false },
-      { id: "monitor-2", title: "Second Monitor", locked: false },
-      { id: "monitor-3", title: "Third Monitor", locked: false },
-      { id: "monitor-4", title: "Fourth Monitor", locked: false },
-    ];
-  }
-
-  if (planId === "ultra6") {
-    return [
-      { id: "monitor-1", title: "Main Monitor", locked: false },
-      { id: "monitor-2", title: "Second Monitor", locked: false },
-      { id: "monitor-3", title: "Third Monitor", locked: false },
-      { id: "monitor-4", title: "Fourth Monitor", locked: false },
-      { id: "monitor-5", title: "Fifth Monitor", locked: false },
-      { id: "monitor-6", title: "Sixth Monitor", locked: false },
-    ];
-  }
-
-  return [
-    { id: "monitor-1", title: "Main Monitor", locked: false },
-    { id: "monitor-2", title: "Second Monitor", locked: false },
-    { id: "monitor-3", title: "Third Monitor", locked: true },
-  ];
+  return Array.from({ length: MAX_DASHBOARD_MONITORS }, (_, index) => ({
+    id: `monitor-${index + 1}`,
+    title: "",
+    locked: false,
+    rtspUrl: "",
+    feedUrl:
+      index < 2 ? `http://${DASHBOARD_STREAM_HOST}:${8001 + index}/feed` : "",
+  }));
 }
 
 function getAllowedMonitorIdsByPlan(planId) {
-  if (planId === "pro4") {
-    return ["monitor-1", "monitor-2", "monitor-3", "monitor-4"];
-  }
+  return Array.from({ length: MAX_DASHBOARD_MONITORS }, (_, index) => `monitor-${index + 1}`);
+}
 
-  if (planId === "ultra6") {
-    return [
-      "monitor-1",
-      "monitor-2",
-      "monitor-3",
-      "monitor-4",
-      "monitor-5",
-      "monitor-6",
-    ];
-  }
+function normalizeRtspUrl(value) {
+  const trimmed = String(value || "").trim();
+  if (!trimmed || trimmed === "rtsp://") return "";
+  if (/^https?:\/\//i.test(trimmed)) return "";
+  if (/^rtsp:\/\//i.test(trimmed)) return trimmed;
+  return `rtsp://${trimmed.replace(/^\/+/, "")}`;
+}
 
-  return ["monitor-1", "monitor-2", "monitor-3"];
+function normalizeMonitorFeedUrl(monitorId) {
+  const match = String(monitorId || "").match(/monitor-(\d+)/i);
+  const monitorNumber = match ? Number(match[1]) : 0;
+  return monitorNumber === 1 || monitorNumber === 2
+    ? `http://${DASHBOARD_STREAM_HOST}:${8000 + monitorNumber}/feed`
+    : "";
 }
 
 function normalizePort(value, fallback) {
@@ -124,11 +179,11 @@ function sanitizeProcessorsByPlan(processors = {}, planId) {
   Object.entries(processors || {}).forEach(([monitorId, processor]) => {
     if (!allowed.has(monitorId)) return;
 
-    const fallbackPort = DEFAULT_PORTS[monitorId] || 8001;
+    const fallbackPort = 0;
 
     if (typeof processor === "number" || typeof processor === "string") {
       result[monitorId] = {
-        port: normalizePort(processor, fallbackPort),
+        port: fallbackPort,
       };
       return;
     }
@@ -136,13 +191,7 @@ function sanitizeProcessorsByPlan(processors = {}, planId) {
     if (processor && typeof processor === "object") {
       result[monitorId] = {
         ...processor,
-        port: normalizePort(
-          processor.port ??
-            processor.sourcePort ??
-            processor.feedPort ??
-            processor.previewPort,
-          fallbackPort
-        ),
+        port: fallbackPort,
       };
       return;
     }
@@ -154,7 +203,7 @@ function sanitizeProcessorsByPlan(processors = {}, planId) {
 
   getAllowedMonitorIdsByPlan(planId).forEach((monitorId) => {
     if (!result[monitorId]) {
-      result[monitorId] = { port: DEFAULT_PORTS[monitorId] || 8001 };
+      result[monitorId] = { port: 0 };
     }
   });
 
@@ -176,8 +225,14 @@ function normalizeMonitorLayout(rawLayout, planId) {
 
       return {
         id: base.id,
-        title: item?.title || base.title,
+        title: typeof item?.title === "string" ? item.title.trim() : "",
         locked: base.locked,
+        rtspUrl: /^monitor-[3-5]$/.test(base.id)
+          ? normalizeRtspUrl(item?.rtspUrl || item?.streamUrl || item?.unityUrl || "")
+          : "",
+        feedUrl: /^monitor-[1-2]$/.test(base.id)
+          ? normalizeMonitorFeedUrl(base.id)
+          : "",
       };
     })
     .filter(Boolean);
@@ -198,6 +253,69 @@ function normalizeMonitorLayout(rawLayout, planId) {
   return unique.slice(0, defaultLayout.length);
 }
 
+function clampNumber(value, fallback, min, max) {
+  const numberValue =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim() !== ""
+      ? Number(value)
+      : NaN;
+
+  if (!Number.isFinite(numberValue)) return fallback;
+  return Math.min(max, Math.max(min, numberValue));
+}
+
+function normalizeXrLayout(rawLayout = {}) {
+  const rawPreset =
+    typeof rawLayout?.preset === "string" ? rawLayout.preset.trim() : "";
+  const preset = isAllowedXrLayoutPreset(rawPreset)
+    ? rawPreset
+    : DEFAULT_XR_LAYOUT.preset;
+  const runtimeMatch = rawPreset.match(RUNTIME_XR_LAYOUT_PRESET);
+  const defaults = runtimeMatch
+    ? runtimeArcLayoutMonitors(Number(runtimeMatch[1]))
+    : XR_LAYOUT_PRESET_MONITORS[preset] || DEFAULT_XR_LAYOUT.monitors;
+  const rawMonitors = Array.isArray(rawLayout?.monitors)
+    ? rawLayout.monitors
+    : [];
+  const byId = new Map(rawMonitors.map((item) => [item?.id, item]));
+
+  return {
+    preset,
+    monitors: defaults.map((fallback) => {
+      const item = byId.get(fallback.id) || {};
+      return {
+        id: fallback.id,
+        x: clampNumber(item.x, fallback.x, -1.8, 1.8),
+        y: clampNumber(item.y, fallback.y, -0.8, 1.0),
+        z: clampNumber(item.z, fallback.z || DEFAULT_XR_LAYOUT_DISTANCE, 1.8, 4.6),
+        inches: Math.round(clampNumber(item.inches, fallback.inches, 43, 120)),
+      };
+    }),
+  };
+}
+
+function normalizeDeviceLayoutKey(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^unity-xreal-/, "")
+    .replace(/^xreal-/, "");
+}
+
+function normalizeXrLayoutsByDevice(rawLayouts) {
+  if (!rawLayouts || typeof rawLayouts !== "object" || Array.isArray(rawLayouts)) {
+    return {};
+  }
+
+  return Object.entries(rawLayouts).reduce((result, [rawDeviceId, rawLayout]) => {
+    const deviceKey = normalizeDeviceLayoutKey(rawDeviceId);
+    if (!deviceKey) return result;
+    result[deviceKey] = normalizeXrLayout(rawLayout);
+    return result;
+  }, {});
+}
+
 function normalizeDashboardConfig(rawConfig = {}) {
   const plan = normalizePlan(rawConfig?.plan);
 
@@ -211,6 +329,8 @@ function normalizeDashboardConfig(rawConfig = {}) {
         : {},
       plan.id
     ),
+    xrLayout: normalizeXrLayout(rawConfig?.xrLayout),
+    xrLayoutsByDevice: normalizeXrLayoutsByDevice(rawConfig?.xrLayoutsByDevice),
     updatedAt: rawConfig?.updatedAt || null,
   };
 }
@@ -220,6 +340,8 @@ function getDefaultConfig() {
     plan: PLAN_DEFINITIONS.basic,
     monitorLayout: createMonitorLayoutForPlan("basic"),
     processorsByMonitorId: {},
+    xrLayout: DEFAULT_XR_LAYOUT,
+    xrLayoutsByDevice: {},
     updatedAt: null,
   });
 }
@@ -274,12 +396,18 @@ export default function handler(req, res) {
         });
       }
 
+      const store = readStore();
+      const previousConfig = store[safeUserId] || {};
       const normalizedConfig = normalizeDashboardConfig({
+        ...previousConfig,
         ...config,
+        xrLayoutsByDevice:
+          Object.prototype.hasOwnProperty.call(config, "xrLayoutsByDevice")
+            ? config.xrLayoutsByDevice
+            : previousConfig.xrLayoutsByDevice,
         updatedAt: new Date().toISOString(),
       });
 
-      const store = readStore();
       store[safeUserId] = normalizedConfig;
       writeStore(store);
 

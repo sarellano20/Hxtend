@@ -1,14 +1,19 @@
 using UnityEngine;
 using TMPro;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using MixedReality.Toolkit;
+using MixedReality.Toolkit.SpatialManipulation;
+using MixedReality.Toolkit.UX;
 
 public class ScaleXR : MonoBehaviour
 {
-    private static readonly int[] InchSteps = { 43, 55, 65, 75, 95, 120 };
+    private static readonly int[] InchSteps = { 43, 50, 60, 70, 80, 90, 120, 150 };
+    private const string InchesDropdownButtonName = "InchesDropdownButton";
+    private const string InchesDropdownMenuName = "InchesDropdownMenu";
 
     [Header("ScaleXR - Scale")]
     [SerializeField] private bool lockRootScale = false;
-    [SerializeField] private float growFactor = 1.15f;
-    [SerializeField] private float shrinkFactor = 0.85f;
     [SerializeField] private float minScaleMultiplier = 0.35f;
     [SerializeField] private float maxScaleMultiplier = 6.0f;
 
@@ -19,7 +24,7 @@ public class ScaleXR : MonoBehaviour
     [Header("ScaleXR - Camera / FOV Fit")]
     [SerializeField] private Camera targetCamera;
     [SerializeField] private bool fitToFovAfterScale = true;
-    [SerializeField] private bool fitToFovAfterMove = true;
+    [SerializeField] private bool fitToFovAfterMove = false;
     [SerializeField] private bool faceCameraWhenFitting = true;
     [SerializeField] private bool lockRoll = true;
 
@@ -80,6 +85,9 @@ public class ScaleXR : MonoBehaviour
     [Tooltip("Cuando Follow Me está activo, los botones de movimiento ajustan el offset del follow en vez de mover directo el objeto.")]
     [SerializeField] private bool movementControlsFollowOffset = true;
 
+    [Tooltip("Limita la manipulación manual de MRTK al plano de pantalla y conserva la orientación.")]
+    [SerializeField] private bool lockManipulationToScreenPlane = true;
+
     [Header("ScaleXR - Smoothing")]
     [SerializeField] private float fitMoveLerpSpeed = 14.0f;
     [SerializeField] private float fitRotLerpSpeed = 14.0f;
@@ -97,7 +105,7 @@ public class ScaleXR : MonoBehaviour
     [SerializeField] private bool pauseFollowWhileManipulating = true;
 
     [Tooltip("Cuando termina la manipulación, reajusta el monitor al FOV si Follow Me está activo.")]
-    [SerializeField] private bool refitAfterManipulationEnds = true;
+    [SerializeField] private bool refitAfterManipulationEnds = false;
 
     private static ScaleXR currentExclusiveFollower;
 
@@ -107,6 +115,13 @@ public class ScaleXR : MonoBehaviour
 
     private bool isBeingManipulated;
     private bool snapThisFrame;
+    private bool hasManipulationLockAnchor;
+    private Vector3 manipulationLockCameraPosition;
+    private Quaternion manipulationFacingRotation;
+    private TMP_Text inchesDropdownText;
+    private GameObject inchesDropdownMenu;
+    private bool inchesDropdownOpen;
+    private jc_api cachedMonitorApi;
 
     private bool hasFitTarget;
     private Vector3 fitTargetPosition;
@@ -126,6 +141,21 @@ public class ScaleXR : MonoBehaviour
         ClearPendingFit();
     }
 
+    public void PrepareForFreeMove()
+    {
+        followMeEnabled = false;
+        movementControlsFollowOffset = false;
+        lockManipulationToScreenPlane = false;
+        refitAfterManipulationEnds = false;
+        snapThisFrame = false;
+        hasFitTarget = false;
+        hasRotationTarget = false;
+        hasManipulationLockAnchor = false;
+
+        if (currentExclusiveFollower == this)
+            currentExclusiveFollower = null;
+    }
+
     private void Awake()
     {
         originalLocalScale = transform.localScale;
@@ -135,6 +165,7 @@ public class ScaleXR : MonoBehaviour
             originalColliderSize = boxCollider.size;
 
         FindInchesLabelIfNeeded();
+        EnsureInchesDropdown();
         UpdateInchesLabel();
         FindCameraIfNeeded();
     }
@@ -143,6 +174,7 @@ public class ScaleXR : MonoBehaviour
     {
         FindCameraIfNeeded();
         FindInchesLabelIfNeeded();
+        EnsureInchesDropdown();
         UpdateInchesLabel();
     }
 
@@ -183,6 +215,9 @@ public class ScaleXR : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (isBeingManipulated)
+            ConstrainManipulationToScreenPlane();
+
         if (!followMeEnabled) return;
         if (targetCamera == null) return;
 
@@ -238,17 +273,53 @@ public class ScaleXR : MonoBehaviour
 
     public void SetInches(int inches)
     {
-        currentInches = Mathf.Clamp(inches, 43, 120);
+        currentInches = Mathf.Clamp(inches, 43, 150);
         SetScaleMultiplier(InchesToScaleMultiplier(currentInches));
         UpdateInchesLabel();
-        FindObjectOfType<jc_api>()?.RequestMonitorSnapIfNeeded();
+        if (!lockRootScale && fitToFovAfterScale)
+        {
+            SnapIntoFovNow(false);
+        }
     }
 
+    /// <summary>
+    /// Changes the physical monitor size without allowing ScaleXR's generic
+    /// FOV fitter to move or rotate the object. The runtime dashboard applies
+    /// its own target-only depth fit afterwards, which keeps every other
+    /// monitor exactly where the active layout placed it.
+    /// </summary>
+    public void SetInchesPreservingPose(int inches)
+    {
+        bool previousFitToFovAfterScale = fitToFovAfterScale;
+        bool previousFaceCameraWhenFitting = faceCameraWhenFitting;
+        Vector3 position = transform.position;
+        Quaternion rotation = transform.rotation;
+
+        fitToFovAfterScale = false;
+        faceCameraWhenFitting = false;
+        try
+        {
+            SetInches(inches);
+        }
+        finally
+        {
+            transform.SetPositionAndRotation(position, rotation);
+            fitToFovAfterScale = previousFitToFovAfterScale;
+            faceCameraWhenFitting = previousFaceCameraWhenFitting;
+        }
+    }
+
+    public void Set50Inches() => SetInches(50);
     public void Set55Inches() => SetInches(55);
+    public void Set60Inches() => SetInches(60);
     public void Set65Inches() => SetInches(65);
+    public void Set70Inches() => SetInches(70);
     public void Set75Inches() => SetInches(75);
+    public void Set80Inches() => SetInches(80);
+    public void Set90Inches() => SetInches(90);
     public void Set95Inches() => SetInches(95);
     public void Set120Inches() => SetInches(120);
+    public void Set150Inches() => SetInches(150);
 
     public void IncreaseInches()
     {
@@ -296,18 +367,22 @@ public class ScaleXR : MonoBehaviour
         {
             case 43:
                 return 1f;
-            case 55:
-                return 1.14f;
-            case 65:
-                return 1.26f;
-            case 75:
-                return 1.38f;
-            case 95:
+            case 50:
+                return 1.09f;
+            case 60:
+                return 1.2f;
+            case 70:
+                return 1.32f;
+            case 80:
+                return 1.44f;
+            case 90:
                 return 1.55f;
             case 120:
                 return 1.72f;
+            case 150:
+                return 1.94f;
             default:
-                return Mathf.Lerp(1f, 1.72f, Mathf.InverseLerp(43f, 120f, inches));
+                return Mathf.Lerp(1f, 1.94f, Mathf.InverseLerp(43f, 150f, inches));
         }
     }
 
@@ -315,22 +390,37 @@ public class ScaleXR : MonoBehaviour
     {
         float multiplier = GetCurrentScaleMultiplier();
         if (multiplier < 1.08f) currentInches = 43;
-        else if (multiplier < 1.20f) currentInches = 55;
-        else if (multiplier < 1.32f) currentInches = 65;
-        else if (multiplier < 1.46f) currentInches = 75;
-        else if (multiplier < 1.64f) currentInches = 95;
-        else currentInches = 120;
+        else if (multiplier < 1.15f) currentInches = 50;
+        else if (multiplier < 1.26f) currentInches = 60;
+        else if (multiplier < 1.38f) currentInches = 70;
+        else if (multiplier < 1.50f) currentInches = 80;
+        else if (multiplier < 1.64f) currentInches = 90;
+        else if (multiplier < 1.84f) currentInches = 120;
+        else currentInches = 150;
 
         UpdateInchesLabel();
-        FindObjectOfType<jc_api>()?.RequestMonitorSnapIfNeeded();
     }
 
     private void FindInchesLabelIfNeeded()
     {
-        if (inchesLabel != null)
+        if (inchesLabel != null && HasAncestorNamed(inchesLabel.transform, "SterisDynamicHeaderCanvas"))
             return;
 
         TMP_Text[] labels = GetComponentsInChildren<TMP_Text>(true);
+        for (int i = 0; i < labels.Length; i++)
+        {
+            if (labels[i] == null)
+                continue;
+
+            string labelName = labels[i].name.ToLowerInvariant();
+            if ((labelName.Contains("inch") || labelName.Contains("pulgada")) &&
+                HasAncestorNamed(labels[i].transform, "SterisDynamicHeaderCanvas"))
+            {
+                inchesLabel = labels[i];
+                return;
+            }
+        }
+
         for (int i = 0; i < labels.Length; i++)
         {
             if (labels[i] == null)
@@ -356,8 +446,339 @@ public class ScaleXR : MonoBehaviour
 
     private void UpdateInchesLabel()
     {
+        string value = currentInches + " in";
         if (inchesLabel != null)
-            inchesLabel.text = currentInches + " in";
+            inchesLabel.text = value;
+
+        if (inchesDropdownText != null && inchesDropdownText != inchesLabel)
+            inchesDropdownText.text = value;
+
+        TMP_Text[] labels = GetComponentsInChildren<TMP_Text>(true);
+        for (int i = 0; i < labels.Length; i++)
+        {
+            TMP_Text label = labels[i];
+            if (label == null || label == inchesLabel || label == inchesDropdownText)
+                continue;
+
+            if (IsInchesLabel(label))
+            {
+                label.text = value;
+                if (!HasAncestorNamed(label.transform, "SterisDynamicHeaderCanvas") &&
+                    !HasAncestorNamed(label.transform, "InchesDropdown"))
+                {
+                    label.enabled = false;
+                    label.gameObject.SetActive(false);
+                }
+            }
+        }
+    }
+
+    private static bool IsInchesLabel(TMP_Text label)
+    {
+        if (label == null)
+            return false;
+
+        string objectName = label.gameObject.name ?? string.Empty;
+        if (objectName.IndexOf("inch", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            objectName.IndexOf("pulgada", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            objectName.IndexOf("sizebadge", System.StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return true;
+        }
+
+        string currentText = label.text != null ? label.text.Trim() : string.Empty;
+        return currentText.EndsWith(" in", System.StringComparison.OrdinalIgnoreCase) ||
+               currentText.EndsWith("in", System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool HasAncestorNamed(Transform transform, string name)
+    {
+        if (transform == null || string.IsNullOrWhiteSpace(name))
+            return false;
+
+        Transform current = transform;
+        while (current != null)
+        {
+            if (string.Equals(current.name, name, System.StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            current = current.parent;
+        }
+
+        return false;
+    }
+
+    private void EnsureInchesDropdown()
+    {
+        if (inchesDropdownText != null || inchesLabel == null)
+            return;
+
+        RectTransform sourceRect = inchesLabel.transform as RectTransform;
+        RectTransform parentRect = inchesLabel.transform.parent as RectTransform;
+        if (sourceRect == null || parentRect == null)
+            return;
+
+        Transform existing = parentRect.Find(InchesDropdownButtonName);
+        if (existing != null)
+        {
+            RectTransform existingRect = existing as RectTransform;
+            inchesDropdownText = existing.GetComponentInChildren<TMP_Text>(true);
+            Transform menu = parentRect.Find(InchesDropdownMenuName);
+            if (menu != null)
+            {
+                inchesDropdownMenu = menu.gameObject;
+                EnsureDropdownOptionInteractables(menu);
+            }
+
+            ConfigureDropdownCanvas(parentRect);
+            RepairDropdownButton(existingRect);
+
+            if (menu is RectTransform existingMenuRect)
+                RepairDropdownMenu(existingMenuRect, existingRect);
+
+            HxtendDirectTapProxy existingProxy = existing.GetComponent<HxtendDirectTapProxy>();
+            Button existingButton = existing.GetComponent<Button>();
+            if (existingProxy != null && existingRect != null)
+            {
+                if (existingButton != null)
+                {
+                    existingButton.onClick.RemoveListener(existingProxy.InvokeFromUnityEvent);
+                    existingButton.onClick.AddListener(existingProxy.InvokeFromUnityEvent);
+                }
+
+                EnsureTapInteractable(existingRect, existingProxy, new Vector3(existingRect.sizeDelta.x + 34f, existingRect.sizeDelta.y + 24f, 58f));
+            }
+
+            inchesLabel.gameObject.SetActive(false);
+            return;
+        }
+
+        Vector2 size = new Vector2(Mathf.Max(150f, sourceRect.sizeDelta.x), Mathf.Max(46f, sourceRect.sizeDelta.y));
+        RectTransform buttonRect = CreateUiRect(parentRect, InchesDropdownButtonName, sourceRect.anchoredPosition, size);
+        ConfigureDropdownCanvas(parentRect);
+        Image background = buttonRect.gameObject.AddComponent<Image>();
+        background.color = new Color32(4, 30, 36, 235);
+        Outline outline = buttonRect.gameObject.AddComponent<Outline>();
+        outline.effectColor = new Color32(76, 224, 240, 170);
+        outline.effectDistance = new Vector2(1f, -1f);
+
+        Button button = buttonRect.gameObject.AddComponent<Button>();
+        button.targetGraphic = background;
+        ConfigureButtonColors(button, background.color, new Color32(16, 74, 84, 245), new Color32(32, 134, 148, 255));
+
+        HxtendDirectTapProxy tapProxy = buttonRect.gameObject.AddComponent<HxtendDirectTapProxy>();
+        tapProxy.Configure(ToggleInchesDropdown, 0.18f, 0.05f);
+        button.onClick.RemoveListener(tapProxy.InvokeFromUnityEvent);
+        button.onClick.AddListener(tapProxy.InvokeFromUnityEvent);
+        buttonRect.gameObject.AddComponent<HxtendMonitorUiDragBlocker>();
+        EnsureTapInteractable(buttonRect, tapProxy, new Vector3(size.x + 34f, size.y + 24f, 58f));
+
+        inchesDropdownText = CreateUiText(buttonRect, "CurrentInchesText", currentInches + " in", 24, FontStyles.Bold, Vector2.zero, size);
+        inchesDropdownText.color = new Color32(202, 250, 255, 255);
+
+        RectTransform menuRect = CreateUiRect(parentRect, InchesDropdownMenuName, sourceRect.anchoredPosition + new Vector2(0f, -60f), new Vector2(size.x, 260f));
+        Image menuBackground = menuRect.gameObject.AddComponent<Image>();
+        menuBackground.color = new Color32(3, 22, 28, 246);
+        Outline menuOutline = menuRect.gameObject.AddComponent<Outline>();
+        menuOutline.effectColor = new Color32(76, 224, 240, 150);
+        menuOutline.effectDistance = new Vector2(1f, -1f);
+        inchesDropdownMenu = menuRect.gameObject;
+        RepairDropdownButton(buttonRect);
+        RepairDropdownMenu(menuRect, buttonRect);
+
+        for (int i = 0; i < InchSteps.Length; i++)
+        {
+            int captured = InchSteps[i];
+            CreateDropdownOption(menuRect, captured, new Vector2(0f, 102f - i * 41f), new Vector2(size.x - 16f, 34f));
+        }
+
+        inchesDropdownMenu.SetActive(false);
+        inchesLabel.gameObject.SetActive(false);
+    }
+
+    private void ToggleInchesDropdown()
+    {
+        if (inchesDropdownMenu == null)
+            return;
+
+        inchesDropdownOpen = !inchesDropdownOpen;
+        if (inchesDropdownOpen)
+        {
+            RectTransform buttonRect = inchesDropdownText != null ? inchesDropdownText.transform.parent as RectTransform : null;
+            RectTransform menuRect = inchesDropdownMenu.transform as RectTransform;
+            RepairDropdownButton(buttonRect);
+            RepairDropdownMenu(menuRect, buttonRect);
+        }
+
+        inchesDropdownMenu.SetActive(inchesDropdownOpen);
+        FaceMainCameraNow();
+    }
+
+    private void HideInchesDropdown()
+    {
+        inchesDropdownOpen = false;
+        if (inchesDropdownMenu != null)
+            inchesDropdownMenu.SetActive(false);
+    }
+
+    private void SetInchesFromDropdown(int inches)
+    {
+        SetInches(inches);
+        HideInchesDropdown();
+        FaceMainCameraNow();
+    }
+
+    private void CreateDropdownOption(RectTransform parent, int inches, Vector2 position, Vector2 size)
+    {
+        RectTransform optionRect = CreateUiRect(parent, "InchesOption_" + inches, position, size);
+        Image image = optionRect.gameObject.AddComponent<Image>();
+        image.color = new Color32(8, 48, 56, 238);
+
+        Button button = optionRect.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        ConfigureButtonColors(button, image.color, new Color32(18, 88, 98, 245), new Color32(43, 166, 180, 255));
+
+        HxtendDirectTapProxy tapProxy = optionRect.gameObject.AddComponent<HxtendDirectTapProxy>();
+        tapProxy.Configure(() => SetInchesFromDropdown(inches), 0.16f, 0.04f);
+        button.onClick.RemoveListener(tapProxy.InvokeFromUnityEvent);
+        button.onClick.AddListener(tapProxy.InvokeFromUnityEvent);
+        optionRect.gameObject.AddComponent<HxtendMonitorUiDragBlocker>();
+        EnsureTapInteractable(optionRect, tapProxy, new Vector3(size.x + 16f, size.y + 16f, 50f));
+
+        TMP_Text text = CreateUiText(optionRect, "Label", inches + " in", 22, FontStyles.Bold, Vector2.zero, size);
+        text.color = new Color32(218, 252, 255, 255);
+    }
+
+    private void EnsureDropdownOptionInteractables(Transform menuRoot)
+    {
+        if (menuRoot == null)
+            return;
+
+        HxtendDirectTapProxy[] proxies = menuRoot.GetComponentsInChildren<HxtendDirectTapProxy>(true);
+        for (int i = 0; i < proxies.Length; i++)
+        {
+            HxtendDirectTapProxy proxy = proxies[i];
+            if (proxy == null)
+                continue;
+
+            RectTransform rect = proxy.transform as RectTransform;
+            if (rect == null)
+                continue;
+
+            Button button = proxy.GetComponent<Button>();
+            if (button != null)
+            {
+                button.onClick.RemoveListener(proxy.InvokeFromUnityEvent);
+                button.onClick.AddListener(proxy.InvokeFromUnityEvent);
+            }
+
+            EnsureTapInteractable(rect, proxy, new Vector3(rect.sizeDelta.x + 16f, rect.sizeDelta.y + 16f, 50f));
+        }
+    }
+
+    private void ConfigureDropdownCanvas(RectTransform parentRect)
+    {
+        if (parentRect == null)
+            return;
+
+        Canvas parentCanvas = parentRect.GetComponentInParent<Canvas>();
+        if (parentCanvas == null)
+            return;
+
+        parentCanvas.overrideSorting = true;
+        if (parentCanvas.sortingOrder < 24000)
+            parentCanvas.sortingOrder = 24000;
+    }
+
+    private static void RepairDropdownButton(RectTransform buttonRect)
+    {
+        if (buttonRect == null)
+            return;
+
+        buttonRect.SetAsLastSibling();
+        Vector3 localPosition = buttonRect.localPosition;
+        buttonRect.localPosition = new Vector3(localPosition.x, localPosition.y, -12f);
+    }
+
+    private static void RepairDropdownMenu(RectTransform menuRect, RectTransform buttonRect)
+    {
+        if (menuRect == null)
+            return;
+
+        menuRect.SetAsLastSibling();
+        if (buttonRect != null)
+            menuRect.anchoredPosition = buttonRect.anchoredPosition + new Vector2(0f, -166f);
+
+        Vector3 localPosition = menuRect.localPosition;
+        menuRect.localPosition = new Vector3(localPosition.x, localPosition.y, -18f);
+    }
+
+    private static void EnsureTapInteractable(RectTransform rect, HxtendDirectTapProxy tapProxy, Vector3 colliderSize)
+    {
+        if (rect == null || tapProxy == null)
+            return;
+
+        BoxCollider collider = rect.GetComponent<BoxCollider>();
+        if (collider == null)
+            collider = rect.gameObject.AddComponent<BoxCollider>();
+
+        collider.size = colliderSize;
+        collider.center = new Vector3(0f, 0f, -6f);
+
+        StatefulInteractable interactable = rect.GetComponent<StatefulInteractable>();
+        if (interactable == null)
+            interactable = rect.gameObject.AddComponent<StatefulInteractable>();
+
+        interactable.SelectThreshold = 0.55f;
+        interactable.TriggerOnRelease = false;
+
+        if (!interactable.colliders.Contains(collider))
+            interactable.colliders.Add(collider);
+
+        interactable.OnClicked.RemoveListener(tapProxy.InvokeFromUnityEvent);
+        interactable.OnClicked.AddListener(tapProxy.InvokeFromUnityEvent);
+    }
+
+    private static RectTransform CreateUiRect(Transform parent, string name, Vector2 position, Vector2 size)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        RectTransform rect = go.GetComponent<RectTransform>();
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+        rect.localScale = Vector3.one;
+        return rect;
+    }
+
+    private static TMP_Text CreateUiText(Transform parent, string name, string value, int fontSize, FontStyles style, Vector2 position, Vector2 size)
+    {
+        RectTransform rect = CreateUiRect(parent, name, position, size);
+        TextMeshProUGUI text = rect.gameObject.AddComponent<TextMeshProUGUI>();
+        text.text = value;
+        text.fontSize = fontSize;
+        text.fontStyle = style;
+        text.alignment = TextAlignmentOptions.Center;
+        text.enableWordWrapping = false;
+        text.raycastTarget = false;
+        return text;
+    }
+
+    private static void ConfigureButtonColors(Button button, Color normal, Color highlighted, Color pressed)
+    {
+        if (button == null)
+            return;
+
+        ColorBlock colors = button.colors;
+        colors.normalColor = normal;
+        colors.highlightedColor = highlighted;
+        colors.selectedColor = highlighted;
+        colors.pressedColor = pressed;
+        colors.disabledColor = new Color(normal.r, normal.g, normal.b, 0.45f);
+        colors.fadeDuration = 0.04f;
+        button.colors = colors;
     }
 
     // =========================================================
@@ -391,7 +812,10 @@ public class ScaleXR : MonoBehaviour
         }
 
         if (snapOnFollowEnable)
+        {
             snapThisFrame = true;
+            SnapIntoFovNow(false);
+        }
 
         hasFitTarget = false;
         hasRotationTarget = false;
@@ -421,6 +845,52 @@ public class ScaleXR : MonoBehaviour
 
     public void ClearPendingFit()
     {
+        hasFitTarget = false;
+        hasRotationTarget = false;
+        snapThisFrame = false;
+    }
+
+    public void SnapIntoFovNow(bool centerInFov = true)
+    {
+        FindCameraIfNeeded();
+        if (targetCamera == null)
+            return;
+
+        if (!TryGetCombinedLocalBounds(transform, out Bounds localBounds))
+            return;
+
+        lastLocalBounds = localBounds;
+
+        if (faceCameraWhenFitting)
+            ApplyFacingToCamera(true);
+
+        float requiredDistance = CalculateRequiredDistanceToFit(localBounds);
+        if (followMeEnabled)
+            requiredDistance = requiredDistance * Mathf.Max(1.0f, followDistanceMultiplier) + Mathf.Max(0.0f, followExtraDistance);
+
+        requiredDistance = Mathf.Clamp(requiredDistance, minDistance, maxDistance);
+
+        Vector2 targetOffset;
+        if (centerInFov)
+        {
+            targetOffset = Vector2.zero;
+        }
+        else if (followMeEnabled)
+        {
+            targetOffset = ClampOffsetForFov(followScreenOffset, requiredDistance, localBounds);
+        }
+        else
+        {
+            Vector3 centerWorld = transform.TransformPoint(localBounds.center);
+            Vector3 centerCam = targetCamera.transform.InverseTransformPoint(centerWorld);
+            targetOffset = ClampOffsetForFov(new Vector2(centerCam.x, centerCam.y), requiredDistance, localBounds);
+        }
+
+        if (followMeEnabled)
+            followScreenOffset = targetOffset;
+
+        MoveBoundsCenterToCameraSpace(localBounds, new Vector3(targetOffset.x, targetOffset.y, requiredDistance), true);
+
         hasFitTarget = false;
         hasRotationTarget = false;
         snapThisFrame = false;
@@ -463,8 +933,11 @@ public class ScaleXR : MonoBehaviour
 
     public void MoveCameraSpace(Vector3 cameraSpaceDelta)
     {
+        FindCameraIfNeeded();
         if (targetCamera == null)
             return;
+
+        PrepareForFreeMove();
 
         if (followMeEnabled && movementControlsFollowOffset)
         {
@@ -484,9 +957,6 @@ public class ScaleXR : MonoBehaviour
 
         Vector3 deltaWorld = targetCamera.transform.TransformVector(cameraSpaceDelta);
         transform.position += deltaWorld;
-
-        if (!lockRootScale && fitToFovAfterMove)
-            FitToCameraFov(false, true);
     }
 
     public void SetFollowOffset(Vector2 offset)
@@ -532,19 +1002,30 @@ public class ScaleXR : MonoBehaviour
 
     public void BeginManipulation()
     {
+        FindCameraIfNeeded();
+        PrepareForFreeMove();
         isBeingManipulated = true;
+        hasManipulationLockAnchor = false;
+        ClearPendingFit();
+
+        if (lockManipulationToScreenPlane && targetCamera != null)
+        {
+            manipulationLockCameraPosition = targetCamera.transform.InverseTransformPoint(transform.position);
+            manipulationFacingRotation = CalculateFacingCameraRotation();
+            transform.rotation = manipulationFacingRotation;
+            hasManipulationLockAnchor = true;
+        }
     }
 
     public void EndManipulation()
     {
+        ConstrainManipulationToScreenPlane();
         isBeingManipulated = false;
+        hasManipulationLockAnchor = false;
 
-        if (!lockRootScale && refitAfterManipulationEnds)
+        if (!lockRootScale && refitAfterManipulationEnds && followMeEnabled)
         {
-            if (followMeEnabled)
-                snapThisFrame = true;
-            else
-                FitToCameraFov(false, true);
+            snapThisFrame = true;
         }
     }
 
@@ -557,6 +1038,18 @@ public class ScaleXR : MonoBehaviour
     public void OnManipulationEnded()
     {
         EndManipulation();
+    }
+
+    private void ConstrainManipulationToScreenPlane()
+    {
+        if (!lockManipulationToScreenPlane || !hasManipulationLockAnchor || targetCamera == null)
+            return;
+
+        Vector3 cameraPosition = targetCamera.transform.InverseTransformPoint(transform.position);
+        cameraPosition.z = manipulationLockCameraPosition.z;
+        transform.position = targetCamera.transform.TransformPoint(cameraPosition);
+        manipulationFacingRotation = CalculateFacingCameraRotation();
+        transform.rotation = manipulationFacingRotation;
     }
 
     // =========================================================
@@ -728,18 +1221,9 @@ public class ScaleXR : MonoBehaviour
         if (targetCamera == null)
             return;
 
-        Vector3 directionFromCamera = transform.position - targetCamera.transform.position;
-
-        if (directionFromCamera.sqrMagnitude < 0.0001f)
+        Quaternion targetRotation = CalculateFacingCameraRotation();
+        if (targetRotation == Quaternion.identity)
             return;
-
-        Quaternion targetRotation = Quaternion.LookRotation(directionFromCamera.normalized, Vector3.up);
-
-        if (lockRoll)
-        {
-            Vector3 euler = targetRotation.eulerAngles;
-            targetRotation = Quaternion.Euler(euler.x, euler.y, 0f);
-        }
 
         if (snap)
             transform.rotation = targetRotation;
@@ -752,21 +1236,47 @@ public class ScaleXR : MonoBehaviour
         if (targetCamera == null)
             return;
 
-        Vector3 directionFromCamera = transform.position - targetCamera.transform.position;
-
-        if (directionFromCamera.sqrMagnitude < 0.0001f)
+        Quaternion targetRotation = CalculateFacingCameraRotation();
+        if (targetRotation == Quaternion.identity)
             return;
-
-        Quaternion targetRotation = Quaternion.LookRotation(directionFromCamera.normalized, Vector3.up);
-
-        if (lockRoll)
-        {
-            Vector3 euler = targetRotation.eulerAngles;
-            targetRotation = Quaternion.Euler(euler.x, euler.y, 0f);
-        }
 
         rotationTarget = targetRotation;
         hasRotationTarget = true;
+    }
+
+    private void FaceMainCameraNow()
+    {
+        FindCameraIfNeeded();
+        if (targetCamera == null)
+            return;
+
+        transform.rotation = CalculateFacingCameraRotation();
+        hasRotationTarget = false;
+    }
+
+    private Quaternion CalculateFacingCameraRotation()
+    {
+        if (targetCamera == null)
+            return Quaternion.identity;
+
+        Vector3 directionFromCamera = transform.position - targetCamera.transform.position;
+        directionFromCamera.y = 0f;
+
+        if (directionFromCamera.sqrMagnitude < 0.0001f)
+            directionFromCamera = Vector3.ProjectOnPlane(targetCamera.transform.forward, Vector3.up);
+
+        if (directionFromCamera.sqrMagnitude < 0.0001f)
+            return Quaternion.identity;
+
+        return Quaternion.LookRotation(directionFromCamera.normalized, Vector3.up);
+    }
+
+    private jc_api MonitorApi()
+    {
+        if (cachedMonitorApi == null)
+            cachedMonitorApi = FindObjectOfType<jc_api>();
+
+        return cachedMonitorApi;
     }
 
     // =========================================================
@@ -830,8 +1340,6 @@ public class ScaleXR : MonoBehaviour
 
         if (followMeEnabled)
             snapThisFrame = true;
-        else if (!lockRootScale && fitToFovAfterMove)
-            FitToCameraFov(false, true);
     }
 
     // =========================================================
@@ -985,4 +1493,59 @@ public class ScaleXR : MonoBehaviour
         }
     }
 #endif
+}
+
+public sealed class HxtendMonitorUiDragBlocker : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
+{
+    private ObjectManipulator parentManipulator;
+    private float releaseAt = -1f;
+
+    public void OnPointerDown(PointerEventData eventData)
+    {
+        BlockManipulator();
+    }
+
+    public void OnPointerUp(PointerEventData eventData)
+    {
+        ScheduleRelease();
+    }
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        ScheduleRelease();
+    }
+
+    private void Update()
+    {
+        if (releaseAt > 0f && Time.unscaledTime >= releaseAt)
+            ReleaseManipulator();
+    }
+
+    private void BlockManipulator()
+    {
+        if (parentManipulator == null)
+            parentManipulator = GetComponentInParent<ObjectManipulator>();
+
+        if (parentManipulator != null)
+            parentManipulator.enabled = false;
+
+        releaseAt = Time.unscaledTime + 0.35f;
+    }
+
+    private void ScheduleRelease()
+    {
+        releaseAt = Time.unscaledTime + 0.12f;
+    }
+
+    private void ReleaseManipulator()
+    {
+        releaseAt = -1f;
+        if (parentManipulator != null)
+            parentManipulator.enabled = true;
+    }
+
+    private void OnDisable()
+    {
+        ReleaseManipulator();
+    }
 }

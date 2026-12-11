@@ -3,7 +3,6 @@ using System.IO;
 using MixedReality.Toolkit;
 using MixedReality.Toolkit.SpatialManipulation;
 using MixedReality.Toolkit.UX;
-using Recognissimo.Components;
 using TMPro;
 using UnityEditor;
 using UnityEditor.Events;
@@ -42,7 +41,6 @@ public static class HxtendMainSceneBuilder
     private const string MrtkAitrolIconPath = MrtkIconRoot + "Icon_Objects.png";
     private const string MrtkVoiceIconPath = MrtkIconRoot + "Icon_Mic_F.png";
     private const string MrtkCaptureIconPath = MrtkIconRoot + "Icon_Camera_F.png";
-    private const string MrtkStreamIconPath = MrtkIconRoot + "Icon_Play.png";
     private const string MrtkRecordIconPath = MrtkIconRoot + "Icon_Circle_F.png";
     private const string MrtkStopIconPath = MrtkIconRoot + "Icon_Square_F.png";
     private const string MrtkCloseIconPath = MrtkIconRoot + "Icon_Close_F.png";
@@ -242,10 +240,6 @@ public static class HxtendMainSceneBuilder
             AssignPrivate(menuBar, "monitorApi", monitorApi);
             AssignPrivate(menuBar, "resetScene", resetScene);
             HxtendVoiceCommandController voiceCommands = CreateVoiceCommands(languageManager, resetScene, menuBar, monitorOne, monitorTwo);
-            HxtendXrealPovStreamController povStreamController = CreatePovStreamController();
-            AssignPrivate(voiceCommands, "povStreamController", povStreamController);
-            VoiceCalibrationMRTK3 voiceCalibration = CreateVoiceCalibration(canvas.transform, camera, profilePanel, appRoot, menuBar.gameObject, voiceCommands, languageManager);
-            AssignPrivate(menuBar, "voiceCalibration", voiceCalibration);
             AssignPrivateArray(selector, "additionalRestOfSceneObjects", menuBar.gameObject);
 
             loadingPanel.SetActive(true);
@@ -255,7 +249,6 @@ public static class HxtendMainSceneBuilder
             welcomePanel.SetActive(false);
             appRoot.SetActive(false);
             menuBar.gameObject.SetActive(false);
-            voiceCalibration.gameObject.SetActive(true);
             profileTemplate.gameObject.SetActive(false);
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
@@ -435,7 +428,7 @@ public static class HxtendMainSceneBuilder
             bars[i] = bar;
         }
 
-        TextMeshProUGUI status = CreateText(root, "VoiceStatus", "Waiting for voice", 18f, FontStyles.Bold, new Vector2(0f, -18f), new Vector2(260f, 32f));
+        TextMeshProUGUI status = CreateText(root, "VoiceStatus", "Preparing microphone", 18f, FontStyles.Bold, new Vector2(0f, -18f), new Vector2(260f, 32f));
         status.color = new Color32(184, 244, 255, 255);
         HxtendLocalizedText localized = status.GetComponent<HxtendLocalizedText>();
         if (localized != null)
@@ -540,6 +533,8 @@ public static class HxtendMainSceneBuilder
         HxtendProcessorHandMenu processorMenu = root.AddComponent<HxtendProcessorHandMenu>();
         AssignPrivate(processorMenu, "eyeMaxSprite", AssetDatabase.LoadAssetAtPath<Sprite>(EyeMaxPanelPath));
         AssignPrivate(processorMenu, "eyeMacPanelPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(EyeMacPrefabPath));
+        AssignPrivateBool(processorMenu, "allowRuntimeProcessorPanelFallback", false);
+        MaterializeEyeMaxPanel(root.transform, processorMenu);
 
         Canvas canvas = root.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
@@ -575,14 +570,13 @@ public static class HxtendMainSceneBuilder
         CreateSubmenuButton(layoutSubmenu.transform, "LayoutOneButton", "Layout 1", LoadMenuIcon(null, MrtkLayoutIconPath), new Vector2(-76f, 0f), controller, nameof(HxtendMenuBarController.LayoutOne));
         CreateSubmenuButton(layoutSubmenu.transform, "LayoutTwoButton", "Layout 2", LoadMenuIcon(null, MrtkIconRoot + "Icon_AppsRecent_F.png"), new Vector2(76f, 0f), controller, nameof(HxtendMenuBarController.LayoutTwo));
 
-        HxtendElasticPanel settingsSubmenu = CreateSubmenuPanel(root.transform, "SettingsSubmenu", new Vector2(startX + gap * 2f, 116f), new Vector2(318f, 112f));
-        CreateSubmenuButton(settingsSubmenu.transform, "CaptureButton", "Capture", LoadMenuIcon(null, MrtkCaptureIconPath), new Vector2(-76f, 0f), controller, nameof(HxtendMenuBarController.Capture));
-        CreateSubmenuButton(settingsSubmenu.transform, "CloseAppButton", "Close App", LoadMenuIcon(null, MrtkCloseIconPath), new Vector2(76f, 0f), controller, nameof(HxtendMenuBarController.CloseApp));
+        HxtendElasticPanel settingsSubmenu = CreateSubmenuPanel(root.transform, "SettingsSubmenu", new Vector2(startX + gap * 2f, 116f), new Vector2(330f, 112f));
+        CreateSubmenuButton(settingsSubmenu.transform, "CaptureButton", "Capture", LoadMenuIcon(null, MrtkCaptureIconPath), new Vector2(-82f, 0f), controller, nameof(HxtendMenuBarController.Capture));
+        CreateSubmenuButton(settingsSubmenu.transform, "CloseAppButton", "Close App", LoadMenuIcon(null, MrtkCloseIconPath), new Vector2(82f, 0f), controller, nameof(HxtendMenuBarController.CloseApp));
 
         HxtendElasticPanel captureSubmenu = CreateSubmenuPanel(root.transform, "CaptureSubmenu", new Vector2(startX + gap * 2f, 226f), new Vector2(462f, 112f));
-        CreateSubmenuButton(captureSubmenu.transform, "StreamButton", "Stream", LoadMenuIcon(null, MrtkStreamIconPath), new Vector2(-150f, 0f), controller, nameof(HxtendMenuBarController.Stream));
-        CreateSubmenuButton(captureSubmenu.transform, "RecordButton", "Record", LoadMenuIcon(null, MrtkRecordIconPath), new Vector2(0f, 0f), controller, nameof(HxtendMenuBarController.Record));
-        CreateSubmenuButton(captureSubmenu.transform, "StopButton", "Stop", LoadMenuIcon(null, MrtkStopIconPath), new Vector2(150f, 0f), controller, nameof(HxtendMenuBarController.Stop));
+        CreateSubmenuButton(captureSubmenu.transform, "RecordButton", "Record", LoadMenuIcon(null, MrtkRecordIconPath), new Vector2(-78f, 0f), controller, nameof(HxtendMenuBarController.Record));
+        CreateSubmenuButton(captureSubmenu.transform, "StopButton", "Stop", LoadMenuIcon(null, MrtkStopIconPath), new Vector2(78f, 0f), controller, nameof(HxtendMenuBarController.Stop));
 
         AssignPrivate(controller, "layoutSubmenu", layoutSubmenu);
         AssignPrivate(controller, "settingsSubmenu", settingsSubmenu);
@@ -603,6 +597,66 @@ public static class HxtendMainSceneBuilder
         AssignInteractableCollider(manipulator, handleCollider);
 
         return controller;
+    }
+
+    private static void MaterializeEyeMaxPanel(Transform parent, HxtendProcessorHandMenu processorMenu)
+    {
+        if (parent == null)
+            return;
+
+        Transform existing = FindChildRecursive(parent, "EyeMaxProcessorPanel");
+        if (existing != null)
+        {
+            existing.gameObject.SetActive(false);
+            return;
+        }
+
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(EyeMacPrefabPath);
+        if (prefab == null)
+        {
+            Debug.LogWarning("[HxtendMainSceneBuilder] EyeMac prefab not found at " + EyeMacPrefabPath);
+            return;
+        }
+
+        GameObject panel = PrefabUtility.InstantiatePrefab(prefab) as GameObject;
+        if (panel == null)
+            return;
+
+        panel.name = "EyeMaxProcessorPanel";
+        panel.transform.SetParent(parent, false);
+        panel.transform.localPosition = new Vector3(0f, -318f, -8f);
+        panel.transform.localRotation = Quaternion.identity;
+        panel.transform.localScale = Vector3.one * 78f;
+        panel.SetActive(false);
+
+        LED panelLed = panel.GetComponent<LED>();
+        if (panelLed != null)
+        {
+            AssignPrivateBool(panelLed, "useRemoteControlApi", true);
+            AssignPrivateBool(panelLed, "forceRemoteControlOnly", true);
+            AssignPrivateFloat(panelLed, "processorActionDebounceSeconds", 0.75f);
+        }
+
+        if (processorMenu != null)
+            AssignPrivate(processorMenu, "eyeMacPanelPrefab", prefab);
+    }
+
+    private static Transform FindChildRecursive(Transform root, string childName)
+    {
+        if (root == null || string.IsNullOrEmpty(childName))
+            return null;
+
+        if (root.name == childName)
+            return root;
+
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform found = FindChildRecursive(root.GetChild(i), childName);
+            if (found != null)
+                return found;
+        }
+
+        return null;
     }
 
     private static void CreateLanguageButton(Transform parent, string name, string label, HxtendLanguageCode language, Vector2 position)
@@ -819,21 +873,8 @@ public static class HxtendMainSceneBuilder
 
     private static HxtendVoiceCommandController CreateVoiceCommands(HxtendLanguageManager languageManager, ResetSceneMRTK3 resetScene, HxtendMenuBarController menuBar, GameObject monitorOne, GameObject monitorTwo)
     {
-        GameObject go = new GameObject("HxtendRecognissimoVoiceCommands");
-        StreamingAssetsLanguageModelProvider provider = go.AddComponent<StreamingAssetsLanguageModelProvider>();
-        provider.language = SystemLanguage.English;
-        provider.languageModels = CreateRecognissimoLanguageModels();
-
-        MicrophoneSpeechSource microphone = go.AddComponent<MicrophoneSpeechSource>();
-        VoiceControl voiceControl = go.AddComponent<VoiceControl>();
-        voiceControl.LanguageModelProvider = provider;
-        voiceControl.SpeechSource = microphone;
-        voiceControl.AsapMode = false;
-        voiceControl.AutoStart = false;
+        GameObject go = new GameObject("HxtendVoiceCommandController");
         HxtendVoiceCommandController controller = go.AddComponent<HxtendVoiceCommandController>();
-        AssignPrivate(controller, "languageModelProvider", provider);
-        AssignPrivate(controller, "microphoneSpeechSource", microphone);
-        AssignPrivate(controller, "voiceControl", voiceControl);
         AssignPrivate(controller, "languageManager", languageManager);
         AssignPrivate(controller, "resetScene", resetScene);
         AssignPrivate(controller, "menuBar", menuBar);
@@ -841,185 +882,7 @@ public static class HxtendMainSceneBuilder
         HxtendMonitorVoiceTarget targetOne = monitorOne != null ? monitorOne.GetComponent<HxtendMonitorVoiceTarget>() : null;
         HxtendMonitorVoiceTarget targetTwo = monitorTwo != null ? monitorTwo.GetComponent<HxtendMonitorVoiceTarget>() : null;
         AssignPrivateArray(controller, "monitorTargets", targetOne, targetTwo);
-        ConfigureAppVoiceControlCommands(voiceControl, controller);
         return controller;
-    }
-
-    private static HxtendXrealPovStreamController CreatePovStreamController()
-    {
-        HxtendXrealPovStreamController existing = Object.FindObjectOfType<HxtendXrealPovStreamController>(true);
-        if (existing != null)
-            return existing;
-
-        GameObject go = new GameObject("HxtendXrealPovStreamController");
-        return go.AddComponent<HxtendXrealPovStreamController>();
-    }
-
-    private static void ConfigureAppVoiceControlCommands(VoiceControl voiceControl, HxtendVoiceCommandController controller)
-    {
-        if (voiceControl == null || controller == null)
-            return;
-
-        voiceControl.Commands = new List<VoiceControlCommand>
-        {
-            CreateVoiceCommand("monitor one|monitor 1", controller.SelectMonitorOne),
-            CreateVoiceCommand("monitor two|monitor 2", controller.SelectMonitorTwo),
-            CreateVoiceCommand("up", controller.MoveUp),
-            CreateVoiceCommand("down", controller.MoveDown),
-            CreateVoiceCommand("left", controller.MoveLeft),
-            CreateVoiceCommand("right", controller.MoveRight),
-            CreateVoiceCommand("zoom in", controller.ZoomIn),
-            CreateVoiceCommand("zoom out", controller.ZoomOut),
-            CreateVoiceCommand("follow me", controller.FollowMe),
-            CreateVoiceCommand("stop follow me", controller.StopFollowMe),
-            CreateVoiceCommand("increase", controller.ZoomIn),
-            CreateVoiceCommand("decrease", controller.ZoomOut),
-            CreateVoiceCommand("reset position", controller.ResetPosition),
-            CreateVoiceCommand("recenter objects|center objects", controller.ResetPosition),
-            CreateVoiceCommand("layout one|layout 1", controller.LayoutOne),
-            CreateVoiceCommand("layout two|layout 2", controller.LayoutTwo),
-            CreateVoiceCommand("show a troll|show aitrol|show atrol", controller.ShowAitrol),
-            CreateVoiceCommand("close a troll|close aitrol|close atrol", controller.CloseAitrol),
-            CreateVoiceCommand("show voice commands|show voice command", controller.ShowVoiceCommands),
-            CreateVoiceCommand("close voice commands|close voice command", controller.CloseVoiceCommands),
-            CreateVoiceCommand("55 inch|fifty five inch|fifty-five inch", controller.SetSelectedMonitor55Inches),
-            CreateVoiceCommand("65 inch|sixty five inch|sixty-five inch", controller.SetSelectedMonitor65Inches),
-            CreateVoiceCommand("75 inch|seventy five inch|seventy-five inch", controller.SetSelectedMonitor75Inches),
-            CreateVoiceCommand("95 inch|ninety five inch|ninety-five inch", controller.SetSelectedMonitor95Inches),
-            CreateVoiceCommand("120 inch|one hundred twenty inch|one twenty inch|one hundred and twenty inch", controller.SetSelectedMonitor120Inches),
-            CreateVoiceCommand("settings", controller.Settings),
-            CreateVoiceCommand("capture", controller.Capture),
-            CreateVoiceCommand("stream", controller.Stream),
-            CreateVoiceCommand("record", controller.Record),
-            CreateVoiceCommand("stop stream", controller.StopStream),
-            CreateVoiceCommand("stop", controller.Stop),
-            CreateVoiceCommand("white balance|wb", controller.ProcessorWhiteBalance),
-            CreateVoiceCommand("flash", controller.ProcessorFlash),
-            CreateVoiceCommand("more flash|increase flash", controller.ProcessorMoreFlash),
-            CreateVoiceCommand("less flash|decrease flash", controller.ProcessorLessFlash),
-            CreateVoiceCommand("border type|frame", controller.ProcessorBorderType),
-            CreateVoiceCommand("power on", controller.ProcessorPowerOn),
-            CreateVoiceCommand("power off", controller.ProcessorPowerOff),
-            CreateVoiceCommand("zoom", controller.ProcessorZoom)
-        };
-
-        voiceControl.AsapMode = false;
-        voiceControl.AutoStart = false;
-        EditorUtility.SetDirty(voiceControl);
-    }
-
-    private static VoiceControlCommand CreateVoiceCommand(string phrase, UnityAction action)
-    {
-        UnityEvent onSpoken = new UnityEvent();
-        UnityEventTools.AddPersistentListener(onSpoken, action);
-        return new VoiceControlCommand(phrase, onSpoken);
-    }
-
-    private static VoiceCalibrationMRTK3 CreateVoiceCalibration(Transform canvasRoot, Camera camera, GameObject profilePanel, GameObject appRoot, GameObject menuBar, HxtendVoiceCommandController appVoiceCommands, HxtendLanguageManager languageManager)
-    {
-        GameObject calibrationRoot = CreatePanel(canvasRoot, "VoiceCalibrationPanel", new Color32(0, 10, 14, 232), false);
-        RectTransform calibrationRect = calibrationRoot.GetComponent<RectTransform>();
-        calibrationRect.sizeDelta = new Vector2(820f, 520f);
-        calibrationRoot.transform.localScale = Vector3.one * 0.00095f;
-
-        CanvasGroup group = calibrationRoot.AddComponent<CanvasGroup>();
-        group.alpha = 1f;
-        group.interactable = true;
-        group.blocksRaycasts = true;
-
-        Image background = calibrationRoot.GetComponent<Image>();
-        background.color = new Color32(2, 12, 16, 238);
-
-        Outline outline = calibrationRoot.AddComponent<Outline>();
-        outline.effectColor = new Color32(92, 236, 248, 58);
-        outline.effectDistance = new Vector2(1.5f, -1.5f);
-
-        CreateLine(calibrationRoot.transform, "CalibrationTopAccent", new Vector2(0f, 234f), new Vector2(520f, 2f), new Color32(90, 236, 248, 118));
-        CreateLine(calibrationRoot.transform, "CalibrationBottomAccent", new Vector2(0f, -232f), new Vector2(330f, 2f), new Color32(90, 236, 248, 70));
-        CreateLine(calibrationRoot.transform, "CalibrationLeftGuide", new Vector2(-372f, 0f), new Vector2(2f, 330f), new Color32(90, 236, 248, 38));
-        CreateLine(calibrationRoot.transform, "CalibrationRightGuide", new Vector2(372f, 0f), new Vector2(2f, 330f), new Color32(90, 236, 248, 38));
-
-        TextMeshProUGUI calibrationText = CreateText(calibrationRoot.transform, "VoiceCalibrationText", string.Empty, 24, FontStyles.Normal, new Vector2(0f, 12f), new Vector2(720f, 398f));
-        calibrationText.richText = true;
-        calibrationText.alignment = TextAlignmentOptions.Center;
-        calibrationText.color = new Color32(235, 250, 255, 255);
-        HxtendLocalizedText localized = calibrationText.GetComponent<HxtendLocalizedText>();
-        if (localized != null)
-            Object.DestroyImmediate(localized);
-
-        GameObject loader = CreateVoiceListeningIndicator(calibrationRoot.transform, "VoiceCalibrationListeningLoader", new Vector2(0f, -194f));
-        loader.SetActive(false);
-
-        calibrationRoot.SetActive(false);
-
-        GameObject recognizer = new GameObject("HxtendVoiceCalibrationRecognizer");
-        StreamingAssetsLanguageModelProvider provider = recognizer.AddComponent<StreamingAssetsLanguageModelProvider>();
-        provider.language = SystemLanguage.English;
-        provider.languageModels = CreateRecognissimoLanguageModels();
-        MicrophoneSpeechSource microphone = recognizer.AddComponent<MicrophoneSpeechSource>();
-        VoiceControl voiceControl = recognizer.AddComponent<VoiceControl>();
-        voiceControl.LanguageModelProvider = provider;
-        voiceControl.SpeechSource = microphone;
-        voiceControl.AsapMode = false;
-        voiceControl.AutoStart = false;
-
-        VoiceCalibrationMRTK3 calibration = recognizer.AddComponent<VoiceCalibrationMRTK3>();
-        AssignPrivate(calibration, "profileRoot", profilePanel);
-        AssignPrivate(calibration, "contentRoot", appRoot);
-        AssignPrivate(calibration, "calibrationRoot", calibrationRoot);
-        AssignPrivateArray(calibration, "extraRootsToHide", menuBar);
-        AssignPrivate(calibration, "uiText", calibrationText);
-        AssignPrivate(calibration, "loader", loader);
-        AssignPrivate(calibration, "calibrationCanvas", canvasRoot.GetComponentInParent<Canvas>());
-        AssignPrivate(calibration, "cameraTransform", camera.transform);
-        AssignPrivateFloat(calibration, "distanceFromCamera", 1.7f);
-        AssignPrivateFloat(calibration, "verticalOffset", -0.06f);
-        AssignPrivate(calibration, "appVoiceCommands", appVoiceCommands);
-        AssignPrivate(calibration, "languageModelProvider", provider);
-        AssignPrivate(calibration, "microphoneSpeechSource", microphone);
-        AssignPrivate(calibration, "calibrationVoiceControl", voiceControl);
-        AssignPrivate(calibration, "languageManager", languageManager);
-        AssignPrivateBool(calibration, "useRecognissimo", true);
-        AssignPrivateBool(calibration, "pauseAppVoiceCommands", true);
-        AssignPrivateBool(calibration, "forceRecalibrationOnPress", false);
-        AssignPrivateFloat(calibration, "readyPauseSeconds", 0.48f);
-        AssignPrivateFloat(calibration, "alreadyDoneSeconds", 1.35f);
-        AssignPrivateFloat(calibration, "postCompleteSeconds", 1.55f);
-        ConfigureCalibrationVoiceControlCommands(voiceControl, calibration);
-        return calibration;
-    }
-
-    private static void ConfigureCalibrationVoiceControlCommands(VoiceControl voiceControl, VoiceCalibrationMRTK3 calibration)
-    {
-        if (voiceControl == null || calibration == null)
-            return;
-
-        voiceControl.Commands = new List<VoiceControlCommand>
-        {
-            CreateVoiceCommand("monitor|moniteur|монитор", calibration.OnWord1Spoken),
-            CreateVoiceCommand("test", calibration.OnWord2Spoken),
-            CreateVoiceCommand("control|kontrolle|controllo|controle|контроль", calibration.OnWord3Spoken),
-            CreateVoiceCommand("music", calibration.OnWord4Spoken),
-            CreateVoiceCommand("ready|listo|bereit|pronto|pret|готово", calibration.OnWord5Spoken)
-        };
-
-        voiceControl.AsapMode = false;
-        voiceControl.AutoStart = false;
-        EditorUtility.SetDirty(voiceControl);
-    }
-
-    private static List<StreamingAssetsLanguageModel> CreateRecognissimoLanguageModels()
-    {
-        return new List<StreamingAssetsLanguageModel>
-        {
-            new StreamingAssetsLanguageModel { language = SystemLanguage.English, path = "Language/en-US" },
-            new StreamingAssetsLanguageModel { language = SystemLanguage.Spanish, path = "Language/es-ES" },
-            new StreamingAssetsLanguageModel { language = SystemLanguage.German, path = "Language/de-DE" },
-            new StreamingAssetsLanguageModel { language = SystemLanguage.Italian, path = "Language/it-IT" },
-            new StreamingAssetsLanguageModel { language = SystemLanguage.French, path = "Language/fr-FR" },
-            new StreamingAssetsLanguageModel { language = SystemLanguage.Russian, path = "Language/ru-RU" },
-            new StreamingAssetsLanguageModel { language = SystemLanguage.Portuguese, path = "Language/pt-PT" }
-        };
     }
 
     private static void CreateMonitorFrame(Transform parent, string displayName, string inchesLabel, HxtendMonitorControls controls)
@@ -1050,24 +913,34 @@ public static class HxtendMainSceneBuilder
     {
         GameObject canvasObject = new GameObject("MonitorHeaderCanvas");
         canvasObject.transform.SetParent(parent, false);
-        canvasObject.transform.localPosition = new Vector3(0f, 0.545f, -0.165f);
+        canvasObject.transform.localPosition = new Vector3(0f, 0.558f, -0.18f);
         canvasObject.transform.localRotation = Quaternion.identity;
-        canvasObject.transform.localScale = Vector3.one * 0.0015f;
+        canvasObject.transform.localScale = Vector3.one * 0.0013f;
 
         Canvas canvas = canvasObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
         RectTransform canvasRect = canvasObject.GetComponent<RectTransform>();
-        canvasRect.sizeDelta = new Vector2(1100f, 120f);
+        canvasRect.sizeDelta = new Vector2(1600f, 118f);
         canvasObject.AddComponent<GraphicRaycaster>();
         canvasObject.AddComponent<TrackedDeviceGraphicRaycaster>();
 
-        TextMeshProUGUI inches = CreateText(canvasObject.transform, "InchesLabel", inchesLabel, 24, FontStyles.Bold, new Vector2(-445f, 0f), new Vector2(160f, 58f));
-        inches.color = new Color32(180, 245, 255, 255);
+        TextMeshProUGUI inches = CreateText(canvasObject.transform, "InchesLabel", inchesLabel, 29, FontStyles.Bold, new Vector2(-610f, 0f), new Vector2(172f, 44f));
+        inches.color = new Color32(10, 22, 30, 255);
+        inches.enableAutoSizing = true;
+        inches.fontSizeMax = 31f;
+        inches.fontSizeMin = 16f;
+        inches.alignment = TextAlignmentOptions.Center;
+        ApplyHeaderTextDepth(inches, false);
 
-        TextMeshProUGUI title = CreateText(canvasObject.transform, "MonitorTitle", displayName, 28, FontStyles.Bold, new Vector2(0f, 0f), new Vector2(390f, 62f));
-        title.color = new Color32(225, 252, 255, 255);
+        TextMeshProUGUI title = CreateText(canvasObject.transform, "MonitorTitle", displayName, 34, FontStyles.Bold, new Vector2(0f, 0f), new Vector2(700f, 48f));
+        title.color = new Color32(10, 22, 30, 255);
+        title.enableAutoSizing = true;
+        title.fontSizeMax = 36f;
+        title.fontSizeMin = 16f;
+        title.overflowMode = TextOverflowModes.Ellipsis;
+        ApplyHeaderTextDepth(title, true);
 
-        Button closeButton = CreateHeaderButton(canvasObject.transform, "CloseButton", "X", new Vector2(490f, 0f), new Vector2(56f, 46f));
+        Button closeButton = CreateHeaderButton(canvasObject.transform, "CloseButton", "X", new Vector2(610f, 0f), new Vector2(56f, 44f));
         UnityEventTools.AddPersistentListener(closeButton.onClick, controls.Close);
         EditorUtility.SetDirty(closeButton);
     }
@@ -1076,19 +949,41 @@ public static class HxtendMainSceneBuilder
     {
         RectTransform rect = CreateRect(parent, name, position, size);
         Image image = rect.gameObject.AddComponent<Image>();
-        image.color = new Color32(61, 18, 25, 235);
+        image.color = new Color32(255, 255, 255, 42);
+        image.raycastTarget = true;
         Button button = rect.gameObject.AddComponent<Button>();
 
         ColorBlock colors = button.colors;
         colors.normalColor = image.color;
-        colors.highlightedColor = new Color32(150, 44, 62, 255);
-        colors.pressedColor = new Color32(230, 82, 98, 255);
+        colors.highlightedColor = new Color32(196, 224, 235, 110);
+        colors.pressedColor = new Color32(142, 191, 210, 160);
         colors.selectedColor = colors.highlightedColor;
+        colors.disabledColor = new Color32(255, 255, 255, 18);
         button.colors = colors;
 
-        TextMeshProUGUI text = CreateText(rect, "Label", label, 24, FontStyles.Bold, Vector2.zero, size);
-        text.color = Color.white;
+        TextMeshProUGUI text = CreateText(rect, "Label", label, 31, FontStyles.Bold, Vector2.zero, size);
+        text.color = new Color32(10, 22, 30, 255);
+        text.enableAutoSizing = true;
+        text.fontSizeMax = 33f;
+        text.fontSizeMin = 16f;
+        text.raycastTarget = false;
+        ApplyHeaderTextDepth(text, false);
         return button;
+    }
+
+    private static void ApplyHeaderTextDepth(TMP_Text text, bool subtle)
+    {
+        if (text == null)
+            return;
+
+        Outline outline = text.GetComponent<Outline>();
+        if (outline == null)
+            outline = text.gameObject.AddComponent<Outline>();
+
+        outline.effectColor = subtle
+            ? new Color32(255, 255, 255, 165)
+            : new Color32(255, 255, 255, 130);
+        outline.effectDistance = subtle ? new Vector2(1.5f, -1.5f) : new Vector2(1.2f, -1.2f);
     }
 
     private static void CreateCornerBracket(Transform parent, string name, float x, float y, float horizontalDirection, float verticalDirection, Material material)
@@ -1132,10 +1027,10 @@ public static class HxtendMainSceneBuilder
 
     private static void CreateMonitorWebView(Transform parent, string monitorName)
     {
-        string initialUrl = monitorName.Contains("Two") || monitorName.Contains("_Two")
-            ? "http://192.168.66.93:8002/feed"
-            : "http://192.168.66.93:8001/feed";
-        HxtendStreamSurfaceUtility.CreateOrConfigureStreamSurface(parent, monitorName, initialUrl, 1.46f, 0.76f);
+        // Monitor content is dashboard-owned. Keep scene builds free of the
+        // Monitors 1/2 receive their direct HTTP feeds at runtime; RTSP relay
+        // URLs for monitors 3-5 also arrive from the dashboard at runtime.
+        HxtendStreamSurfaceUtility.CreateOrConfigureStreamSurface(parent, monitorName, string.Empty, 1.46f, 0.76f);
     }
 
     private static Material CreateMaterial(string name, Color color)
@@ -1223,7 +1118,6 @@ public static class HxtendMainSceneBuilder
         EnsureTextureIsSprite(MrtkAitrolIconPath);
         EnsureTextureIsSprite(MrtkVoiceIconPath);
         EnsureTextureIsSprite(MrtkCaptureIconPath);
-        EnsureTextureIsSprite(MrtkStreamIconPath);
         EnsureTextureIsSprite(MrtkRecordIconPath);
         EnsureTextureIsSprite(MrtkStopIconPath);
         EnsureTextureIsSprite(MrtkCloseIconPath);
@@ -1297,9 +1191,6 @@ public static class HxtendMainSceneBuilder
             case nameof(HxtendMenuBarController.Capture):
                 UnityEventTools.AddPersistentListener(button.onClick, controller.Capture);
                 break;
-            case nameof(HxtendMenuBarController.Stream):
-                UnityEventTools.AddPersistentListener(button.onClick, controller.Stream);
-                break;
             case nameof(HxtendMenuBarController.Record):
                 UnityEventTools.AddPersistentListener(button.onClick, controller.Record);
                 break;
@@ -1347,9 +1238,6 @@ public static class HxtendMainSceneBuilder
                 break;
             case nameof(HxtendMenuBarController.Capture):
                 UnityEventTools.AddPersistentListener(interactable.OnClicked, controller.Capture);
-                break;
-            case nameof(HxtendMenuBarController.Stream):
-                UnityEventTools.AddPersistentListener(interactable.OnClicked, controller.Stream);
                 break;
             case nameof(HxtendMenuBarController.Record):
                 UnityEventTools.AddPersistentListener(interactable.OnClicked, controller.Record);

@@ -10,6 +10,6 @@ public static class HxtendAndroidRuntimeGuard
         Application.runInBackground = false;
         QualitySettings.vSyncCount = 0;
 
-        Debug.Log("[HxtendAndroidRuntimeGuard] XREAL runtime set to 50 fps with background rendering disabled.");
+        Debug.Log("[HxtendAndroidRuntimeGuard] XREAL runtime capped at 50 fps with background rendering disabled.");
     }
 }

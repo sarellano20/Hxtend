@@ -543,7 +543,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &708670888
 RectTransform:
   m_ObjectHideFlags: 0
@@ -692,10 +692,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8bf566b5d7062da48bd2a6b677c9b9a6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_RecordBtn: {fileID: 1328319264}
-  m_RecordText: {fileID: 378127774}
-  m_StreamBtn: {fileID: 708670889}
-  m_StreamText: {fileID: 532986412}
   m_BlendMode: 0
   m_ResolutionLevel: 1
   m_CullingMask:
@@ -721,7 +717,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1328319263
 RectTransform:
   m_ObjectHideFlags: 0

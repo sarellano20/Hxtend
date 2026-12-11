@@ -3,14 +3,20 @@ import path from "path";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const FILE_PATH = path.join(DATA_DIR, "monitor-procedures.json");
+const MAX_MONITORS = 8;
 
 const DEFAULT_STATE = {
-  procedures: {
-    "monitor-1": "",
-    "monitor-2": "",
-  },
+  procedures: createEmptyProcedureMap(),
   updatedAt: null,
 };
+
+function createEmptyProcedureMap() {
+  return Array.from({ length: MAX_MONITORS }, (_, index) => `monitor-${index + 1}`)
+    .reduce((result, monitorId) => {
+      result[monitorId] = "";
+      return result;
+    }, {});
+}
 
 function ensureFile() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -27,11 +33,16 @@ function normalizeProcedureName(value) {
 }
 
 function normalizeState(raw = {}) {
+  const procedures = createEmptyProcedureMap();
+  Object.keys(procedures).forEach((monitorId) => {
+    const underscoreId = monitorId.replace("-", "_");
+    procedures[monitorId] = normalizeProcedureName(
+      raw?.procedures?.[monitorId] || raw?.procedures?.[underscoreId]
+    );
+  });
+
   return {
-    procedures: {
-      "monitor-1": normalizeProcedureName(raw?.procedures?.["monitor-1"]),
-      "monitor-2": normalizeProcedureName(raw?.procedures?.["monitor-2"]),
-    },
+    procedures,
     updatedAt: raw?.updatedAt || null,
   };
 }

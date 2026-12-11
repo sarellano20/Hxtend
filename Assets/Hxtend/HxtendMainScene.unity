@@ -598,8 +598,8 @@ MonoBehaviour:
   cellSize: {x: 180, y: 230}
   spacing: {x: 25, y: 25}
   profilesPerRow: 4
-  apiUrl: http://192.168.8.175:3000/api/hxtend/profiles
-  dashboardBaseUrl: http://192.168.8.175:3000
+  apiUrl: http://192.168.8.237:3000/api/hxtend/profiles
+  dashboardBaseUrl: http://192.168.8.237:3000
   preferDashboardProfilesApi: 1
   firstLoadRetryDelay: 5
   loadingDelay: 0.5
@@ -721,18 +721,41 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 675825ca2a7b041fabd54d9f9d182e87, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  socketServerUrl: http://192.168.60.103:9000
-  mappingsApiUrl: http://192.168.60.103:8000/mappings
+  socketServerUrl: http://192.168.8.237:18000
+  mappingsApiUrl: http://192.168.8.237:8000/mappings
+  dashboardBaseUrl: http://192.168.8.237:3000
+  xrealStatusApiUrl: 
+  monitorProceduresApiUrl: 
+  monitorLayoutApiUrl: 
+  dashboardProfileConfigApiUrl: 
+  announceXrealOnStartup: 1
+  xrealHeartbeatSeconds: 3
+  realtimeServerPort: 18000
+  includeLocalhostRealtimeInEditor: 1
+  additionalRealtimeHosts:
+  - 192.168.8.237
   monitorOne: {fileID: 1127360971}
   monitorTwo: {fileID: 813807405}
+  aitrolSystem: {fileID: 0}
   loadingIndicator: {fileID: 1864389138}
   connectionStatusText: {fileID: 1386588166}
   waitingForMonitorsMessage: Waiting for monitor connection...
   monitorsConnectedMessage: Monitors connected
+  connectedMessageDuration: 2.25
+  voicePrompts: {fileID: 0}
+  useExplicitMonitorSlots: 1
+  singleMonitorSlot: {fileID: 0}
+  monitorOneDualSlot: {fileID: 0}
+  monitorTwoDualSlot: {fileID: 0}
   xrCamera: {fileID: 2108410431}
   faceCameraOnLayoutChange: 0
   autoPolling: 1
   pollingInterval: 2
+  syncProcedureNames: 1
+  procedurePollingInterval: 6
+  syncMonitorLayoutFromDashboard: 1
+  monitorLayoutPollingInterval: 0.75
+  syncProfileLayoutFromDashboard: 1
   moveDuration: 0.35
   easeCurve:
     serializedVersion: 2
@@ -740,7 +763,17 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  verboseLogs: 1
+  repairLayoutAfterManipulation: 0
+  layoutRepairDelay: 0.12
+  minMonitorCameraSpaceSeparation: 0.66
+  maxMonitorDepthDelta: 3
+  monitorSnapPadding: 0.18
+  monitorSnapDepthBlend: 0.035
+  useVisibleMonitorFallbackInEditor: 0
+  verboseLogs: 0
+  autoActivateExperienceOnStart: 0
+  runtimeActivationDelaySeconds: 0.65
+  runtimeActivationWarmupFrames: 4
 --- !u!114 &405691130
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2126,13 +2159,37 @@ MonoBehaviour:
   - Loading scripts...
   - Loading resources...
   - Loading APIs...
+  languageSelectionPanel: {fileID: 0}
+  languageLoadingPanel: {fileID: 0}
+  languageLoadingText: {fileID: 0}
+  languageProgressFill: {fileID: 0}
+  handTrackingTutorial: {fileID: 0}
+  tutorialReplayPromptPanel: {fileID: 0}
+  tutorialReplayYesButton: {fileID: 0}
+  tutorialReplayNoButton: {fileID: 0}
+  tutorialReplayText: {fileID: 0}
   profileSelectionPanel: {fileID: 366601918}
   welcomePanel: {fileID: 158791568}
   restOfScene: {fileID: 405691127}
+  additionalRestOfSceneObjects: []
   welcomeText: {fileID: 344043315}
   welcomeImage: {fileID: 2044514163}
   doctorManager: {fileID: 366601919}
+  voicePrompts: {fileID: 0}
+  monitorApi: {fileID: 0}
+  languageManager: {fileID: 0}
+  qrPairingClient: {fileID: 0}
+  appStateApiUrl: 
+  syncLanguageToDashboard: 1
+  dashboardLanguagePollSeconds: 8
+  resetLanguageToUniversalOnStart: 0
+  skipLanguageSelectionAndCalibration: 1
+  loadRuntimeSceneAfterWelcome: 1
+  runtimeSceneName: HxtendXR_Runtime
+  preferRuntimeMonitorApi: 1
+  loadRuntimeSceneSingle: 1
   welcomeDuration: 3
+  languageSelectionDelay: 2
 --- !u!4 &1185476155
 Transform:
   m_ObjectHideFlags: 0

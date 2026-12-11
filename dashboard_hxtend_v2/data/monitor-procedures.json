@@ -1,7 +1,13 @@
 {
   "procedures": {
-    "monitor-1": "Colonoscopy",
-    "monitor-2": "Fluoroscopy"
+    "monitor-1": "Monitor 1",
+    "monitor-2": "Monitor 2",
+    "monitor-3": "Fluroscopia",
+    "monitor-4": "ECO",
+    "monitor-5": "EYEMax",
+    "monitor-6": "MONITOR 4",
+    "monitor-7": "www",
+    "monitor-8": "fgfg"
   },
-  "updatedAt": "2026-05-19T17:24:12.848Z"
+  "updatedAt": "2026-11-12T21:26:46.670Z"
 }

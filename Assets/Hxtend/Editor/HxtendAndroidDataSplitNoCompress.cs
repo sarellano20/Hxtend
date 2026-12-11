@@ -11,6 +11,7 @@ public sealed class HxtendAndroidDataSplitNoCompress : IPostGenerateGradleAndroi
     public void OnPostGenerateGradleAndroidProject(string path)
     {
         PatchBuildGradle(Path.Combine(path, "build.gradle"));
+        PatchUnityActivityHardwareAcceleration(path);
 
         string gradleRoot = Directory.GetParent(path)?.FullName;
         if (!string.IsNullOrEmpty(gradleRoot))
@@ -44,6 +45,22 @@ public sealed class HxtendAndroidDataSplitNoCompress : IPostGenerateGradleAndroi
 
         File.WriteAllText(buildGradlePath, text.Replace(needle, replacement));
         Debug.Log("[HxtendAndroidDataSplitNoCompress] Added Unity data noCompress entries to " + buildGradlePath);
+    }
+
+    private static void PatchUnityActivityHardwareAcceleration(string unityLibraryPath)
+    {
+        string manifestPath = Path.Combine(unityLibraryPath, "src", "main", "AndroidManifest.xml");
+        if (!File.Exists(manifestPath))
+            return;
+
+        string text = File.ReadAllText(manifestPath);
+        const string disabled = "android:hardwareAccelerated=\"false\"";
+        const string enabled = "android:hardwareAccelerated=\"true\"";
+        if (text.Contains(disabled))
+        {
+            File.WriteAllText(manifestPath, text.Replace(disabled, enabled));
+            Debug.Log("[HxtendAndroidDataSplitNoCompress] Enabled Android hardware acceleration for the native RTSP TextureView.");
+        }
     }
 
     private static string BuildUnityDataNoCompressList()

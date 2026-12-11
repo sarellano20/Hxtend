@@ -31,7 +31,7 @@ public class DoctorProfileManagerMRTK3 : MonoBehaviour
     public float firstLoadRetryDelay = 5f;
     public float loadingDelay = 0.5f;
     public bool autoRefreshProfiles = true;
-    public float profileRefreshInterval = 3f;
+    public float profileRefreshInterval = 10f;
 
     [Header("Flow")]
     public UserProfileSelectorMRTK3 profileSelector;
@@ -149,10 +149,16 @@ public class DoctorProfileManagerMRTK3 : MonoBehaviour
 
         while (true)
         {
+            if (!Application.isFocused)
+            {
+                yield return new WaitForSeconds(Mathf.Max(4f, profileRefreshInterval));
+                continue;
+            }
+
             if (profilesPanel != null && profilesPanel.activeInHierarchy && profilesLoadedOnce && !isLoadingProfiles)
                 yield return StartCoroutine(LoadProfilesRoutine(false, true));
 
-            yield return new WaitForSeconds(Mathf.Max(1f, profileRefreshInterval));
+            yield return new WaitForSeconds(Mathf.Max(4f, profileRefreshInterval));
         }
     }
 
@@ -380,13 +386,14 @@ public class DoctorProfileManagerMRTK3 : MonoBehaviour
 
             int profileIndex = validCount;
             string doctorName = doctor.DisplayName;
+            string doctorProfileId = doctor.ProfileId;
 
             card.Setup(doctorName, texture);
 
             card.OnSelected.RemoveAllListeners();
             card.OnSelected.AddListener(() =>
             {
-                SelectDoctor(profileIndex, doctorName, card.CurrentSprite);
+                SelectDoctor(profileIndex, doctorName, doctorProfileId, card.CurrentSprite);
             });
 
             loadedProfiles.Add(card);
@@ -421,17 +428,18 @@ public class DoctorProfileManagerMRTK3 : MonoBehaviour
         }
     }
 
-    private void SelectDoctor(int profileIndex, string doctorName, Sprite doctorSprite)
+    private void SelectDoctor(int profileIndex, string doctorName, string doctorProfileId, Sprite doctorSprite)
     {
         PlayerPrefs.SetInt("SelectedProfile", profileIndex);
         PlayerPrefs.SetString("SelectedDoctorName", doctorName);
+        PlayerPrefs.SetString("SelectedDashboardProfileId", string.IsNullOrWhiteSpace(doctorProfileId) ? doctorName : doctorProfileId);
         PlayerPrefs.Save();
 
         SetProfilesInteractable(false);
 
         if (profileSelector != null)
         {
-            profileSelector.ShowWelcome(doctorName, doctorSprite);
+            profileSelector.ShowWelcome(doctorName, doctorSprite, string.IsNullOrWhiteSpace(doctorProfileId) ? doctorName : doctorProfileId);
         }
         else
         {
@@ -633,6 +641,8 @@ public class DoctorProfileManagerMRTK3 : MonoBehaviour
     [Serializable]
     public class DoctorData
     {
+        public string id;
+        public string email;
         public string username;
         public string name;
         public string first_name;
@@ -682,6 +692,18 @@ public class DoctorProfileManagerMRTK3 : MonoBehaviour
                 if (!string.IsNullOrWhiteSpace(avatar)) return avatar;
                 if (!string.IsNullOrWhiteSpace(avatar_url)) return avatar_url;
                 return "";
+            }
+        }
+
+        public string ProfileId
+        {
+            get
+            {
+                if (!string.IsNullOrWhiteSpace(id)) return id;
+                if (!string.IsNullOrWhiteSpace(email)) return email;
+                if (!string.IsNullOrWhiteSpace(username)) return username;
+                if (!string.IsNullOrWhiteSpace(name)) return name;
+                return DisplayName;
             }
         }
 

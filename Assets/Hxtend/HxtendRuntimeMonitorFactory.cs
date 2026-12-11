@@ -10,13 +10,19 @@ using UnityEngine.XR.Interaction.Toolkit.UI;
 
 public static class HxtendRuntimeMonitorFactory
 {
-    private const float WebViewWidth = 1.54f;
-    private const float WebViewHeight = 0.84f;
+    private const float WebViewWidth = 2.06f;
+    private const float WebViewHeight = 1.16f;
 
     public static GameObject Create(string objectName, string title, string inches, Camera camera, jc_api owner)
     {
+        int monitorIndex = MonitorIndexFromName(objectName);
+        // Use a compact seed pose. The runtime restorer immediately recomputes
+        // the final active-monitor arc, so a new monitor must never flash at a
+        // wide, stale slot while it is being created.
+        float centeredSlot = 0f;
+        float depth = 2.64f;
         GameObject root = new GameObject(objectName);
-        root.transform.position = camera != null ? CameraRelativePosition(camera, objectName.Contains("Two") ? 0.56f : -0.56f, -0.02f, 2.7f) : Vector3.zero;
+        root.transform.position = camera != null ? CameraRelativePosition(camera, centeredSlot, 0.18f, depth) : Vector3.zero;
         root.transform.rotation = camera != null ? RotationFacingCamera(camera, root.transform.position) : Quaternion.identity;
         root.transform.localScale = Vector3.one * 0.42f;
 
@@ -51,19 +57,29 @@ public static class HxtendRuntimeMonitorFactory
         SetPrivate(scaleXR, "fitToFovAfterMove", false);
         SetPrivate(scaleXR, "faceCameraWhenFitting", true);
         SetPrivate(scaleXR, "separateOnCollision", false);
+        SetPrivate(scaleXR, "refitAfterManipulationEnds", false);
+        SetPrivate(scaleXR, "followMeEnabled", false);
+        SetPrivate(scaleXR, "movementControlsFollowOffset", false);
+        SetPrivate(scaleXR, "lockManipulationToScreenPlane", false);
+        SetPrivate(scaleXR, "centerWhenScaling", false);
+        SetPrivate(scaleXR, "snapOnFollowEnable", false);
+        scaleXR.DisableFollowMe();
+        scaleXR.ResetFollowOffset();
+        scaleXR.ResetFollowDistanceFit();
+        scaleXR.ClearPendingFit();
 
         HxtendMonitorControls controls = root.AddComponent<HxtendMonitorControls>();
         SetPrivate(controls, "monitorRoot", root);
         SetPrivate(controls, "monitorApi", owner);
 
         HxtendMonitorVoiceTarget voiceTarget = root.AddComponent<HxtendMonitorVoiceTarget>();
-        SetPrivate(voiceTarget, "monitorIndex", objectName.Contains("Two") ? 2 : 1);
+        SetPrivate(voiceTarget, "monitorIndex", monitorIndex);
         SetPrivate(voiceTarget, "scaleController", scaleXR);
 
         CreateFrame(root.transform, title, inches, controls);
         CreateTitleDragTarget(root.transform, manipulator);
         CreateManipulationSurfaces(root.transform, manipulator);
-        CreateStreamView(root.transform, objectName);
+        CreateStreamView(root.transform, objectName, owner);
         CreateVoiceSelectionBadge(root.transform, voiceTarget);
         HxtendXrealRuntimeInteractionFix.HardenRuntimeManipulable(manipulator);
 
@@ -74,10 +90,8 @@ public static class HxtendRuntimeMonitorFactory
     private static void CreateFrame(Transform parent, string title, string inches, HxtendMonitorControls controls)
     {
         Material frame = CreateMaterial("HxtendMonitorFrameMaterial_Runtime", new Color32(8, 24, 30, 255));
-        Material header = CreateMaterial("HxtendMonitorHeaderMaterial_Runtime", new Color32(6, 31, 38, 255));
         Material glow = CreateMaterial("HxtendMonitorGlowMaterial_Runtime", new Color32(66, 224, 240, 255));
 
-        CreateBar(parent, "TopHeader", new Vector3(0f, 0.545f, -0.11f), new Vector3(1.68f, 0.105f, 0.026f), header);
         CreateBar(parent, "TopAccent", new Vector3(0f, 0.492f, -0.135f), new Vector3(1.54f, 0.012f, 0.018f), glow);
         CreateBar(parent, "TopBezel", new Vector3(0f, 0.405f, -0.13f), new Vector3(1.54f, 0.018f, 0.022f), frame);
         CreateBar(parent, "BottomBezel", new Vector3(0f, -0.445f, -0.13f), new Vector3(1.54f, 0.018f, 0.022f), frame);
@@ -88,63 +102,121 @@ public static class HxtendRuntimeMonitorFactory
         CreateCorner(parent, "TopRightCorner", 0.775f, 0.405f, -1f, -1f, glow);
         CreateCorner(parent, "BottomLeftCorner", -0.775f, -0.445f, 1f, 1f, glow);
         CreateCorner(parent, "BottomRightCorner", 0.775f, -0.445f, -1f, 1f, glow);
-        CreateBar(parent, "HeaderStatusLight", new Vector3(-0.78f, 0.545f, -0.15f), new Vector3(0.025f, 0.025f, 0.01f), glow);
 
-        CreateHeaderCanvas(parent, title, inches, controls);
+        // The runtime restorer owns the single canonical Steris header. Creating
+        // another canvas here caused the title, inches and close button to
+        // flicker or render twice while a monitor was being synchronized.
         CreateClosePokeTarget(parent, controls);
     }
 
     private static void CreateHeaderCanvas(Transform parent, string titleValue, string inchesValue, HxtendMonitorControls controls)
     {
-        GameObject canvasObject = new GameObject("MonitorHeaderCanvas");
+        // Keep a readable first frame even before the dashboard payload arrives.
+        titleValue = string.IsNullOrWhiteSpace(titleValue) ? "Monitor" : titleValue.Trim();
+        inchesValue = string.IsNullOrWhiteSpace(inchesValue) ? "43 in" : inchesValue.Trim();
+
+        GameObject canvasObject = new GameObject("SterisDynamicHeaderCanvas");
         canvasObject.transform.SetParent(parent, false);
-        canvasObject.transform.localPosition = new Vector3(0f, 0.545f, -0.165f);
-        canvasObject.transform.localRotation = Quaternion.identity;
-        canvasObject.transform.localScale = Vector3.one * 0.0015f;
+        // The Steris frame and stream are in front of the monitor root. Keep the
+        // dynamic labels just in front of the frame so the title is never hidden
+        // or duplicated by a baked header.
+        canvasObject.transform.localPosition = new Vector3(
+            0f,
+            HxtendRuntimeFeatureRestorer.SterisCanvasHeaderRootY,
+            HxtendRuntimeFeatureRestorer.SterisCanvasHeaderRootDepth);
+        // The imported Steris bezel faces the camera on local -Z; flip the
+        // world-space UI so its +Z front is rendered on that same visible side.
+        canvasObject.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        canvasObject.transform.localScale = new Vector3(-0.00116f, 0.00116f, 0.00116f);
+        canvasObject.transform.SetAsLastSibling();
 
         Canvas canvas = canvasObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
+        canvas.enabled = true;
+        canvas.overrideSorting = true;
+        canvas.sortingOrder = 32767;
+        if (Camera.main != null)
+            canvas.worldCamera = Camera.main;
         RectTransform canvasRect = canvasObject.GetComponent<RectTransform>();
-        canvasRect.sizeDelta = new Vector2(1100f, 120f);
+        canvasRect.sizeDelta = new Vector2(1600f, 132f);
         canvasObject.AddComponent<GraphicRaycaster>();
         canvasObject.AddComponent<TrackedDeviceGraphicRaycaster>();
 
-        TextMeshProUGUI inches = CreateText(canvasObject.transform, "InchesLabel", inchesValue, 24, FontStyles.Bold, new Vector2(-445f, 0f), new Vector2(160f, 58f));
-        inches.color = new Color32(180, 245, 255, 255);
+        CreateHeaderRule(canvasObject.transform, "HeaderCyanLine", new Vector2(0f, -57f), new Vector2(1480f, 2f));
 
-        TextMeshProUGUI title = CreateText(canvasObject.transform, "MonitorTitle", titleValue, 28, FontStyles.Bold, Vector2.zero, new Vector2(390f, 62f));
-        title.color = new Color32(225, 252, 255, 255);
+        TextMeshProUGUI inches = CreateText(canvasObject.transform, "InchesLabel", inchesValue, 184, FontStyles.Bold, new Vector2(-650f, 0f), new Vector2(260f, 114f));
+        inches.color = new Color32(0, 0, 0, 255);
+        inches.enableAutoSizing = true;
+        inches.fontSizeMax = 198f;
+        inches.fontSizeMin = 112f;
+        inches.alignment = TextAlignmentOptions.Center;
+        inches.margin = new Vector4(4f, 0f, 4f, 0f);
+        ApplyHeaderTextDepth(inches, false);
 
-        Button closeButton = CreateHeaderButton(canvasObject.transform, "CloseButton", "X", new Vector2(490f, 0f), new Vector2(56f, 46f));
+        TextMeshProUGUI title = CreateText(canvasObject.transform, "MonitorTitle", titleValue, 192, FontStyles.Bold, new Vector2(0f, 0f), new Vector2(900f, 114f));
+        title.color = new Color32(0, 0, 0, 255);
+        title.enableAutoSizing = true;
+        title.fontSizeMax = 208f;
+        title.fontSizeMin = 112f;
+        title.overflowMode = TextOverflowModes.Ellipsis;
+        title.margin = new Vector4(18f, 0f, 18f, 0f);
+        ApplyHeaderTextDepth(title, true);
+
+        Button closeButton = CreateHeaderButton(canvasObject.transform, "SterisCloseButton", "X", new Vector2(715f, 0f), new Vector2(110f, 114f));
         closeButton.onClick.AddListener(controls.Close);
+    }
+
+    private static void CreateHeaderRule(Transform parent, string name, Vector2 position, Vector2 size)
+    {
+        RectTransform rect = CreateRect(parent, name, position, size);
+        Image image = rect.gameObject.AddComponent<Image>();
+        image.color = new Color32(20, 160, 216, 0);
+        image.raycastTarget = false;
     }
 
     private static Button CreateHeaderButton(Transform parent, string name, string label, Vector2 position, Vector2 size)
     {
         RectTransform rect = CreateRect(parent, name, position, size);
         Image image = rect.gameObject.AddComponent<Image>();
-        image.color = new Color32(61, 18, 25, 235);
+        image.color = new Color32(255, 255, 255, 0);
+        image.raycastTarget = true;
         Button button = rect.gameObject.AddComponent<Button>();
 
         ColorBlock colors = button.colors;
         colors.normalColor = image.color;
-        colors.highlightedColor = new Color32(150, 44, 62, 255);
-        colors.pressedColor = new Color32(230, 82, 98, 255);
+        colors.highlightedColor = new Color32(196, 224, 235, 110);
+        colors.pressedColor = new Color32(142, 191, 210, 160);
         colors.selectedColor = colors.highlightedColor;
+        colors.disabledColor = new Color32(255, 255, 255, 18);
         button.colors = colors;
 
-        TextMeshProUGUI text = CreateText(rect, "Label", label, 24, FontStyles.Bold, Vector2.zero, size);
-        text.color = Color.white;
+        TextMeshProUGUI text = CreateText(rect, "CloseLabel", label, 184, FontStyles.Bold, Vector2.zero, size);
+        text.color = new Color32(0, 0, 0, 255);
+        text.enableAutoSizing = true;
+        text.fontSizeMax = 198f;
+        text.fontSizeMin = 110f;
+        ApplyHeaderTextDepth(text, false);
+        text.raycastTarget = false;
         return button;
+    }
+
+    private static void ApplyHeaderTextDepth(TMP_Text text, bool subtle)
+    {
+        if (text == null)
+            return;
+
+        Outline outline = text.GetComponent<Outline>();
+        if (outline != null)
+            outline.enabled = false;
     }
 
     private static void CreateClosePokeTarget(Transform parent, HxtendMonitorControls controls)
     {
         GameObject target = new GameObject("CloseButtonHandTarget");
         target.transform.SetParent(parent, false);
-        target.transform.localPosition = new Vector3(0.75f, 0.545f, -0.2f);
+        target.transform.localPosition = new Vector3(0.86f, 0.59f, -0.2f);
         target.transform.localRotation = Quaternion.identity;
-        target.transform.localScale = new Vector3(0.15f, 0.105f, 0.045f);
+        target.transform.localScale = new Vector3(0.19f, 0.13f, 0.045f);
         BoxCollider collider = target.AddComponent<BoxCollider>();
         collider.size = Vector3.one;
         StatefulInteractable interactable = target.AddComponent<StatefulInteractable>();
@@ -154,12 +226,63 @@ public static class HxtendRuntimeMonitorFactory
         interactable.OnClicked.AddListener(controls.Close);
     }
 
-    private static void CreateStreamView(Transform parent, string monitorName)
+    private static void CreateStreamView(Transform parent, string monitorName, jc_api owner)
     {
-        bool isMonitorTwo = monitorName.Contains("Two") || monitorName.Contains("_Two");
-        string fallbackUrl = isMonitorTwo ? "http://192.168.8.221:8002/feed" : "http://192.168.8.221:8001/feed";
-        string url = HxtendQrPairingClient.GetStoredFeedUrl(isMonitorTwo ? 2 : 1, fallbackUrl);
+        int monitorIndex = MonitorIndexFromName(monitorName);
+        if (monitorIndex >= 3)
+        {
+            string storedUrl = HxtendQrPairingClient.GetStoredFeedUrl(monitorIndex, "");
+            if (owner != null)
+                storedUrl = owner.ResolvePlatformDashboardStreamUrl(monitorIndex, storedUrl);
+            HxtendStreamSurfaceUtility.CreateOrConfigureStreamSurface(parent, monitorName, storedUrl, WebViewWidth, WebViewHeight);
+            return;
+        }
+
+        // Resolve Android's first two feeds to the server-side H.264 RTSP
+        // publisher so the headset only uses its native hardware decoder.
+        string url = HxtendQrPairingClient.GetStoredFeedUrl(monitorIndex, "");
+        if (owner != null)
+            url = owner.ResolvePlatformDashboardStreamUrl(monitorIndex, url);
         HxtendStreamSurfaceUtility.CreateOrConfigureStreamSurface(parent, monitorName, url, WebViewWidth, WebViewHeight);
+    }
+
+    private static int MonitorIndexFromName(string objectName)
+    {
+        if (string.IsNullOrWhiteSpace(objectName))
+            return 1;
+
+        string normalized = objectName.ToLowerInvariant();
+        if (normalized.Contains("eight") || normalized.Contains("_8") || normalized.Contains(" 8")) return 8;
+        if (normalized.Contains("seven") || normalized.Contains("_7") || normalized.Contains(" 7")) return 7;
+        if (normalized.Contains("six") || normalized.Contains("_6") || normalized.Contains(" 6")) return 6;
+        if (normalized.Contains("five") || normalized.Contains("_5") || normalized.Contains(" 5")) return 5;
+        if (normalized.Contains("four") || normalized.Contains("_4") || normalized.Contains(" 4")) return 4;
+        if (normalized.Contains("three") || normalized.Contains("_3") || normalized.Contains(" 3")) return 3;
+        if (normalized.Contains("two") || normalized.Contains("_2") || normalized.Contains(" 2")) return 2;
+        return 1;
+    }
+
+    private static float MonitorArcSlot(int monitorIndex)
+    {
+        switch (Mathf.Clamp(monitorIndex, 1, 8))
+        {
+            case 1:
+                return -0.5f;
+            case 2:
+                return 0.5f;
+            case 3:
+                return -1.5f;
+            case 4:
+                return 1.5f;
+            case 5:
+                return -2.5f;
+            case 6:
+                return 2.5f;
+            case 7:
+                return -3.5f;
+            default:
+                return 3.5f;
+        }
     }
 
     private static void CreateTitleDragTarget(Transform parent, ObjectManipulator manipulator)
@@ -240,6 +363,11 @@ public static class HxtendRuntimeMonitorFactory
     {
         RectTransform rect = CreateRect(parent, name, position, dimensions);
         TextMeshProUGUI text = rect.gameObject.AddComponent<TextMeshProUGUI>();
+        TMP_FontAsset font = TMP_Settings.defaultFontAsset;
+        if (font == null)
+            font = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+        if (font != null)
+            text.font = font;
         text.text = value;
         text.fontSize = size;
         text.fontStyle = style;

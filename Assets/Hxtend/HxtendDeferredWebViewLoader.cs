@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.Serialization;
 
+[ExecuteAlways]
 public sealed class HxtendDeferredWebViewLoader : MonoBehaviour
 {
     [FormerlySerializedAs("webViewName")]
@@ -17,6 +18,11 @@ public sealed class HxtendDeferredWebViewLoader : MonoBehaviour
 
     private GameObject loadedContent;
     private Coroutine loadRoutine;
+    private HxtendNativeAndroidWebView nativeWebView;
+#if UNITY_EDITOR
+    private GameObject editorPreviewRoot;
+    private Material editorPreviewMaterial;
+#endif
 
     public GameObject LoadedContent => loadedContent;
     public string InitialUrl => initialUrl;
@@ -39,12 +45,34 @@ public sealed class HxtendDeferredWebViewLoader : MonoBehaviour
         resolution = webViewResolution;
         addAitrolAutoLogin = aitrolAutoLogin;
         stretchFeedToViewport = stretchFeed;
+
+#if UNITY_EDITOR
+        if (!Application.isPlaying && isActiveAndEnabled && addAitrolAutoLogin && !stretchFeedToViewport)
+            EnsureEditorPreviewOnly();
+#endif
     }
 
     private void OnEnable()
     {
-        if (loadedContent != null)
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+        {
+            if (addAitrolAutoLogin && !stretchFeedToViewport)
+                EnsureEditorPreviewOnly();
             return;
+        }
+#endif
+
+        if (loadedContent != null)
+        {
+            if (nativeWebView != null)
+                nativeWebView.Show();
+#if UNITY_EDITOR
+            if (editorPreviewRoot != null)
+                editorPreviewRoot.SetActive(true);
+#endif
+            return;
+        }
 
         if (loadRoutine == null)
             loadRoutine = StartCoroutine(LoadWhenStable());
@@ -57,6 +85,13 @@ public sealed class HxtendDeferredWebViewLoader : MonoBehaviour
             StopCoroutine(loadRoutine);
             loadRoutine = null;
         }
+
+        if (nativeWebView != null)
+            nativeWebView.Hide();
+#if UNITY_EDITOR
+        if (editorPreviewRoot != null)
+            editorPreviewRoot.SetActive(false);
+#endif
     }
 
     private IEnumerator LoadWhenStable()
@@ -78,65 +113,123 @@ public sealed class HxtendDeferredWebViewLoader : MonoBehaviour
             yield break;
         }
 
-        loadedContent = CreateLightweightPlaceholder();
+        loadedContent = addAitrolAutoLogin ? CreateNativeWebView() : CreateEmptyContentRoot();
     }
 
-    private GameObject CreateLightweightPlaceholder()
+    private GameObject CreateNativeWebView()
     {
-        GameObject root = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        root.name = string.IsNullOrWhiteSpace(contentName) ? "Deferred_ContentPlaceholder" : contentName + "_Placeholder";
-        root.transform.SetParent(transform, false);
-        root.transform.localPosition = Vector3.zero;
-        root.transform.localRotation = Quaternion.identity;
-        root.transform.localScale = new Vector3(width, height, 0.006f);
+        GameObject root = CreateEmptyContentRoot();
+        root.name = string.IsNullOrWhiteSpace(contentName) ? "Aitrol_NativeWebView" : contentName;
+        root.SetActive(false);
 
-        Collider collider = root.GetComponent<Collider>();
-        if (collider != null)
-            Destroy(collider);
+        nativeWebView = root.AddComponent<HxtendNativeAndroidWebView>();
+        nativeWebView.Configure(
+            initialUrl,
+            width,
+            height,
+            resolution,
+            HxtendAitrolAutoLogin.LoginScript,
+            Camera.main);
 
-        Renderer renderer = root.GetComponent<Renderer>();
-        if (renderer != null)
-            renderer.sharedMaterial = CreatePlaceholderMaterial();
+#if UNITY_EDITOR
+        CreateEditorPreview(root.transform);
+#endif
 
-        if (addAitrolAutoLogin)
-            CreatePlaceholderLabel(root.transform);
-
+        root.SetActive(true);
         return root;
     }
 
-    private static Material CreatePlaceholderMaterial()
+#if UNITY_EDITOR
+    private void EnsureEditorPreviewOnly()
     {
-        Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ??
-                        Shader.Find("Unlit/Color") ??
-                        Shader.Find("Standard");
-        Material material = new Material(shader)
-        {
-            name = "HxtendWebContentDisabledMaterial",
-            color = new Color32(1, 12, 16, 255)
-        };
-
-        if (material.HasProperty("_BaseColor"))
-            material.SetColor("_BaseColor", material.color);
-
-        return material;
+        CreateEditorPreview(transform);
     }
 
-    private static void CreatePlaceholderLabel(Transform parent)
+    private void CreateEditorPreview(Transform parent)
     {
-        GameObject label = new GameObject("AITROL_WebDisabled_Label");
-        label.transform.SetParent(parent, false);
-        label.transform.localPosition = new Vector3(0f, 0f, -0.54f);
-        label.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-        label.transform.localScale = new Vector3(0.0013f, 0.0013f, 0.0013f);
+        if (parent == null)
+            return;
 
-        RectTransform rect = label.AddComponent<RectTransform>();
-        rect.sizeDelta = new Vector2(900f, 180f);
+        Transform existing = parent.Find("AITROL_EditorWebViewPreview");
+        if (existing != null)
+            editorPreviewRoot = existing.gameObject;
+        else if (editorPreviewRoot == null)
+            editorPreviewRoot = new GameObject("AITROL_EditorWebViewPreview");
 
-        TextMeshProUGUI text = label.AddComponent<TextMeshProUGUI>();
-        text.text = "AITROL sin WebView";
-        text.fontSize = 44f;
-        text.fontStyle = FontStyles.Bold;
-        text.alignment = TextAlignmentOptions.Center;
-        text.color = new Color32(175, 244, 250, 220);
+        editorPreviewRoot.transform.SetParent(parent, false);
+        editorPreviewRoot.SetActive(true);
+        editorPreviewRoot.transform.localPosition = Vector3.zero;
+        editorPreviewRoot.transform.localRotation = Quaternion.identity;
+        editorPreviewRoot.transform.localScale = Vector3.one;
+        editorPreviewRoot.hideFlags = HideFlags.DontSave;
+
+        MeshRenderer displayRenderer = editorPreviewRoot.GetComponent<MeshRenderer>();
+        MeshFilter displayFilter = editorPreviewRoot.GetComponent<MeshFilter>();
+        if (displayFilter == null)
+            displayFilter = editorPreviewRoot.AddComponent<MeshFilter>();
+        if (displayRenderer == null)
+            displayRenderer = editorPreviewRoot.AddComponent<MeshRenderer>();
+
+        displayFilter.sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+        if (editorPreviewMaterial == null)
+            editorPreviewMaterial = CreateEditorPreviewMaterial();
+        displayRenderer.sharedMaterial = editorPreviewMaterial;
+        displayRenderer.sortingOrder = 45;
+        editorPreviewRoot.transform.localScale = new Vector3(width, height, 1f);
+
+        Transform labelTransform = editorPreviewRoot.transform.Find("Status");
+        GameObject labelObject = labelTransform != null ? labelTransform.gameObject : new GameObject("Status");
+        labelObject.transform.SetParent(editorPreviewRoot.transform, false);
+        labelObject.transform.localPosition = new Vector3(0f, 0f, -0.01f);
+        labelObject.transform.localRotation = Quaternion.identity;
+        labelObject.transform.localScale = new Vector3(1f / Mathf.Max(0.01f, width), 1f / Mathf.Max(0.01f, height), 1f);
+
+        TextMeshPro label = labelObject.GetComponent<TextMeshPro>();
+        if (label == null)
+            label = labelObject.AddComponent<TextMeshPro>();
+        label.text = "AITROL\nNATIVE WEBVIEW\nREADY IN EDITOR";
+        label.fontSize = 0.085f;
+        label.alignment = TextAlignmentOptions.Center;
+        label.color = new Color32(133, 231, 241, 255);
+        label.enableWordWrapping = false;
+        label.overflowMode = TextOverflowModes.Overflow;
+        label.rectTransform.sizeDelta = new Vector2(width, height);
+    }
+
+    private void OnValidate()
+    {
+        if (Application.isPlaying || !isActiveAndEnabled)
+            return;
+
+        if (addAitrolAutoLogin && !stretchFeedToViewport)
+            EnsureEditorPreviewOnly();
+        else if (editorPreviewRoot != null)
+            editorPreviewRoot.SetActive(false);
+    }
+
+    private static Material CreateEditorPreviewMaterial()
+    {
+        Shader shader = Shader.Find("Unlit/Color");
+        if (shader == null)
+            shader = Shader.Find("Standard");
+
+        Material material = new Material(shader)
+        {
+            name = "AITROL_EditorWebViewPreviewMaterial",
+            hideFlags = HideFlags.DontSave,
+            color = new Color32(8, 24, 32, 245)
+        };
+        return material;
+    }
+#endif
+
+    private GameObject CreateEmptyContentRoot()
+    {
+        GameObject root = new GameObject(string.IsNullOrWhiteSpace(contentName) ? "Deferred_Content" : contentName);
+        root.transform.SetParent(transform, false);
+        root.transform.localPosition = Vector3.zero;
+        root.transform.localRotation = Quaternion.identity;
+        root.transform.localScale = Vector3.one;
+        return root;
     }
 }

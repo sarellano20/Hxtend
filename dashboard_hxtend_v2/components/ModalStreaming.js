@@ -1,4 +1,4 @@
-import { Close } from "@mui/icons-material";
+import Close from "@mui/icons-material/Close";
 import {
   Box,
   Button,
@@ -16,9 +16,8 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { ButtonModal } from "./ButtonModal";
-import { buildBrowserHttpUrl } from "../utils/network";
+import { buildBrowserHttpUrl, getRealtimePort } from "../utils/network";
 
-const CONTROL_PORT = 8000;
 const STREAM_BASE_PORT = 8001;
 
 const PROCESSOR_OPTIONS = [
@@ -31,6 +30,10 @@ const PROCESSOR_OPTIONS = [
 
 const buildFeedUrl = (screenIndex) =>
   buildBrowserHttpUrl(STREAM_BASE_PORT + screenIndex, "/feed");
+
+const withStreamRefreshToken = (url, token) => {
+  return url || "";
+};
 
 const isScreenConnected = (mapping) =>
   !!mapping &&
@@ -84,7 +87,7 @@ export const ModalStreaming = () => {
 
   const fetchMappings = async () => {
     try {
-      const response = await fetch(buildBrowserHttpUrl(CONTROL_PORT, "/mappings"));
+      const response = await fetch(buildBrowserHttpUrl(getRealtimePort(), "/mappings"));
       if (!response.ok) {
         throw new Error(`Mappings request failed: ${response.status}`);
       }
@@ -127,7 +130,7 @@ export const ModalStreaming = () => {
         if (firstConfiguredConnected !== -1) {
           const type = processorsByScreen[firstConfiguredConnected];
           setActiveScreen(firstConfiguredConnected);
-          setActiveFeedUrl(`${buildFeedUrl(firstConfiguredConnected)}?t=${Date.now()}`);
+          setActiveFeedUrl(buildFeedUrl(firstConfiguredConnected));
           setActiveFeedLabel(`Monitor ${firstConfiguredConnected + 1} • ${type}`);
           setLiveKey(Date.now());
         }
@@ -176,7 +179,7 @@ export const ModalStreaming = () => {
         if (nextConfigured !== -1) {
           const type = processorsByScreen[nextConfigured];
           setActiveScreen(nextConfigured);
-          setActiveFeedUrl(`${buildFeedUrl(nextConfigured)}?t=${Date.now()}`);
+          setActiveFeedUrl(buildFeedUrl(nextConfigured));
           setActiveFeedLabel(`Monitor ${nextConfigured + 1} • ${type}`);
           setLiveKey(Date.now());
         }
@@ -191,6 +194,18 @@ export const ModalStreaming = () => {
     const interval = setInterval(fetchMappings, 2000);
     return () => clearInterval(interval);
   }, [activeScreen, processorsByScreen]);
+
+  useEffect(() => {
+    if (!pendingFeedUrl || !openModal) return undefined;
+    const interval = setInterval(() => setPreviewKey(Date.now()), 5000);
+    return () => clearInterval(interval);
+  }, [openModal, pendingFeedUrl]);
+
+  useEffect(() => {
+    if (!activeFeedUrl) return undefined;
+    const interval = setInterval(() => setLiveKey(Date.now()), 8000);
+    return () => clearInterval(interval);
+  }, [activeFeedUrl]);
 
   const handleCloseModal = () => {
     setOpenModal(false);
@@ -217,7 +232,7 @@ export const ModalStreaming = () => {
     }));
 
     setActiveScreen(pendingScreen);
-    setActiveFeedUrl(`${feedUrl}?t=${Date.now()}`);
+    setActiveFeedUrl(feedUrl);
     setActiveFeedLabel(`Monitor ${pendingScreen + 1} • ${processorType}`);
     setLiveKey(Date.now());
 
@@ -234,7 +249,7 @@ export const ModalStreaming = () => {
   const handleShowScreen = (screenIndex) => {
     const processor = processorsByScreen[screenIndex] || "Live Feed";
     setActiveScreen(screenIndex);
-    setActiveFeedUrl(`${buildFeedUrl(screenIndex)}?t=${Date.now()}`);
+    setActiveFeedUrl(buildFeedUrl(screenIndex));
     setActiveFeedLabel(`Monitor ${screenIndex + 1} • ${processor}`);
     setLiveKey(Date.now());
   };
@@ -330,7 +345,7 @@ export const ModalStreaming = () => {
                       {pendingFeedUrl ? (
                         <img
                           key={previewKey}
-                          src={`${pendingFeedUrl}?preview=${previewKey}`}
+                          src={withStreamRefreshToken(pendingFeedUrl, previewKey)}
                           alt="Incoming live preview"
                           style={{
                             width: "100%",
@@ -415,7 +430,7 @@ export const ModalStreaming = () => {
           {activeFeedUrl ? (
             <img
               key={liveKey}
-              src={activeFeedUrl}
+              src={withStreamRefreshToken(activeFeedUrl, liveKey)}
               alt="Live video feed"
               style={{
                 width: "100%",

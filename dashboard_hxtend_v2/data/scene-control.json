@@ -1,5 +1,894 @@
 {
-  "seq": 130,
-  "pending": null,
-  "updatedAt": 1779313595599
+  "seq": 2871,
+  "pending": {
+    "seq": 2871,
+    "action": "refresh_monitor_layout",
+    "target": "scene",
+    "userId": "",
+    "profileId": "",
+    "xrLayout": null,
+    "config": null,
+    "payload": {
+      "monitorId": "monitor-3",
+      "remove": true
+    },
+    "broadcast": false,
+    "consumed": false,
+    "createdAt": 1794518818891,
+    "expiresAt": 1794518878891,
+    "deviceId": "",
+    "targetDeviceId": "",
+    "socketId": "",
+    "deviceName": ""
+  },
+  "queue": [
+    {
+      "seq": 2871,
+      "action": "refresh_monitor_layout",
+      "target": "scene",
+      "userId": "",
+      "profileId": "",
+      "xrLayout": null,
+      "config": null,
+      "payload": {
+        "monitorId": "monitor-3",
+        "remove": true
+      },
+      "broadcast": false,
+      "consumed": false,
+      "createdAt": 1794518818891,
+      "expiresAt": 1794518878891,
+      "deviceId": "",
+      "targetDeviceId": "",
+      "socketId": "",
+      "deviceName": ""
+    }
+  ],
+  "acks": [
+    {
+      "seq": 2827,
+      "action": "move_forward",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794331623139,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2827,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794331623220
+    },
+    {
+      "seq": 2828,
+      "action": "apply_profile_layout",
+      "target": "scene",
+      "payload": {
+        "mode": "dashboard_live_layout",
+        "source": "dashboard_layout",
+        "forcePose": true,
+        "monitorId": "monitor-3"
+      },
+      "acknowledgedAt": 1794331630359,
+      "delivered": true,
+      "deviceId": "",
+      "deviceName": ""
+    },
+    {
+      "seq": 2828,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794331630623
+    },
+    {
+      "seq": 2829,
+      "action": "move_down",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794331631986,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2829,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794331632093
+    },
+    {
+      "seq": 2830,
+      "action": "swap_monitors",
+      "target": "monitor-1",
+      "payload": {
+        "source": "dashboard_map",
+        "firstMonitor": 1,
+        "secondMonitor": 2,
+        "targetMonitorId": "monitor-2",
+        "deviceId": "UserRobles",
+        "targetDeviceId": "UserRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794331917444,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2830,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794331917676
+    },
+    {
+      "seq": 2831,
+      "action": "scale_grow",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794332175269,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2831,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794332175389
+    },
+    {
+      "seq": 2832,
+      "action": "move_forward",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794332193649,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2832,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794332193757
+    },
+    {
+      "seq": 2833,
+      "action": "move_forward",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794332215558,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2833,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794332215670
+    },
+    {
+      "seq": 2834,
+      "action": "move_backward",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794332226935,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2834,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794332227038
+    },
+    {
+      "seq": 2835,
+      "action": "move_backward",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794332233969,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2835,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794332234076
+    },
+    {
+      "seq": 2836,
+      "action": "scale_grow",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794332292138,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2836,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794332292238
+    },
+    {
+      "seq": 2837,
+      "action": "scale_grow",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794332293276,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2837,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794332293402
+    },
+    {
+      "seq": 2838,
+      "action": "scale_grow",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794332299671,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2838,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794332299773
+    },
+    {
+      "seq": 2839,
+      "action": "scale_grow",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794332303652,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2839,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794332303776
+    },
+    {
+      "seq": 2840,
+      "action": "scale_grow",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794332306194,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2840,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794332306305
+    },
+    {
+      "seq": 2841,
+      "action": "move_backward",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794336627876,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2841,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794336628070
+    },
+    {
+      "seq": 2842,
+      "action": "move_right",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345673130,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2842,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345673237
+    },
+    {
+      "seq": 2843,
+      "action": "move_right",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345677072,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2843,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345677173
+    },
+    {
+      "seq": 2844,
+      "action": "move_right",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345678858,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2844,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345678952
+    },
+    {
+      "seq": 2845,
+      "action": "move_right",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345681030,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2845,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345681123
+    },
+    {
+      "seq": 2846,
+      "action": "move_right",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345682523,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2846,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345682619
+    },
+    {
+      "seq": 2847,
+      "action": "move_right",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345684651,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2847,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345684740
+    },
+    {
+      "seq": 2848,
+      "action": "move_right",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345686806,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2848,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345686902
+    },
+    {
+      "seq": 2849,
+      "action": "scale_grow",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345690382,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2849,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345690540
+    },
+    {
+      "seq": 2850,
+      "action": "move_right",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345694726,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2850,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345694826
+    },
+    {
+      "seq": 2851,
+      "action": "scale_grow",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345696926,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2851,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345697038
+    },
+    {
+      "seq": 2852,
+      "action": "scale_grow",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345699880,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2852,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345699989
+    },
+    {
+      "seq": 2853,
+      "action": "scale_grow",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345702344,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2853,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345702435
+    },
+    {
+      "seq": 2854,
+      "action": "scale_grow",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345704872,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2854,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345704998
+    },
+    {
+      "seq": 2855,
+      "action": "scale_grow",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345707114,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2855,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345707199
+    },
+    {
+      "seq": 2856,
+      "action": "move_right",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345710306,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2856,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345710415
+    },
+    {
+      "seq": 2857,
+      "action": "move_right",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345712458,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2857,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345712552
+    },
+    {
+      "seq": 2858,
+      "action": "move_right",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345714640,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2858,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345714731
+    },
+    {
+      "seq": 2859,
+      "action": "move_right",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345719239,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2859,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345719350
+    },
+    {
+      "seq": 2860,
+      "action": "move_right",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345720697,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2860,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345720784
+    },
+    {
+      "seq": 2861,
+      "action": "move_right",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345724221,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2861,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345724339
+    },
+    {
+      "seq": 2862,
+      "action": "move_right",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345726426,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2862,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345726542
+    },
+    {
+      "seq": 2863,
+      "action": "move_right",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345728636,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2863,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345728734
+    },
+    {
+      "seq": 2864,
+      "action": "move_forward",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345731857,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2864,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345731955
+    },
+    {
+      "seq": 2865,
+      "action": "move_forward",
+      "target": "monitor-2",
+      "payload": {
+        "deviceId": "UserRobles",
+        "deviceName": "Beam Bro DocRobles",
+        "socketId": "unity-xreal-UserRobles"
+      },
+      "acknowledgedAt": 1794345734304,
+      "delivered": true,
+      "deviceId": "UserRobles",
+      "deviceName": "Beam Bro DocRobles"
+    },
+    {
+      "seq": 2865,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794345734396
+    },
+    {
+      "seq": 2868,
+      "action": "refresh_monitor_layout",
+      "target": "scene",
+      "payload": {
+        "monitorId": "monitor-3",
+        "remove": true
+      },
+      "acknowledgedAt": 1794504110254,
+      "delivered": true,
+      "deviceId": "",
+      "deviceName": ""
+    },
+    {
+      "seq": 2868,
+      "action": "",
+      "target": "",
+      "payload": null,
+      "acknowledgedAt": 1794504110385
+    }
+  ],
+  "updatedAt": 1794518818891
 }

@@ -2892,8 +2892,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1715affa917b54d4daf679446fe27795, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  picoIP: 192.168.8.250
+  picoIP: 192.168.8.22
   picoPort: 80
+  useRemoteControlApi: 1
+  forceRemoteControlOnly: 1
+  serverBaseUrl: https://hxtend-controller.onrender.com
+  apiToken: hxtend-control-santiago-2026-8f7c2a91
+  deviceId: procesadora-01
+  commandEndpointPath: /api/command
+  deviceTestEndpointTemplate: /api/device/test/{device_id}
   timeoutSeconds: 2
   debugLogs: 1
   checkConnectionOnStart: 1
@@ -2904,7 +2911,7 @@ MonoBehaviour:
   - /health
   - /ping
   connectionStatusText: {fileID: 0}
-  deviceTitle: Eyemax
+  deviceTitle: eyeMAX
   waitingConnectionText: Waiting Connection
   connectedText: Connected
   useSemiTransparentStatus: 1

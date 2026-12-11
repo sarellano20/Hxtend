@@ -15,8 +15,8 @@ using UnityEngine.XR.Interaction.Toolkit;
 public sealed class HxtendXrealRuntimeInteractionFix : MonoBehaviour
 {
     private const float StartupRepairSeconds = 35f;
-    private const float StartupRepairInterval = 0.45f;
-    private const float SteadyRepairInterval = 1.75f;
+    private const float StartupRepairInterval = 2.5f;
+    private const float SteadyRepairInterval = 8f;
     private const int RuntimeInteractionLayer = 0;
     private static HxtendXrealRuntimeInteractionFix instance;
 
@@ -208,6 +208,12 @@ public sealed class HxtendXrealRuntimeInteractionFix : MonoBehaviour
         string name = transform.name;
         return name == "Monitor_One" ||
                name == "Monitor_Two" ||
+               name == "Monitor_Three" ||
+               name == "Monitor_Four" ||
+               name == "Monitor_Five" ||
+               name == "Monitor_Six" ||
+               name == "Monitor_Seven" ||
+               name == "Monitor_Eight" ||
                name == "AITROL_System" ||
                name == "HxtendMenuBar";
     }
@@ -221,6 +227,12 @@ public sealed class HxtendXrealRuntimeInteractionFix : MonoBehaviour
                 name == "AITROL_System" ||
                 name == "Monitor_One" ||
                 name == "Monitor_Two" ||
+                name == "Monitor_Three" ||
+                name == "Monitor_Four" ||
+                name == "Monitor_Five" ||
+                name == "Monitor_Six" ||
+                name == "Monitor_Seven" ||
+                name == "Monitor_Eight" ||
                 name == "EyeMac" ||
                 name == "EyeMaxProcessorPanel" ||
                 name == "ProcessorHandMenu")
@@ -269,8 +281,8 @@ public sealed class HxtendXrealRuntimeInteractionFix : MonoBehaviour
         manipulator.DeselectThreshold = 0.05f;
         manipulator.TriggerOnRelease = false;
         SetMemberIfExists(manipulator, "SelectRequiresHover", false);
-        SetMemberIfExists(manipulator, "AllowedManipulations", -1);
-        SetMemberIfExists(manipulator, "allowedManipulations", -1);
+        SetMemberIfExists(manipulator, "AllowedManipulations", 1);
+        SetMemberIfExists(manipulator, "allowedManipulations", 1);
         SetMemberIfExists(manipulator, "allowedInteractionTypes", -1);
         SetMemberIfExists(manipulator, "hostTransform", manipulator.transform);
         SetMemberIfExists(manipulator, "moveLerpTime", 0.001f);

@@ -28,7 +28,8 @@ import {
   createTheme,
 } from "@mui/material";
 
-import { Visibility, VisibilityOff } from "@mui/icons-material";
+import Visibility from "@mui/icons-material/Visibility";
+import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import Carousel from "react-material-ui-carousel";
 import { syncHxtendDoctorProfile } from "../../utils/hxtendClientSync";
 
@@ -176,6 +177,57 @@ function getUsers() {
   return users ? JSON.parse(users) : [];
 }
 
+const CARLOS_USER = {
+  id: "carlos-robles",
+  name: "Carlos Robles",
+  email: "crobles@hxtend.com",
+  password: "123456",
+  ruc: "123456789",
+  role: "admin",
+  photo: "/carlos-robles-profile.png",
+  createdAt: "2026-08-13T00:00:00.000Z",
+};
+
+const LEGACY_LOGIN_EMAILS = new Set([
+  "jm@jm.com",
+  "sarellano@mdconsgroup.com",
+]);
+
+const LEGACY_LOGIN_NAMES = new Set([
+  "juan manuel alcivar",
+  "santiago arellano",
+]);
+
+function normalizeLocalUsers(users = []) {
+  const filtered = users.filter((user) => {
+    const email = String(user?.email || "").trim().toLowerCase();
+    const name = String(user?.name || "").trim().toLowerCase();
+    return !LEGACY_LOGIN_EMAILS.has(email) && !LEGACY_LOGIN_NAMES.has(name);
+  });
+
+  const carlosIndex = filtered.findIndex(
+    (user) =>
+      String(user?.email || "").trim().toLowerCase() === CARLOS_USER.email ||
+      String(user?.id || "") === CARLOS_USER.id
+  );
+
+  if (carlosIndex >= 0) {
+    filtered[carlosIndex] = {
+      ...CARLOS_USER,
+      ...filtered[carlosIndex],
+      id: CARLOS_USER.id,
+      name: CARLOS_USER.name,
+      email: CARLOS_USER.email,
+      password: CARLOS_USER.password,
+      role: CARLOS_USER.role,
+      photo: filtered[carlosIndex].photo || CARLOS_USER.photo,
+    };
+    return filtered;
+  }
+
+  return [CARLOS_USER, ...filtered];
+}
+
 export default function SignInSide() {
   const route = useRouter();
 
@@ -201,20 +253,7 @@ export default function SignInSide() {
   React.useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const existingUsers = getUsers();
-
-    if (!existingUsers.find((u) => u.email === "sarellano@mdconsgroup.com")) {
-      const defaultAdmin = {
-        id: 1,
-        name: "Santiago Arellano",
-        email: "sarellano@mdconsgroup.com",
-        password: "123456",
-        ruc: "123456789",
-        role: "admin",
-        createdAt: new Date().toISOString(),
-      };
-      localStorage.setItem("users", JSON.stringify([defaultAdmin, ...existingUsers]));
-    }
+    localStorage.setItem("users", JSON.stringify(normalizeLocalUsers(getUsers())));
   }, []);
 
   const handleChange = (prop) => (event) => {
@@ -274,9 +313,10 @@ export default function SignInSide() {
       localStorage.setItem("session.ruc", userFound.ruc || "");
       localStorage.setItem("session.email", userFound.email);
       localStorage.setItem("session.role", userFound.role || "user");
+      localStorage.setItem("session.photo", userFound.photo || "");
 
       localStorage.setItem("session.user", JSON.stringify(userFound));
-      await syncHxtendDoctorProfile(userFound, localStorage.getItem("session.photo") || userFound.photo || "");
+      await syncHxtendDoctorProfile(userFound, userFound.photo || "");
 
       toast.success("Bienvenido " + userFound.name);
 

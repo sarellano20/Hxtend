@@ -21,7 +21,9 @@ import {
   Typography,
   createTheme,
 } from "@mui/material";
-import { PhotoCamera, Visibility, VisibilityOff } from "@mui/icons-material";
+import PhotoCamera from "@mui/icons-material/PhotoCamera";
+import Visibility from "@mui/icons-material/Visibility";
+import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import { syncHxtendDoctorProfile } from "../../utils/hxtendClientSync";
 
 const theme = createTheme({

@@ -167,79 +167,46 @@ namespace Unity.XR.XREAL.Samples.NetWork
         {
             while (CurState == ClientState.Connected)
             {
-                byte[] data = new byte[4];
-
-                int length;         // msg len
-                MessageType type;   // msg type
-                int receive = 0;    // receive len
-
-                IAsyncResult async = m_Stream.BeginRead(data, 0, data.Length, null, null);
-                while (!async.IsCompleted)
-                {
-                    yield return null;
-                }
-                try
-                {
-                    receive = m_Stream.EndRead(async);
-                }
-                catch (Exception ex)
+                byte[] header = new byte[4];
+                bool readSucceeded = false;
+                yield return ReadExactly(header, result => readSucceeded = result);
+                if (!readSucceeded)
                 {
                     CurState = ClientState.None;
-                    Debug.LogWarning("Receive msg package head erro:" + ex.Message);
-                    yield break;
-                }
-                if (receive < data.Length)
-                {
-                    CurState = ClientState.None;
-                    Debug.LogWarning("Receive msg package head erro");
                     yield break;
                 }
 
-                using (MemoryStream stream = new MemoryStream(data))
+                int length;
+                MessageType type;
+                using (MemoryStream stream = new MemoryStream(header))
+                using (BinaryReader binary = new BinaryReader(stream, Encoding.UTF8))
                 {
-                    BinaryReader binary = new BinaryReader(stream, Encoding.UTF8); // parase data using UTF-8
-                    try
-                    {
-                        length = binary.ReadUInt16();
-                        type = (MessageType)binary.ReadUInt16();
-                    }
-                    catch (Exception)
-                    {
-                        CurState = ClientState.None;
-                        Debug.LogWarning("Receive msg package head erro");
-                        yield break;
-                    }
+                    length = binary.ReadUInt16();
+                    type = (MessageType)binary.ReadUInt16();
                 }
 
+                if (length < 4)
+                {
+                    CurState = ClientState.None;
+                    Debug.LogWarning("Receive msg package length is invalid.");
+                    yield break;
+                }
+
+                byte[] data;
                 if (length - 4 > 0)
                 {
                     data = new byte[length - 4];
-                    async = m_Stream.BeginRead(data, 0, data.Length, null, null);
-                    while (!async.IsCompleted)
-                    {
-                        yield return null;
-                    }
-                    try
-                    {
-                        receive = m_Stream.EndRead(async);
-                    }
-                    catch (Exception ex)
+                    readSucceeded = false;
+                    yield return ReadExactly(data, result => readSucceeded = result);
+                    if (!readSucceeded)
                     {
                         CurState = ClientState.None;
-                        Debug.LogWarning("Receive msg package head erro:" + ex.Message);
-                        yield break;
-                    }
-                    if (receive < data.Length)
-                    {
-                        CurState = ClientState.None;
-                        Debug.LogWarning("Receive msg package head erro");
                         yield break;
                     }
                 }
                 else
                 {
                     data = new byte[0];
-                    receive = 0;
                 }
 
                 if (m_CallBacks.ContainsKey(type))
@@ -252,6 +219,70 @@ namespace Unity.XR.XREAL.Samples.NetWork
                     Debug.LogWarning("Did not regist the msg callback : " + type);
                 }
             }
+        }
+
+        private static IEnumerator ReadExactly(byte[] buffer, Action<bool> completed)
+        {
+            int offset = 0;
+            while (offset < buffer.Length)
+            {
+                if (CurState != ClientState.Connected || m_Stream == null)
+                {
+                    completed?.Invoke(false);
+                    yield break;
+                }
+
+                IAsyncResult async;
+                bool beginReadSucceeded = true;
+                try
+                {
+                    async = m_Stream.BeginRead(buffer, offset, buffer.Length - offset, null, null);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning("Receive msg package error: " + ex.Message);
+                    async = null;
+                    beginReadSucceeded = false;
+                }
+
+                if (!beginReadSucceeded)
+                {
+                    completed?.Invoke(false);
+                    yield break;
+                }
+
+                while (!async.IsCompleted)
+                    yield return null;
+
+                int received;
+                bool endReadSucceeded = true;
+                try
+                {
+                    received = m_Stream.EndRead(async);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning("Receive msg package error: " + ex.Message);
+                    received = 0;
+                    endReadSucceeded = false;
+                }
+
+                if (!endReadSucceeded)
+                {
+                    completed?.Invoke(false);
+                    yield break;
+                }
+
+                if (received <= 0)
+                {
+                    completed?.Invoke(false);
+                    yield break;
+                }
+
+                offset += received;
+            }
+
+            completed?.Invoke(true);
         }
 
         /// <summary> Writes a coroutine. </summary>
@@ -304,6 +335,8 @@ namespace Unity.XR.XREAL.Samples.NetWork
             }
 
             m_Port = port;
+            Received = true;
+            m_Timer = HEARTBEAT_TIME;
             // Connect service.
             NetworkCoroutine.Instance.StartCoroutine(ConnectCoroutine());
         }

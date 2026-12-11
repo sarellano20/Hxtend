@@ -15,17 +15,26 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
     public const string Feed1UrlKey = "HxtendPairingFeed1Url";
     public const string Feed2UrlKey = "HxtendPairingFeed2Url";
     public const string Feed3UrlKey = "HxtendPairingFeed3Url";
+    public const string Feed4UrlKey = "HxtendPairingFeed4Url";
+    public const string Feed5UrlKey = "HxtendPairingFeed5Url";
+    public const string Feed6UrlKey = "HxtendPairingFeed6Url";
+    public const string Feed7UrlKey = "HxtendPairingFeed7Url";
+    public const string Feed8UrlKey = "HxtendPairingFeed8Url";
     public const string HeartbeatUrlKey = "HxtendPairingHeartbeatUrl";
     public const string DisconnectUrlKey = "HxtendPairingDisconnectUrl";
     public const string DeviceIdKey = "HxtendPairingDeviceId";
     public const string DeviceNameKey = "HxtendPairingDeviceName";
+    public const string PairingServerIpKey = "HxtendPairingServerIp";
+    private const string DefaultMonitorFeedHost = "192.168.8.237";
+    private static readonly bool SkipQrScanOnGlasses = true;
+    private static readonly string[] LegacyFeedHosts = { "192.168.8.22", "192.168.8.237", "192.168.8.250", "192.168.66.93" };
 
     [Header("Device")]
-    public string deviceName = "XREAL Ultra 2";
+    public string deviceName = "HXTEND Glasses";
     public string deviceId = "";
 
     [Header("Fallback")]
-    public string boxIp = "192.168.8.221";
+    public string boxIp = "192.168.8.237";
     public int gatePort = 8765;
     public bool allowManualPairingButton = true;
 
@@ -34,6 +43,11 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
     public string feed1Url;
     public string feed2Url;
     public string feed3Url;
+    public string feed4Url;
+    public string feed5Url;
+    public string feed6Url;
+    public string feed7Url;
+    public string feed8Url;
     public string heartbeatUrl;
     public string disconnectUrl;
 
@@ -47,6 +61,7 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
     private WebCamTexture cameraTexture;
     private BarcodeReaderGeneric barcodeReader;
     private Coroutine heartbeatRoutine;
+    private Coroutine silentPairingRoutine;
     private bool pairingInProgress;
     private bool pairingSucceeded;
     private string lastPairingError;
@@ -66,33 +81,58 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         public string feed1Url;
         public string feed2Url;
         public string feed3Url;
+        public string feed4Url;
+        public string feed5Url;
+        public string feed6Url;
+        public string feed7Url;
+        public string feed8Url;
         public string heartbeatUrl;
         public string disconnectUrl;
     }
 
     public bool HasStoredPairing =>
         PlayerPrefs.GetInt(PairingCompletedKey, 0) == 1 &&
-        !string.IsNullOrWhiteSpace(PlayerPrefs.GetString(Feed1UrlKey, string.Empty));
+        HasAnyStoredFeed();
+
+    private static bool HasAnyStoredFeed()
+    {
+        for (int monitorIndex = 1; monitorIndex <= 8; monitorIndex++)
+        {
+            if (!string.IsNullOrWhiteSpace(GetStoredFeedUrl(monitorIndex, string.Empty)))
+                return true;
+        }
+
+        return false;
+    }
 
     private void Awake()
     {
         if (transform.parent == null)
             DontDestroyOnLoad(gameObject);
 
+        deviceName = HxtendXrealDeviceProfile.ResolveDeviceName(deviceName);
         if (string.IsNullOrWhiteSpace(deviceId))
-            deviceId = PlayerPrefs.GetString(DeviceIdKey, SystemInfo.deviceUniqueIdentifier);
+            deviceId = HxtendXrealDeviceProfile.ResolveDeviceId(
+                PlayerPrefs.GetString(DeviceIdKey, SystemInfo.deviceUniqueIdentifier));
 
+        EnsureStoredPairingMatchesConfiguredBox();
         RestoreStoredPairing();
     }
 
     private void OnEnable()
     {
+        EnsureStoredPairingMatchesConfiguredBox();
         RestoreStoredPairing();
     }
 
     private void OnDisable()
     {
         StopCamera();
+        if (silentPairingRoutine != null)
+        {
+            StopCoroutine(silentPairingRoutine);
+            silentPairingRoutine = null;
+        }
     }
 
     private void OnApplicationPause(bool paused)
@@ -108,9 +148,35 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
 
     public static string GetStoredFeedUrl(int monitorIndex, string fallbackUrl)
     {
-        string key = monitorIndex == 2 ? Feed2UrlKey : monitorIndex == 3 ? Feed3UrlKey : Feed1UrlKey;
+        string key = GetFeedUrlKey(monitorIndex);
         string value = PlayerPrefs.GetString(key, string.Empty);
-        return string.IsNullOrWhiteSpace(value) ? fallbackUrl : value;
+        string safeFallback = IsLegacyFixedFeedUrl(fallbackUrl, monitorIndex)
+            ? string.Empty
+            : (fallbackUrl ?? string.Empty);
+        // The dashboard now intentionally uses the direct 8001/8002 feeds for
+        // monitors 1 and 2. Only the old dashboard proxy URL is deprecated.
+        if (IsLegacyFixedFeedUrl(value, monitorIndex))
+            return safeFallback;
+
+        return string.IsNullOrWhiteSpace(value) ? safeFallback : value;
+    }
+
+    public static void SetStoredFeedUrl(int monitorIndex, string feedUrl)
+    {
+        string key = GetFeedUrlKey(monitorIndex);
+        string normalizedFeedUrl = NormalizeFeedUrlForMonitorIndex(monitorIndex, feedUrl) ?? string.Empty;
+        if (IsLegacyFixedFeedUrl(normalizedFeedUrl, monitorIndex))
+            normalizedFeedUrl = string.Empty;
+        if (string.Equals(PlayerPrefs.GetString(key, string.Empty), normalizedFeedUrl, StringComparison.Ordinal))
+            return;
+
+        PlayerPrefs.SetString(key, normalizedFeedUrl);
+        string feedHost = ExtractHost(normalizedFeedUrl);
+        if (monitorIndex <= 2 && !string.IsNullOrWhiteSpace(feedHost) &&
+            !IsLegacyFixedFeedUrl(normalizedFeedUrl, monitorIndex))
+            PlayerPrefs.SetString(PairingServerIpKey, feedHost);
+        PlayerPrefs.SetInt(PairingCompletedKey, 1);
+        PlayerPrefs.Save();
     }
 
     public static void ResetStoredPairing()
@@ -119,20 +185,59 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         PlayerPrefs.DeleteKey(Feed1UrlKey);
         PlayerPrefs.DeleteKey(Feed2UrlKey);
         PlayerPrefs.DeleteKey(Feed3UrlKey);
+        PlayerPrefs.DeleteKey(Feed4UrlKey);
+        PlayerPrefs.DeleteKey(Feed5UrlKey);
+        PlayerPrefs.DeleteKey(Feed6UrlKey);
+        PlayerPrefs.DeleteKey(Feed7UrlKey);
+        PlayerPrefs.DeleteKey(Feed8UrlKey);
         PlayerPrefs.DeleteKey(HeartbeatUrlKey);
         PlayerPrefs.DeleteKey(DisconnectUrlKey);
         PlayerPrefs.DeleteKey(DeviceIdKey);
         PlayerPrefs.DeleteKey(DeviceNameKey);
+        PlayerPrefs.DeleteKey(PairingServerIpKey);
         PlayerPrefs.Save();
+    }
+
+    private static string GetFeedUrlKey(int monitorIndex)
+    {
+        switch (Mathf.Clamp(monitorIndex, 1, 8))
+        {
+            case 8:
+                return Feed8UrlKey;
+            case 7:
+                return Feed7UrlKey;
+            case 6:
+                return Feed6UrlKey;
+            case 5:
+                return Feed5UrlKey;
+            case 4:
+                return Feed4UrlKey;
+            case 3:
+                return Feed3UrlKey;
+            case 2:
+                return Feed2UrlKey;
+            default:
+                return Feed1UrlKey;
+        }
     }
 
     public IEnumerator RunPairingIfNeeded(Transform parent, HxtendLanguageManager languageManager)
     {
+        EnsureStoredPairingMatchesConfiguredBox();
         RestoreStoredPairing();
         if (HasStoredPairing)
         {
             StartHeartbeat();
             BeginXrealConnectedReporting();
+            yield break;
+        }
+
+        if (SkipQrScanOnGlasses)
+        {
+            // Pair through the station endpoint without opening the camera or
+            // adding any QR UI. If the box is temporarily unavailable, keep
+            // retrying silently while the rest of the setup flow continues.
+            BeginSilentPairingRetry();
             yield break;
         }
 
@@ -216,7 +321,7 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         }
     }
 
-    private IEnumerator PairRoutine(string url)
+    private IEnumerator PairRoutine(string url, bool notifyErrors = true)
     {
         if (pairingInProgress)
             yield break;
@@ -230,7 +335,7 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
             if (request.result != UnityWebRequest.Result.Success)
             {
                 pairingInProgress = false;
-                NotifyError("Pairing failed: " + request.error);
+                ReportPairingFailure("Pairing failed: " + request.error, notifyErrors);
                 yield break;
             }
 
@@ -242,14 +347,14 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
             catch (Exception e)
             {
                 pairingInProgress = false;
-                NotifyError("Invalid pairing JSON: " + e.Message);
+                ReportPairingFailure("Invalid pairing JSON: " + e.Message, notifyErrors);
                 yield break;
             }
 
             if (response == null || !response.ok)
             {
                 pairingInProgress = false;
-                NotifyError("Pairing response was not OK.");
+                ReportPairingFailure("Pairing response was not OK.", notifyErrors);
                 yield break;
             }
 
@@ -259,6 +364,36 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         pairingInProgress = false;
     }
 
+    private void BeginSilentPairingRetry()
+    {
+        if (silentPairingRoutine == null && isActiveAndEnabled)
+            silentPairingRoutine = StartCoroutine(SilentPairingRetryRoutine());
+    }
+
+    private IEnumerator SilentPairingRetryRoutine()
+    {
+        while (!pairingSucceeded && isActiveAndEnabled)
+        {
+            yield return PairRoutine(BuildUrlWithDevice($"http://{boxIp}:{gatePort}/pair"), false);
+            if (!pairingSucceeded)
+                yield return new WaitForSecondsRealtime(3f);
+        }
+
+        silentPairingRoutine = null;
+    }
+
+    private void ReportPairingFailure(string message, bool notifyErrors)
+    {
+        if (notifyErrors)
+        {
+            NotifyError(message);
+            return;
+        }
+
+        lastPairingError = message;
+        Debug.LogWarning("[HxTend Pairing] Silent pairing attempt failed: " + message);
+    }
+
     private void ApplyPairing(PairResponse response)
     {
         isPaired = true;
@@ -266,9 +401,14 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         if (!string.IsNullOrWhiteSpace(response.deviceId)) deviceId = response.deviceId;
         if (!string.IsNullOrWhiteSpace(response.name)) deviceName = response.name;
 
-        feed1Url = response.feed1Url;
-        feed2Url = response.feed2Url;
+        feed1Url = SanitizeFeedUrlForSlot(1, response.feed1Url);
+        feed2Url = SanitizeFeedUrlForSlot(2, response.feed2Url);
         feed3Url = response.feed3Url;
+        feed4Url = response.feed4Url;
+        feed5Url = response.feed5Url;
+        feed6Url = response.feed6Url;
+        feed7Url = response.feed7Url;
+        feed8Url = response.feed8Url;
         heartbeatUrl = response.heartbeatUrl;
         disconnectUrl = response.disconnectUrl;
 
@@ -278,8 +418,14 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         PlayerPrefs.SetString(Feed1UrlKey, feed1Url ?? string.Empty);
         PlayerPrefs.SetString(Feed2UrlKey, feed2Url ?? string.Empty);
         PlayerPrefs.SetString(Feed3UrlKey, feed3Url ?? string.Empty);
+        PlayerPrefs.SetString(Feed4UrlKey, feed4Url ?? string.Empty);
+        PlayerPrefs.SetString(Feed5UrlKey, feed5Url ?? string.Empty);
+        PlayerPrefs.SetString(Feed6UrlKey, feed6Url ?? string.Empty);
+        PlayerPrefs.SetString(Feed7UrlKey, feed7Url ?? string.Empty);
+        PlayerPrefs.SetString(Feed8UrlKey, feed8Url ?? string.Empty);
         PlayerPrefs.SetString(HeartbeatUrlKey, heartbeatUrl ?? string.Empty);
         PlayerPrefs.SetString(DisconnectUrlKey, disconnectUrl ?? string.Empty);
+        PlayerPrefs.SetString(PairingServerIpKey, ResolvePairingServerIp(response));
         PlayerPrefs.Save();
 
         Debug.Log($"[HxTend QR] Device paired. Feed 1: {feed1Url} | Feed 2: {feed2Url}");
@@ -290,14 +436,146 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
 
     private void RestoreStoredPairing()
     {
-        feed1Url = PlayerPrefs.GetString(Feed1UrlKey, feed1Url);
-        feed2Url = PlayerPrefs.GetString(Feed2UrlKey, feed2Url);
+        feed1Url = SanitizeFeedUrlForSlot(1, PlayerPrefs.GetString(Feed1UrlKey, feed1Url));
+        feed2Url = SanitizeFeedUrlForSlot(2, PlayerPrefs.GetString(Feed2UrlKey, feed2Url));
         feed3Url = PlayerPrefs.GetString(Feed3UrlKey, feed3Url);
+        feed4Url = PlayerPrefs.GetString(Feed4UrlKey, feed4Url);
+        feed5Url = PlayerPrefs.GetString(Feed5UrlKey, feed5Url);
+        feed6Url = PlayerPrefs.GetString(Feed6UrlKey, feed6Url);
+        feed7Url = PlayerPrefs.GetString(Feed7UrlKey, feed7Url);
+        feed8Url = PlayerPrefs.GetString(Feed8UrlKey, feed8Url);
         heartbeatUrl = PlayerPrefs.GetString(HeartbeatUrlKey, heartbeatUrl);
         disconnectUrl = PlayerPrefs.GetString(DisconnectUrlKey, disconnectUrl);
         deviceId = PlayerPrefs.GetString(DeviceIdKey, string.IsNullOrWhiteSpace(deviceId) ? SystemInfo.deviceUniqueIdentifier : deviceId);
         deviceName = PlayerPrefs.GetString(DeviceNameKey, deviceName);
+        deviceName = HxtendXrealDeviceProfile.ResolveDeviceName(deviceName);
+        deviceId = HxtendXrealDeviceProfile.ResolveDeviceId(deviceId);
         isPaired = HasStoredPairing;
+    }
+
+    private void EnsureStoredPairingMatchesConfiguredBox()
+    {
+        if (PlayerPrefs.GetInt(PairingCompletedKey, 0) != 1)
+            return;
+
+        string configuredBoxIp = (boxIp ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(configuredBoxIp))
+            return;
+
+        string[] storedUrls =
+        {
+            PlayerPrefs.GetString(Feed1UrlKey, string.Empty),
+            PlayerPrefs.GetString(Feed2UrlKey, string.Empty),
+            PlayerPrefs.GetString(HeartbeatUrlKey, string.Empty),
+            PlayerPrefs.GetString(DisconnectUrlKey, string.Empty)
+        };
+
+        for (int i = 0; i < storedUrls.Length; i++)
+        {
+            if (i < 2 && IsLegacyFixedFeedUrl(storedUrls[i], i + 1))
+                continue;
+
+            string host = ExtractHost(storedUrls[i]);
+            if (string.IsNullOrWhiteSpace(host))
+                continue;
+
+            if (!string.Equals(host, configuredBoxIp, StringComparison.OrdinalIgnoreCase))
+            {
+                ResetStoredPairing();
+                return;
+            }
+        }
+
+        PlayerPrefs.SetString(PairingServerIpKey, configuredBoxIp);
+        PlayerPrefs.Save();
+    }
+
+    private string ResolvePairingServerIp(PairResponse response)
+    {
+        if (!string.IsNullOrWhiteSpace(response?.boxIp))
+            return response.boxIp.Trim();
+
+        string host = ExtractHost(response?.feed1Url);
+        return string.IsNullOrWhiteSpace(host) ? (boxIp ?? string.Empty).Trim() : host;
+    }
+
+    private static string ExtractHost(string url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            return string.Empty;
+
+        try
+        {
+            Uri uri = new Uri(url.Trim());
+            return uri.Host;
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
+    private static int ExtractPort(string url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            return 0;
+
+        try
+        {
+            Uri uri = new Uri(url.Trim());
+            return uri.Port;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
+    private static string NormalizeFeedUrlForMonitorIndex(int monitorIndex, string feedUrl)
+    {
+        return string.IsNullOrWhiteSpace(feedUrl) ? string.Empty : feedUrl.Trim();
+    }
+
+    private static string SanitizeFeedUrlForSlot(int monitorIndex, string feedUrl)
+    {
+        string normalized = string.IsNullOrWhiteSpace(feedUrl) ? string.Empty : feedUrl.Trim();
+        return IsLegacyFixedFeedUrl(normalized, monitorIndex) ? string.Empty : normalized;
+    }
+
+    private static bool IsLegacyFixedFeedUrl(string feedUrl, int monitorIndex)
+    {
+        if (monitorIndex != 1 && monitorIndex != 2 || string.IsNullOrWhiteSpace(feedUrl))
+            return false;
+
+        int legacyPort = monitorIndex == 1 ? 8001 : 8002;
+        if (feedUrl.IndexOf("/api/hxtend/feed?port=" + legacyPort,
+                           StringComparison.OrdinalIgnoreCase) >= 0)
+            return true;
+
+        try
+        {
+            Uri uri = new Uri(feedUrl.Trim());
+            return uri.AbsolutePath.IndexOf("/api/hxtend/feed", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                   uri.Query.IndexOf("port=" + legacyPort, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static bool IsLegacyFeedHost(string host)
+    {
+        if (string.IsNullOrWhiteSpace(host))
+            return false;
+
+        for (int i = 0; i < LegacyFeedHosts.Length; i++)
+        {
+            if (string.Equals(host, LegacyFeedHosts[i], StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
     }
 
     private string BuildUrlWithDevice(string baseUrl)
@@ -457,7 +735,7 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         previewOutline.effectColor = new Color32(75, 232, 244, 120);
         previewOutline.effectDistance = new Vector2(1f, -1f);
 
-        statusText = CreateText(pairingPanel, "Status", Translate(languageManager, "Point the XREAL camera at the QR code shown on the HxTend box."), 20f, FontStyles.Bold, new Vector2(0f, -210f), new Vector2(680f, 48f));
+        statusText = CreateText(pairingPanel, "Status", Translate(languageManager, "Point the HXTEND camera at the QR code shown on the HXTEND station."), 20f, FontStyles.Bold, new Vector2(0f, -210f), new Vector2(680f, 48f));
         statusText.alignment = TextAlignmentOptions.Center;
 
         if (allowManualPairingButton)

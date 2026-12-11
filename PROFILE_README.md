@@ -37,7 +37,7 @@ Unity + OpenXR + MRTK + Web Dashboard + Mixed Reality UX
 | Frontend | React, Next.js, realtime dashboards |
 | Interaction | Hand tracking, voice commands, spatial UI |
 | Systems | Git, Android builds, device-specific branches |
-| Creative Tech | AI workflows, prototypes, immersive product design | :
+| Creative Tech | AI workflows, prototypes, immersive product design |
 
 ## Direction
 

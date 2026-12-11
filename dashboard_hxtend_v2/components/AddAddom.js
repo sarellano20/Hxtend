@@ -4,7 +4,7 @@ import {
     CardContent,
     Stack,
 } from "@mui/material";
-import { Add, DesktopWindowsOutlined, HelpOutline } from "@mui/icons-material";
+import Add from "@mui/icons-material/Add";
 export const AddAddom = (data) => {
     return (
         <Card

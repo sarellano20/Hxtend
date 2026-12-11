@@ -60,7 +60,7 @@ public sealed class HxtendVoiceListeningIndicator : MonoBehaviour
     {
         listening = value;
         if (statusText != null)
-            statusText.text = value ? "Listening" : "Waiting for voice";
+            statusText.text = value ? "Speak now" : "Preparing microphone";
     }
 
     public void Configure(RectTransform[] indicatorBars, TMP_Text label)

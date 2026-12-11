@@ -36,8 +36,87 @@ const io = new Server(server, {
 // ===== MULTIPLES DISPOSITIVOS =====
 let xrealDevices = {};
 
+function normalizeXrealIdentity(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^unity-xreal-/, "")
+    .replace(/^xreal-/, "");
+}
+
+function xrealIdentityCandidates(data = {}) {
+  return [
+    data.socketId,
+    data.deviceId,
+    data.id,
+    data.serialNumber,
+    data.macAddress,
+    data.udid,
+  ]
+    .map(normalizeXrealIdentity)
+    .filter(Boolean);
+}
+
+function hasStableXrealIdentity(data = {}) {
+  const explicitIdentity = [
+    data.deviceId,
+    data.serialNumber,
+    data.macAddress,
+    data.udid,
+  ].some((value) => normalizeXrealIdentity(value));
+  const socketId = String(data.socketId || "").trim().toLowerCase();
+
+  // Unity profiles use unity-xreal-* as a stable alias. HTTP ids are
+  // generated for anonymous callers and must not prevent same-device merge.
+  return explicitIdentity || socketId.startsWith("unity-xreal-");
+}
+
+function isStableXrealSocketId(value) {
+  return String(value || "").trim().toLowerCase().startsWith("unity-xreal-");
+}
+
+function sameXrealDevice(first, second) {
+  const firstIds = xrealIdentityCandidates(first);
+  const secondIds = xrealIdentityCandidates(second);
+  if (firstIds.some((id) => secondIds.includes(id))) return true;
+
+  const firstName = normalizeXrealIdentity(first?.deviceName || first?.name);
+  const secondName = normalizeXrealIdentity(second?.deviceName || second?.name);
+  if (!firstName || firstName !== secondName) return false;
+
+  // The connection reporter and the Unity heartbeat can publish the same
+  // Beam through different transport identities. The configured dashboard
+  // name is the user-facing identity, so one name must render as one card.
+  // Separate Beam Pros should be given separate profile names.
+  return true;
+}
+
+function uniqueXrealDevices() {
+  const unique = [];
+  Object.values(xrealDevices).forEach((device) => {
+    const matchIndex = unique.findIndex((entry) => sameXrealDevice(entry, device));
+    const previous = matchIndex >= 0 ? unique[matchIndex] : null;
+    const connected =
+      typeof device?.connected === "boolean"
+        ? device.connected
+        : typeof previous?.connected === "boolean"
+        ? previous.connected
+        : false;
+    const merged = {
+      ...(previous || {}),
+      ...device,
+      monitorLayout: device.monitorLayout || previous?.monitorLayout || null,
+      connected,
+      status: connected ? 1 : 0,
+    };
+    if (matchIndex >= 0) unique[matchIndex] = merged;
+    else unique.push(merged);
+  });
+  return unique;
+}
+
 function emitXrealDevices() {
-  const devices = Object.values(xrealDevices);
+  const devices = uniqueXrealDevices();
 
   io.emit("xreal_status_changed", {
     status: "ok",
@@ -46,10 +125,34 @@ function emitXrealDevices() {
 }
 
 function updateXrealDevice(socketId, data = {}) {
-  const current = xrealDevices[socketId] || {};
+  const matchingSocketIds = Object.keys(xrealDevices).filter(
+    (candidate) =>
+      candidate !== socketId &&
+      sameXrealDevice(xrealDevices[candidate], data)
+  );
+  const stableMatch = matchingSocketIds.find(
+    (candidate) =>
+      isStableXrealSocketId(candidate) ||
+      hasStableXrealIdentity(xrealDevices[candidate])
+  );
+  const canonicalSocketId =
+    stableMatch && !hasStableXrealIdentity(data) ? stableMatch : socketId;
+  const current = matchingSocketIds.reduce(
+    (merged, candidate) => ({ ...merged, ...(xrealDevices[candidate] || {}) }),
+    { ...(xrealDevices[canonicalSocketId] || {}), ...(xrealDevices[socketId] || {}) }
+  );
 
-  xrealDevices[socketId] = {
-    socketId,
+  // Collapse every alias found in this update, not only the first one. This
+  // repairs duplicates left by older reporters while preserving separate
+  // Beam Pros when their stable identities differ.
+  matchingSocketIds.forEach((candidate) => {
+    if (candidate !== canonicalSocketId) delete xrealDevices[candidate];
+  });
+  if (canonicalSocketId !== socketId) delete xrealDevices[socketId];
+
+  xrealDevices[canonicalSocketId] = {
+    socketId: canonicalSocketId,
+    deviceId: data.deviceId || current.deviceId || "",
     connected: true,
     deviceName: data.deviceName || current.deviceName || "HXTEND Glasses",
     battery: Number(data.battery ?? current.battery ?? 0),
@@ -57,11 +160,12 @@ function updateXrealDevice(socketId, data = {}) {
     lastSeen: Date.now(),
     status: 1,
     devicetype: "holo",
-    id: socketId,
+    id: canonicalSocketId,
     name: data.deviceName || current.deviceName || "HXTEND Glasses",
+    monitorLayout: data.monitorLayout || current.monitorLayout || null,
   };
 
-  console.log("Updated xrealDevices:", xrealDevices);
+  console.log("Updated xrealDevices:", uniqueXrealDevices());
   emitXrealDevices();
 }
 
@@ -111,7 +215,7 @@ app.get("/", (req, res) => {
 app.get("/xreal/status", (req, res) => {
   cleanDisconnectedDevices();
 
-  const devices = Object.values(xrealDevices);
+  const devices = uniqueXrealDevices();
 
   console.log("GET /xreal/status ->", devices);
 
@@ -129,7 +233,7 @@ app.post("/xreal/connect", (req, res) => {
 
   res.json({
     status: "ok",
-    data: Object.values(xrealDevices),
+    data: uniqueXrealDevices(),
   });
 });
 
@@ -148,7 +252,7 @@ app.post("/xreal/status-update", (req, res) => {
 
   res.json({
     status: "ok",
-    data: Object.values(xrealDevices),
+    data: uniqueXrealDevices(),
   });
 });
 
@@ -169,11 +273,11 @@ app.post("/xreal/disconnect", (req, res) => {
 
   res.json({
     status: "ok",
-    data: Object.values(xrealDevices),
+    data: uniqueXrealDevices(),
   });
 });
 
-const PORT = 8000;
+const PORT = Number(process.env.HXTEND_REALTIME_PORT || process.env.NEXT_PUBLIC_HXTEND_REALTIME_PORT || 8000);
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`Realtime server running on http://0.0.0.0:${PORT}`);

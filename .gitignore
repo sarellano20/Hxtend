@@ -65,3 +65,14 @@ crashlytics-build.properties
 **/.env
 **/.env.*
 !**/.env.example
+
+# Ignore generated Next.js output variants
+**/.next*/
+
+# Large local dashboard exports
+/dashboard_hxtend_v2.zip
+/dashboard_hxtend_v2.rar
+
+# Local development private keys and runtime logs
+**/auto.key
+*.log

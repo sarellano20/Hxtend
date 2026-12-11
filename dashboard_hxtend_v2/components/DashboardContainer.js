@@ -18,12 +18,11 @@ import {
 import MuiAppBar from "@mui/material/AppBar";
 import Image from "next/image";
 import MenuIcon from "@mui/icons-material/Menu";
-import {
-  Call,
-  Fullscreen,
-  Logout,
-  PersonOutline,
-} from "@mui/icons-material";
+import Call from "@mui/icons-material/Call";
+import Fullscreen from "@mui/icons-material/Fullscreen";
+import Groups from "@mui/icons-material/Groups";
+import Logout from "@mui/icons-material/Logout";
+import PersonOutline from "@mui/icons-material/PersonOutline";
 import { useRouter } from "next/router";
 import Head from "next/head";
 import { renderMainListItems } from "./listItems";
@@ -34,6 +33,50 @@ const collapsedWidth = 78;
 const topBarOuterHeight = 92;
 const topBarInnerHeight = 68;
 const pageGap = 16;
+const hxtendBlue = "#1f7ed6";
+
+function getBrowserLocalStorage() {
+  if (typeof window === "undefined" || !window.localStorage) return null;
+
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function getLocalStorageItem(key) {
+  const storage = getBrowserLocalStorage();
+  if (!storage) return "";
+
+  try {
+    return storage.getItem(key) || "";
+  } catch {
+    return "";
+  }
+}
+
+function setLocalStorageItem(key, value) {
+  const storage = getBrowserLocalStorage();
+  if (!storage) return;
+
+  try {
+    storage.setItem(key, value);
+  } catch {
+    // Storage can be disabled in embedded browsers.
+  }
+}
+
+function removeLocalStorageItem(key) {
+  const storage = getBrowserLocalStorage();
+  if (!storage) return;
+
+  try {
+    storage.removeItem(key);
+  } catch {
+    // Storage can be disabled in embedded browsers.
+  }
+}
 
 const AppBar = styled(MuiAppBar, {
   shouldForwardProp: (prop) =>
@@ -65,8 +108,7 @@ const DesktopDrawer = styled(MuiDrawerBase, {
     whiteSpace: "nowrap",
     boxSizing: "border-box",
     border: "none",
-    background:
-      "linear-gradient(180deg, #0b1736 0%, #10214f 45%, #1d4ed8 100%)",
+    background: hxtendBlue,
     color: "#ffffff",
     boxShadow: "0 18px 45px rgba(15,23,42,0.20)",
     transition: theme.transitions.create("width", {
@@ -80,22 +122,22 @@ function getSessionUser() {
   if (typeof window === "undefined") return null;
 
   try {
-    const sessionUser = localStorage.getItem("session.user");
-    const photo = localStorage.getItem("session.photo");
+    const sessionUser = getLocalStorageItem("session.user");
+    const photo = getLocalStorageItem("session.photo");
 
     if (sessionUser) {
       const parsed = JSON.parse(sessionUser);
       return {
         ...parsed,
-        photo: photo || "",
+        photo: photo || parsed.photo || parsed.image_url || "",
       };
     }
 
-    const id = localStorage.getItem("session.id");
-    const name = localStorage.getItem("session.name");
-    const email = localStorage.getItem("session.email");
-    const ruc = localStorage.getItem("session.ruc");
-    const role = localStorage.getItem("session.role");
+    const id = getLocalStorageItem("session.id");
+    const name = getLocalStorageItem("session.name");
+    const email = getLocalStorageItem("session.email");
+    const ruc = getLocalStorageItem("session.ruc");
+    const role = getLocalStorageItem("session.role");
 
     if (!id || !name || !email) return null;
 
@@ -153,7 +195,7 @@ export const DashboardContainer = () => {
     };
 
     syncSession();
-    setLanguage(localStorage.getItem("hxtend.language") || "en-US");
+    setLanguage(getLocalStorageItem("hxtend.language") || "en-US");
 
     const handleHxtendLanguageChanged = (event) => {
       if (event?.detail) setLanguage(event.detail);
@@ -161,7 +203,7 @@ export const DashboardContainer = () => {
 
     window.addEventListener("storage", syncSession);
     window.addEventListener("hxtend-language-changed", handleHxtendLanguageChanged);
-    const interval = setInterval(syncSession, 1000);
+    const interval = setInterval(syncSession, 10000);
 
     return () => {
       window.removeEventListener("storage", syncSession);
@@ -173,7 +215,7 @@ export const DashboardContainer = () => {
   const handleLanguageChange = async (event) => {
     const nextLanguage = event.target.value;
     setLanguage(nextLanguage);
-    localStorage.setItem("hxtend.language", nextLanguage);
+    setLocalStorageItem("hxtend.language", nextLanguage);
 
     if (typeof window !== "undefined" && window.__HXTEND_SET_LANGUAGE__) {
       await window.__HXTEND_SET_LANGUAGE__(nextLanguage);
@@ -215,26 +257,31 @@ export const DashboardContainer = () => {
     }
   };
 
-  const goToProfile = async () => {
+  const goToProfile = () => {
     handleClose();
-    await router.push("/profile");
+    router.push("/profile");
   };
 
-  const goToContactUs = async () => {
+  const goToProfiles = () => {
     handleClose();
-    await router.push("/contact-us");
+    router.push("/profiles");
+  };
+
+  const goToContactUs = () => {
+    handleClose();
+    router.push("/contact-us");
   };
 
   const handleLogout = async () => {
     handleClose();
 
-    localStorage.removeItem("session.id");
-    localStorage.removeItem("session.name");
-    localStorage.removeItem("session.ruc");
-    localStorage.removeItem("session.email");
-    localStorage.removeItem("session.role");
-    localStorage.removeItem("session.user");
-    localStorage.removeItem("session.photo");
+    removeLocalStorageItem("session.id");
+    removeLocalStorageItem("session.name");
+    removeLocalStorageItem("session.ruc");
+    removeLocalStorageItem("session.email");
+    removeLocalStorageItem("session.role");
+    removeLocalStorageItem("session.user");
+    removeLocalStorageItem("session.photo");
 
     window.dispatchEvent(new Event("storage"));
     await router.replace("/login");
@@ -417,8 +464,8 @@ export const DashboardContainer = () => {
             sx={{
               height: { xs: 60, sm: `${topBarInnerHeight}px` },
               borderRadius: { xs: "18px", sm: "22px" },
-              background: "rgba(255,255,255,0.88)",
-              backdropFilter: "blur(18px)",
+              background: "#ffffff",
+              backdropFilter: "none",
               border: "1px solid rgba(148,163,184,0.14)",
               boxShadow: "0 14px 35px rgba(15,23,42,0.08)",
               display: "flex",
@@ -546,8 +593,7 @@ export const DashboardContainer = () => {
                       width: { xs: 38, sm: 42 },
                       height: { xs: 38, sm: 42 },
                       fontWeight: 700,
-                      background:
-                        "linear-gradient(135deg, #2563eb 0%, #0f172a 100%)",
+                      background: "#2563eb",
                       boxShadow: "0 10px 20px rgba(37,99,235,0.22)",
                       fontSize: { xs: "0.95rem", sm: "1rem" },
                     }}
@@ -639,6 +685,20 @@ export const DashboardContainer = () => {
                   My account
                 </MenuItem>
 
+                <MenuItem onClick={goToProfiles} sx={{ py: 1.4, gap: 1.5 }}>
+                  <Avatar
+                    sx={{
+                      width: 34,
+                      height: 34,
+                      bgcolor: "rgba(37,99,235,0.10)",
+                      color: "#2563eb",
+                    }}
+                  >
+                    <Groups fontSize="small" />
+                  </Avatar>
+                  Profiles
+                </MenuItem>
+
                 <MenuItem onClick={goToContactUs} sx={{ py: 1.4, gap: 1.5 }}>
                   <Avatar
                     sx={{
@@ -699,8 +759,7 @@ export const DashboardContainer = () => {
               maxWidth: "85vw",
               boxSizing: "border-box",
               border: "none",
-              background:
-                "linear-gradient(180deg, #0b1736 0%, #10214f 45%, #1d4ed8 100%)",
+              background: hxtendBlue,
               color: "#ffffff",
               boxShadow: "0 18px 45px rgba(15,23,42,0.20)",
             },

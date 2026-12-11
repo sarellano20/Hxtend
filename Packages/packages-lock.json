@@ -1,5 +1,22 @@
 {
   "dependencies": {
+    "com.coplaydev.unity-mcp": {
+      "version": "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#main",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.imageconversion": "1.0.0",
+        "com.unity.modules.physics": "1.0.0",
+        "com.unity.modules.physics2d": "1.0.0",
+        "com.unity.modules.uielements": "1.0.0",
+        "com.unity.modules.screencapture": "1.0.0",
+        "com.unity.modules.unitywebrequest": "1.0.0",
+        "com.unity.nuget.newtonsoft-json": "3.0.2",
+        "com.unity.test-framework": "1.1.31"
+      },
+      "hash": "81542a7e86292b5c4c21b1782c5af23b567f45ce"
+    },
     "com.itisnajim.socketiounity": {
       "version": "https://github.com/itisnajim/SocketIOUnity.git",
       "depth": 0,
@@ -233,6 +250,17 @@
         "com.unity.modules.imgui": "1.0.0"
       }
     },
+    "com.unity.webrtc": {
+      "version": "3.0.0-pre.8",
+      "depth": 0,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.modules.audio": "1.0.0",
+        "com.unity.editorcoroutines": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0"
+      },
+      "url": "https://packages.unity.com"
+    },
     "com.unity.xr.arcore": {
       "version": "5.1.4",
       "depth": 0,
@@ -314,7 +342,7 @@
     },
     "com.unity.xr.management": {
       "version": "4.4.1",
-      "depth": 1,
+      "depth": 0,
       "source": "registry",
       "dependencies": {
         "com.unity.modules.vr": "1.0.0",
@@ -337,16 +365,16 @@
       "url": "https://packages.unity.com"
     },
     "com.xreal.xr": {
-      "version": "file:/Users/mariotubaysuaez/Downloads/com.xreal.xr.tar.gz",
+      "version": "file:../../com.xreal.xr",
       "depth": 0,
-      "source": "local-tarball",
+      "source": "local",
       "dependencies": {
         "com.unity.xr.management": "4.4.1",
         "com.unity.xr.core-utils": "2.2.0"
       }
     },
     "org.mixedrealitytoolkit.accessibility": {
-      "version": "file:../../../org.mixedrealitytoolkit.accessibility",
+      "version": "file:../../org.mixedrealitytoolkit.accessibility",
       "depth": 0,
       "source": "local",
       "dependencies": {
@@ -356,7 +384,7 @@
       }
     },
     "org.mixedrealitytoolkit.audio": {
-      "version": "file:../../../org.mixedrealitytoolkit.audio",
+      "version": "file:../../org.mixedrealitytoolkit.audio",
       "depth": 0,
       "source": "local",
       "dependencies": {
@@ -364,7 +392,7 @@
       }
     },
     "org.mixedrealitytoolkit.core": {
-      "version": "file:../../../org.mixedrealitytoolkit.core",
+      "version": "file:../../org.mixedrealitytoolkit.core",
       "depth": 0,
       "source": "local",
       "dependencies": {
@@ -374,7 +402,7 @@
       }
     },
     "org.mixedrealitytoolkit.data": {
-      "version": "file:../../../org.mixedrealitytoolkit.data",
+      "version": "file:../../org.mixedrealitytoolkit.data",
       "depth": 0,
       "source": "local",
       "dependencies": {
@@ -384,7 +412,7 @@
       }
     },
     "org.mixedrealitytoolkit.diagnostics": {
-      "version": "file:../../../org.mixedrealitytoolkit.diagnostics",
+      "version": "file:../../org.mixedrealitytoolkit.diagnostics",
       "depth": 0,
       "source": "local",
       "dependencies": {
@@ -393,7 +421,7 @@
       }
     },
     "org.mixedrealitytoolkit.extendedassets": {
-      "version": "file:../../../org.mixedrealitytoolkit.extendedassets",
+      "version": "file:../../org.mixedrealitytoolkit.extendedassets",
       "depth": 0,
       "source": "local",
       "dependencies": {
@@ -401,7 +429,7 @@
       }
     },
     "org.mixedrealitytoolkit.input": {
-      "version": "file:../../../org.mixedrealitytoolkit.input",
+      "version": "file:../../org.mixedrealitytoolkit.input",
       "depth": 0,
       "source": "local",
       "dependencies": {
@@ -415,7 +443,7 @@
       }
     },
     "org.mixedrealitytoolkit.spatialmanipulation": {
-      "version": "file:../../../org.mixedrealitytoolkit.spatialmanipulation",
+      "version": "file:../../org.mixedrealitytoolkit.spatialmanipulation",
       "depth": 0,
       "source": "local",
       "dependencies": {
@@ -426,7 +454,7 @@
       }
     },
     "org.mixedrealitytoolkit.standardassets": {
-      "version": "file:../../../org.mixedrealitytoolkit.standardassets",
+      "version": "file:../../org.mixedrealitytoolkit.standardassets",
       "depth": 0,
       "source": "local",
       "dependencies": {
@@ -434,7 +462,7 @@
       }
     },
     "org.mixedrealitytoolkit.tools": {
-      "version": "file:../../../org.mixedrealitytoolkit.tools",
+      "version": "file:../../org.mixedrealitytoolkit.tools",
       "depth": 0,
       "source": "local",
       "dependencies": {
@@ -442,7 +470,7 @@
       }
     },
     "org.mixedrealitytoolkit.uxcomponents": {
-      "version": "file:../../../org.mixedrealitytoolkit.uxcomponents",
+      "version": "file:../../org.mixedrealitytoolkit.uxcomponents",
       "depth": 0,
       "source": "local",
       "dependencies": {
@@ -454,7 +482,7 @@
       }
     },
     "org.mixedrealitytoolkit.uxcomponents.noncanvas": {
-      "version": "file:../../../org.mixedrealitytoolkit.uxcomponents.noncanvas",
+      "version": "file:../../org.mixedrealitytoolkit.uxcomponents.noncanvas",
       "depth": 0,
       "source": "local",
       "dependencies": {
@@ -464,7 +492,7 @@
       }
     },
     "org.mixedrealitytoolkit.uxcore": {
-      "version": "file:../../../org.mixedrealitytoolkit.uxcore",
+      "version": "file:../../org.mixedrealitytoolkit.uxcore",
       "depth": 0,
       "source": "local",
       "dependencies": {
@@ -476,7 +504,7 @@
       }
     },
     "org.mixedrealitytoolkit.windowsspeech": {
-      "version": "file:../../../org.mixedrealitytoolkit.windowsspeech",
+      "version": "file:../../org.mixedrealitytoolkit.windowsspeech",
       "depth": 0,
       "source": "local",
       "dependencies": {

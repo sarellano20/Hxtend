@@ -41,7 +41,6 @@ public sealed class HxtendRuntimeSceneOptimizer : MonoBehaviour
         yield return null;
 
         CollapseDuplicateProcessorPanels();
-        DisableInactiveCanvasesNamed("EyeMaxProcessorPanel");
 
         yield return null;
         yield return Resources.UnloadUnusedAssets();
@@ -50,38 +49,42 @@ public sealed class HxtendRuntimeSceneOptimizer : MonoBehaviour
     private static void CollapseDuplicateProcessorPanels()
     {
         GameObject[] panels = FindObjectsByName("EyeMaxProcessorPanel");
+        GameObject keep = null;
         for (int i = 0; i < panels.Length; i++)
         {
             GameObject panel = panels[i];
             if (panel == null)
                 continue;
 
-            if (!panel.activeInHierarchy)
+            if (keep == null || (!IsUnderProcessorHandMenu(keep) && IsUnderProcessorHandMenu(panel)))
             {
-                Destroy(panel);
-                continue;
+                keep = panel;
             }
-
-            panel.SetActive(false);
         }
+
+        HxtendProcessorHandMenu menu = FindObjectOfType<HxtendProcessorHandMenu>(true);
+        if (keep != null && menu != null && !IsUnderProcessorHandMenu(keep))
+            keep.transform.SetParent(menu.transform, false);
+
+        for (int i = 0; i < panels.Length; i++)
+        {
+            GameObject panel = panels[i];
+            if (panel == null || panel == keep)
+                continue;
+
+            Destroy(panel);
+        }
+
+        if (keep != null)
+            keep.SetActive(false);
+
+        // Visibility is owned by HxtendProcessorHandMenu/dashboard commands. This pass removes
+        // duplicate panels and prevents a scene-authored panel from appearing detached at startup.
     }
 
-    private static void DisableInactiveCanvasesNamed(string objectName)
+    private static bool IsUnderProcessorHandMenu(GameObject panel)
     {
-        GameObject[] objects = FindObjectsByName(objectName);
-        for (int i = 0; i < objects.Length; i++)
-        {
-            GameObject target = objects[i];
-            if (target == null || target.activeInHierarchy)
-                continue;
-
-            Canvas[] canvases = target.GetComponentsInChildren<Canvas>(true);
-            for (int c = 0; c < canvases.Length; c++)
-            {
-                if (canvases[c] != null)
-                    canvases[c].enabled = false;
-            }
-        }
+        return panel != null && panel.GetComponentInParent<HxtendProcessorHandMenu>(true) != null;
     }
 
     private static GameObject[] FindObjectsByName(string objectName)

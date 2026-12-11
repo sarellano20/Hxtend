@@ -1,12 +1,9 @@
 import * as React from "react";
-import {
-  ArrowBackIos,
-  CheckCircleRounded,
-  DeleteOutline,
-  PhotoCamera,
-  Monitor,
-  WorkspacePremium,
-} from "@mui/icons-material";
+import ArrowBackIos from "@mui/icons-material/ArrowBackIos";
+import CheckCircleRounded from "@mui/icons-material/CheckCircleRounded";
+import Monitor from "@mui/icons-material/Monitor";
+import PhotoCamera from "@mui/icons-material/PhotoCamera";
+import WorkspacePremium from "@mui/icons-material/WorkspacePremium";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import {
   Avatar,
@@ -34,7 +31,6 @@ import toast, { Toaster } from "react-hot-toast";
 import { syncHxtendDoctorProfile } from "../../utils/hxtendClientSync";
 
 const USER_DASHBOARD_CONFIG_URL = "/api/user/dashboard-config";
-const HXTEND_PROFILES_URL = "/api/hxtend/profiles";
 
 const PLANS = {
   basic: {
@@ -52,12 +48,12 @@ const PLANS = {
   },
   pro4: {
     id: "pro4",
-    name: "Pro 4 Monitors",
-    monitors: 4,
+    name: "Pro Plan",
+    monitors: 2,
     price: "$79",
-    description: "Unlock 4 simultaneous monitors and improve your workspace.",
+    description: "Advanced controls for the two-monitor XR workflow.",
     features: [
-      "4 active monitors",
+      "2 active monitors",
       "Priority streaming",
       "Remote access",
       "Training included",
@@ -65,12 +61,12 @@ const PLANS = {
   },
   ultra6: {
     id: "ultra6",
-    name: "Ultra 6 Monitors",
-    monitors: 6,
+    name: "Ultra Plan",
+    monitors: 2,
     price: "$129",
-    description: "Maximum multitasking power for advanced monitor setups.",
+    description: "Maximum support and remote access for the two-monitor setup.",
     features: [
-      "6 active monitors",
+      "2 active monitors",
       "Premium streaming",
       "Remote access",
       "24/7 support",
@@ -138,7 +134,14 @@ function getSessionUser() {
 
   try {
     const sessionUser = localStorage.getItem("session.user");
-    if (sessionUser) return JSON.parse(sessionUser);
+    const photo = localStorage.getItem("session.photo");
+    if (sessionUser) {
+      const parsed = JSON.parse(sessionUser);
+      return {
+        ...parsed,
+        photo: photo || parsed.photo || parsed.image_url || "",
+      };
+    }
 
     const id = localStorage.getItem("session.id");
     const name = localStorage.getItem("session.name");
@@ -162,48 +165,14 @@ function getSessionUser() {
 }
 
 function createMonitorLayoutForPlan(planId) {
-  if (planId === "pro4") {
-    return [
-      { id: "monitor-1", title: "Main Monitor", locked: false },
-      { id: "monitor-2", title: "Second Monitor", locked: false },
-      { id: "monitor-3", title: "Third Monitor", locked: false },
-      { id: "monitor-4", title: "Fourth Monitor", locked: false },
-    ];
-  }
-
-  if (planId === "ultra6") {
-    return [
-      { id: "monitor-1", title: "Main Monitor", locked: false },
-      { id: "monitor-2", title: "Second Monitor", locked: false },
-      { id: "monitor-3", title: "Third Monitor", locked: false },
-      { id: "monitor-4", title: "Fourth Monitor", locked: false },
-      { id: "monitor-5", title: "Fifth Monitor", locked: false },
-      { id: "monitor-6", title: "Sixth Monitor", locked: false },
-    ];
-  }
-
   return [
     { id: "monitor-1", title: "Main Monitor", locked: false },
     { id: "monitor-2", title: "Second Monitor", locked: false },
-    { id: "monitor-3", title: "Third Monitor", locked: true },
   ];
 }
 
 function sanitizeProcessorsByPlan(processors = {}, planId) {
-  const allowedByPlan = {
-    basic: ["monitor-1", "monitor-2"],
-    pro4: ["monitor-1", "monitor-2", "monitor-3", "monitor-4"],
-    ultra6: [
-      "monitor-1",
-      "monitor-2",
-      "monitor-3",
-      "monitor-4",
-      "monitor-5",
-      "monitor-6",
-    ],
-  };
-
-  const allowed = new Set(allowedByPlan[planId] || allowedByPlan.basic);
+  const allowed = new Set(["monitor-1", "monitor-2"]);
   return Object.fromEntries(
     Object.entries(processors).filter(([key]) => allowed.has(key))
   );
@@ -264,8 +233,6 @@ export default function Profile() {
   const [photo, setPhoto] = React.useState("");
   const [mounted, setMounted] = React.useState(false);
   const [currentUser, setCurrentUser] = React.useState(null);
-  const [doctorProfiles, setDoctorProfiles] = React.useState([]);
-  const [profileToDelete, setProfileToDelete] = React.useState(null);
 
   const [planId, setPlanId] = React.useState("basic");
   const [planModalOpen, setPlanModalOpen] = React.useState(false);
@@ -282,7 +249,7 @@ export default function Profile() {
     setEmail(localStorage.getItem("session.email") || "");
     setRuc(localStorage.getItem("session.ruc") || "");
     setName(localStorage.getItem("session.name") || "Monitor User");
-    setPhoto(localStorage.getItem("session.photo") || "");
+    setPhoto(localStorage.getItem("session.photo") || session?.photo || "");
   }, []);
 
   React.useEffect(() => {
@@ -303,64 +270,6 @@ export default function Profile() {
 
     loadPlan();
   }, [currentUser]);
-
-  const loadDoctorProfiles = React.useCallback(async () => {
-    try {
-      const response = await fetch(HXTEND_PROFILES_URL, {
-        cache: "no-store",
-        headers: { "Cache-Control": "no-cache" },
-      });
-      const data = await response.json();
-
-      if (!response.ok || !data?.ok) {
-        throw new Error(data?.message || "Could not load profiles");
-      }
-
-      setDoctorProfiles(Array.isArray(data.profiles) ? data.profiles : []);
-    } catch (error) {
-      console.log("loadDoctorProfiles error:", error);
-    }
-  }, []);
-
-  React.useEffect(() => {
-    if (!mounted) return;
-    loadDoctorProfiles();
-  }, [mounted, loadDoctorProfiles]);
-
-  const deleteDoctorProfile = async () => {
-    if (!profileToDelete?.id) return;
-
-    try {
-      const response = await fetch(
-        `${HXTEND_PROFILES_URL}?id=${encodeURIComponent(profileToDelete.id)}`,
-        {
-          method: "DELETE",
-          headers: { "Cache-Control": "no-cache" },
-        }
-      );
-      const data = await response.json();
-
-      if (!response.ok || !data?.ok) {
-        throw new Error(data?.message || "Could not delete profile");
-      }
-
-      setDoctorProfiles(Array.isArray(data.profiles) ? data.profiles : []);
-
-      const users = JSON.parse(localStorage.getItem("users") || "[]");
-      const filteredUsers = users.filter(
-        (item) =>
-          String(item.id) !== String(profileToDelete.id) &&
-          String(item.email || "") !== String(profileToDelete.email || "")
-      );
-      localStorage.setItem("users", JSON.stringify(filteredUsers));
-
-      toast.success("Profile deleted");
-      setProfileToDelete(null);
-    } catch (error) {
-      console.log("deleteDoctorProfile error:", error);
-      toast.error("Could not delete profile");
-    }
-  };
 
   const handlePhotoChange = (event) => {
     const file = event.target.files?.[0];
@@ -495,7 +404,7 @@ export default function Profile() {
         ]
       : planId === "pro4"
       ? [
-          "Up to 4 monitors simultaneously",
+          "2 monitors with priority streaming",
           "Guarantee",
           "Connect other devices (phone / tablet / computer)",
           "API access",
@@ -505,7 +414,7 @@ export default function Profile() {
           "Training",
         ]
       : [
-          "Up to 6 monitors simultaneously",
+          "2 monitors with premium streaming",
           "Guarantee",
           "Connect other devices (phone / tablet / computer)",
           "API access",
@@ -532,8 +441,7 @@ export default function Profile() {
             pt: { xs: "88px", sm: "100px", md: "108px" },
             px: { xs: 1.25, sm: 2, md: 2.5 },
             pb: { xs: 2, md: 3 },
-            background:
-              "radial-gradient(circle at top left, rgba(37,99,235,0.10), transparent 24%), radial-gradient(circle at bottom right, rgba(14,165,233,0.10), transparent 20%), linear-gradient(135deg, #eef4ff 0%, #f8fbff 45%, #edf3ff 100%)",
+            background: "#f6f8fb",
           }}
         >
           <Container maxWidth={false} sx={{ px: 0 }}>
@@ -542,8 +450,7 @@ export default function Profile() {
                 elevation={0}
                 sx={{
                   borderRadius: { xs: "22px", md: "28px" },
-                  background:
-                    "linear-gradient(135deg, rgba(37,99,235,0.96) 0%, rgba(29,78,216,0.92) 50%, rgba(15,23,42,0.96) 100%)",
+                  background: "#1f7ed6",
                   color: "#fff",
                   border: "1px solid rgba(255,255,255,0.12)",
                   boxShadow: "0 30px 70px rgba(15,23,42,0.16)",
@@ -555,8 +462,7 @@ export default function Profile() {
                   sx={{
                     position: "absolute",
                     inset: 0,
-                    background:
-                      "radial-gradient(circle at 15% 25%, rgba(255,255,255,0.18), transparent 20%), radial-gradient(circle at 85% 30%, rgba(255,255,255,0.10), transparent 18%), radial-gradient(circle at 50% 100%, rgba(14,165,233,0.18), transparent 24%)",
+                    background: "transparent",
                     pointerEvents: "none",
                   }}
                 />
@@ -636,8 +542,8 @@ export default function Profile() {
                     sx={{
                       height: "100%",
                       borderRadius: { xs: "22px", md: "28px" },
-                      background: "rgba(255,255,255,0.78)",
-                      backdropFilter: "blur(18px)",
+                      background: "#ffffff",
+                      backdropFilter: "none",
                       border: "1px solid rgba(148,163,184,0.14)",
                       boxShadow: "0 20px 50px rgba(15,23,42,0.06)",
                     }}
@@ -651,8 +557,7 @@ export default function Profile() {
                             height: { xs: 96, md: 110 },
                             fontSize: "2.2rem",
                             fontWeight: 800,
-                            background:
-                              "linear-gradient(135deg, #2563eb 0%, #0f172a 100%)",
+                            background: "#2563eb",
                             boxShadow: "0 16px 32px rgba(37,99,235,0.22)",
                           }}
                           imgProps={{
@@ -899,149 +804,6 @@ export default function Profile() {
                               fontSize: { xs: "1.2rem", md: "1.5rem" },
                             }}
                           >
-                            Profile Manager
-                          </Typography>
-                          <Typography variant="body1">
-                            Manage the doctor profiles shown inside HxtendXR.
-                          </Typography>
-                        </Box>
-
-                        <Button
-                          variant="outlined"
-                          onClick={loadDoctorProfiles}
-                          sx={{
-                            borderRadius: "14px",
-                            textTransform: "none",
-                            fontWeight: 700,
-                            borderColor: "rgba(37,99,235,0.35)",
-                            color: "#2563eb",
-                          }}
-                        >
-                          Refresh profiles
-                        </Button>
-                      </Stack>
-
-                      <Divider sx={{ mb: 3 }} />
-
-                      {doctorProfiles.length === 0 ? (
-                        <Box
-                          sx={{
-                            p: 3,
-                            borderRadius: "20px",
-                            background: "rgba(15,23,42,0.04)",
-                            border: "1px dashed rgba(100,116,139,0.28)",
-                          }}
-                        >
-                          <Typography sx={{ color: "#64748b", fontWeight: 700 }}>
-                            No doctor profiles registered yet.
-                          </Typography>
-                        </Box>
-                      ) : (
-                        <Grid container spacing={2}>
-                          {doctorProfiles.map((profile) => (
-                            <Grid item xs={12} md={6} xl={4} key={profile.id}>
-                              <Card
-                                elevation={0}
-                                sx={{
-                                  borderRadius: "22px",
-                                  border: "1px solid rgba(148,163,184,0.16)",
-                                  background: "rgba(248,250,252,0.86)",
-                                }}
-                              >
-                                <CardContent sx={{ p: 2.2 }}>
-                                  <Stack direction="row" spacing={1.6} alignItems="center">
-                                    <Avatar
-                                      src={profile.image_url || undefined}
-                                      sx={{
-                                        width: 62,
-                                        height: 62,
-                                        bgcolor: "#dbeafe",
-                                        color: "#1d4ed8",
-                                        fontWeight: 900,
-                                      }}
-                                    >
-                                      {profile.name ? profile.name.charAt(0).toUpperCase() : "DR"}
-                                    </Avatar>
-
-                                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                                      <Typography
-                                        sx={{
-                                          color: "#0f172a",
-                                          fontWeight: 900,
-                                          overflow: "hidden",
-                                          textOverflow: "ellipsis",
-                                          whiteSpace: "nowrap",
-                                        }}
-                                      >
-                                        Dr. {profile.name}
-                                      </Typography>
-                                      <Typography
-                                        sx={{
-                                          color: "#64748b",
-                                          fontSize: 13,
-                                          overflow: "hidden",
-                                          textOverflow: "ellipsis",
-                                          whiteSpace: "nowrap",
-                                        }}
-                                      >
-                                        {profile.email || "No email"}
-                                      </Typography>
-                                    </Box>
-
-                                    <Button
-                                      color="error"
-                                      variant="outlined"
-                                      onClick={() => setProfileToDelete(profile)}
-                                      sx={{
-                                        minWidth: 44,
-                                        width: 44,
-                                        height: 44,
-                                        borderRadius: "14px",
-                                        p: 0,
-                                      }}
-                                    >
-                                      <DeleteOutline />
-                                    </Button>
-                                  </Stack>
-                                </CardContent>
-                              </Card>
-                            </Grid>
-                          ))}
-                        </Grid>
-                      )}
-                    </CardContent>
-                  </Card>
-                </Grid>
-
-                <Grid item xs={12}>
-                  <Card
-                    elevation={0}
-                    sx={{
-                      borderRadius: { xs: "22px", md: "28px" },
-                      background: "rgba(255,255,255,0.78)",
-                      backdropFilter: "blur(18px)",
-                      border: "1px solid rgba(148,163,184,0.14)",
-                      boxShadow: "0 20px 50px rgba(15,23,42,0.06)",
-                    }}
-                  >
-                    <CardContent sx={{ p: { xs: 2.2, sm: 3, md: 4 } }}>
-                      <Stack
-                        direction={{ xs: "column", md: "row" }}
-                        justifyContent="space-between"
-                        alignItems={{ xs: "flex-start", md: "center" }}
-                        spacing={2}
-                        sx={{ mb: 3 }}
-                      >
-                        <Box>
-                          <Typography
-                            variant="h5"
-                            sx={{
-                              color: "#0f172a",
-                              fontWeight: 800,
-                              mb: 0.8,
-                              fontSize: { xs: "1.2rem", md: "1.5rem" },
-                            }}
-                          >
                             HXTEND Plan
                           </Typography>
                           <Typography variant="body1">
@@ -1100,45 +862,6 @@ export default function Profile() {
       </Box>
 
       <Dialog
-        open={!!profileToDelete}
-        onClose={() => setProfileToDelete(null)}
-        maxWidth="xs"
-        fullWidth
-        PaperProps={{
-          sx: {
-            borderRadius: "24px",
-            border: "1px solid rgba(239,68,68,0.16)",
-          },
-        }}
-      >
-        <DialogTitle sx={{ color: "#0f172a", fontWeight: 900 }}>
-          Delete profile
-        </DialogTitle>
-        <DialogContent>
-          <Typography sx={{ color: "#64748b", lineHeight: 1.7 }}>
-            This will remove Dr. {profileToDelete?.name || "this profile"} from
-            the HxtendXR profile selector.
-          </Typography>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 3 }}>
-          <Button
-            onClick={() => setProfileToDelete(null)}
-            sx={{ borderRadius: "14px", textTransform: "none", fontWeight: 700 }}
-          >
-            Cancel
-          </Button>
-          <Button
-            color="error"
-            variant="contained"
-            onClick={deleteDoctorProfile}
-            sx={{ borderRadius: "14px", textTransform: "none", fontWeight: 800 }}
-          >
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      <Dialog
         open={planModalOpen}
         onClose={() => !loadingPlan && setPlanModalOpen(false)}
         maxWidth="md"
@@ -1146,8 +869,7 @@ export default function Profile() {
         PaperProps={{
           sx: {
             borderRadius: "28px",
-            background:
-              "linear-gradient(180deg, rgba(255,255,255,0.98) 0%, rgba(248,250,252,0.98) 100%)",
+            background: "#ffffff",
             border: "1px solid rgba(148,163,184,0.12)",
             boxShadow: "0 30px 80px rgba(15,23,42,0.18)",
             overflow: "hidden",
@@ -1179,9 +901,7 @@ export default function Profile() {
                       sx={{
                         height: "100%",
                         borderRadius: "24px",
-                        background: isCurrent
-                          ? "linear-gradient(180deg, rgba(37,99,235,0.08) 0%, rgba(255,255,255,0.96) 100%)"
-                          : "rgba(255,255,255,0.95)",
+                        background: isCurrent ? "#eff6ff" : "#ffffff",
                         border: isCurrent
                           ? "2px solid rgba(37,99,235,0.45)"
                           : "1px solid rgba(148,163,184,0.14)",
@@ -1288,8 +1008,7 @@ export default function Profile() {
             sx={{
               width: "min(92vw, 620px)",
               borderRadius: "28px",
-              background:
-                "linear-gradient(180deg, rgba(255,255,255,0.98) 0%, rgba(248,250,252,0.98) 100%)",
+              background: "#ffffff",
               border: "1px solid rgba(148,163,184,0.16)",
               boxShadow: "0 30px 90px rgba(15,23,42,0.22)",
             }}
@@ -1301,8 +1020,7 @@ export default function Profile() {
                     width: 76,
                     height: 76,
                     borderRadius: "50%",
-                    background:
-                      "linear-gradient(135deg, rgba(37,99,235,0.14) 0%, rgba(14,165,233,0.12) 100%)",
+                    background: "#eff6ff",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",

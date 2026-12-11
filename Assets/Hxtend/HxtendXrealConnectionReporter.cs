@@ -9,15 +9,18 @@ public sealed class HxtendXrealConnectionReporter : MonoBehaviour
     private const string ReporterName = "HxtendXrealConnectionReporter";
 
     [Header("HxTend Box")]
-    [Tooltip("IP de la caja donde corre el XREAL gate.")]
-    [SerializeField] private string boxIp = "192.168.8.221";
+    [Tooltip("IP del puente local de HXTEND.")]
+    [SerializeField] private string boxIp = "192.168.8.237";
     [SerializeField] private int boxPort = 8765;
-    [SerializeField] private int realtimeServerPort = 8000;
+    [SerializeField] private int realtimeServerPort = 18000;
     [SerializeField] private int dashboardWebPort = 3000;
-    [SerializeField] private string[] dashboardHosts = { "192.168.8.175", "192.168.8.221" };
+    [SerializeField] private string[] dashboardHosts = { "192.168.8.237" };
+    [SerializeField] private bool alsoReportDashboardStateToBoxIp = false;
+    [Tooltip("Solo activar si jc_api no publica la presencia del Beam. jc_api es el publicador único por defecto.")]
+    [SerializeField] private bool reportDashboardState = false;
 
     [Header("Device")]
-    [SerializeField] private string glassesName = "HXTEND XREAL Ultra 2";
+    [SerializeField] private string glassesName = "HXTEND Glasses";
 
     [Header("Timing")]
     [SerializeField] private float firstSendDelay = 0.75f;
@@ -32,6 +35,7 @@ public sealed class HxtendXrealConnectionReporter : MonoBehaviour
     private bool hasReportedConnected;
 
     private string clientId;
+    private string deviceId;
     private float connectedSince;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -59,7 +63,15 @@ public sealed class HxtendXrealConnectionReporter : MonoBehaviour
     private void Awake()
     {
         if (string.IsNullOrWhiteSpace(clientId))
-            clientId = "xreal-android-" + SystemInfo.deviceUniqueIdentifier;
+            // Keep the reporter on the same socket identity as jc_api. Both
+            // components may report one Beam Pro, while different Beam Pros
+            // still remain distinct through their device unique identifier.
+            clientId = HxtendXrealDeviceProfile.ResolveSocketId(SystemInfo.deviceUniqueIdentifier);
+
+        if (string.IsNullOrWhiteSpace(deviceId))
+            deviceId = HxtendXrealDeviceProfile.ResolveDeviceId(SystemInfo.deviceUniqueIdentifier);
+
+        glassesName = HxtendXrealDeviceProfile.ResolveDeviceName(glassesName);
 
         if (connectedSince <= 0f)
             connectedSince = Time.realtimeSinceStartup;
@@ -121,8 +133,11 @@ public sealed class HxtendXrealConnectionReporter : MonoBehaviour
         while (true)
         {
             yield return SendGateState(true);
-            yield return SendDashboardStateEverywhere("/xreal/connect");
-            yield return SendDashboardStateEverywhere("/xreal/status-update");
+            if (reportDashboardState)
+            {
+                yield return SendDashboardStateEverywhere("/xreal/connect");
+                yield return SendDashboardStateEverywhere("/xreal/status-update");
+            }
 
             if (!keepAlive)
                 yield break;
@@ -134,6 +149,7 @@ public sealed class HxtendXrealConnectionReporter : MonoBehaviour
     private IEnumerator SendGateState(bool connected)
     {
         string endpoint = connected ? "xreal-connected" : "xreal-disconnected";
+        glassesName = HxtendXrealDeviceProfile.ResolveDeviceName(glassesName);
         string encodedName = UnityWebRequest.EscapeURL(glassesName);
         string url = $"http://{boxIp}:{boxPort}/{endpoint}?name={encodedName}";
 
@@ -143,9 +159,9 @@ public sealed class HxtendXrealConnectionReporter : MonoBehaviour
             yield return request.SendWebRequest();
 
             if (request.result == UnityWebRequest.Result.Success)
-                Debug.Log("HxTend XREAL report OK: " + endpoint + " | " + glassesName);
+            Debug.Log("HxTend device report OK: " + endpoint + " | " + glassesName);
             else
-                Debug.LogWarning("HxTend XREAL report failed: " + request.error + " | " + url);
+            Debug.LogWarning("HxTend device report failed: " + request.error + " | " + url);
         }
     }
 
@@ -158,12 +174,15 @@ public sealed class HxtendXrealConnectionReporter : MonoBehaviour
                 AddHost(hosts, dashboardHosts[i]);
         }
 
-        AddHost(hosts, boxIp);
+        if (alsoReportDashboardStateToBoxIp)
+            AddHost(hosts, boxIp);
 
         foreach (string host in hosts)
         {
+            // The realtime server is the single source of truth for device
+            // presence. Posting the same device to the dashboard API as well
+            // creates duplicate cards and unnecessary traffic.
             yield return SendDashboardState($"http://{host}:{realtimeServerPort}{path}", path);
-            yield return SendDashboardState($"http://{host}:{dashboardWebPort}/api{path}", "/api" + path);
         }
     }
 
@@ -178,8 +197,12 @@ public sealed class HxtendXrealConnectionReporter : MonoBehaviour
     private IEnumerator SendDashboardState(string url, string label)
     {
         int connectedSeconds = Mathf.Max(0, Mathf.RoundToInt(Time.realtimeSinceStartup - connectedSince));
-        string deviceName = string.IsNullOrWhiteSpace(SystemInfo.deviceName) ? glassesName : SystemInfo.deviceName;
-        string json = "{\"socketId\":\"" + EscapeJson(clientId) + "\",\"deviceName\":\"" + EscapeJson(deviceName) + "\",\"connectedSeconds\":" + connectedSeconds + ",\"battery\":0}";
+        string deviceName = PlayerPrefs.GetString(
+            HxtendQrPairingClient.DeviceNameKey,
+            string.IsNullOrWhiteSpace(SystemInfo.deviceName) ? glassesName : SystemInfo.deviceName);
+        deviceName = HxtendXrealDeviceProfile.ResolveDeviceName(
+            string.IsNullOrWhiteSpace(deviceName) ? glassesName : deviceName);
+        string json = "{\"socketId\":\"" + EscapeJson(clientId) + "\",\"deviceId\":\"" + EscapeJson(deviceId) + "\",\"deviceName\":\"" + EscapeJson(deviceName) + "\",\"connectedSeconds\":" + connectedSeconds + ",\"battery\":0}";
 
         using (UnityWebRequest request = new UnityWebRequest(url, "POST"))
         {
@@ -191,9 +214,9 @@ public sealed class HxtendXrealConnectionReporter : MonoBehaviour
             yield return request.SendWebRequest();
 
             if (request.result == UnityWebRequest.Result.Success && request.responseCode >= 200 && request.responseCode < 300)
-                Debug.Log("HxTend XREAL dashboard report OK: " + label + " | " + url);
+            Debug.Log("HxTend dashboard report OK: " + label + " | " + url);
             else
-                Debug.LogWarning("HxTend XREAL dashboard report failed: " + request.responseCode + " " + request.error + " | " + url);
+            Debug.LogWarning("HxTend dashboard report failed: " + request.responseCode + " " + request.error + " | " + url);
         }
     }
 
@@ -214,7 +237,8 @@ public sealed class HxtendXrealConnectionReporter : MonoBehaviour
     private IEnumerator ReportDisconnectedRoutine()
     {
         yield return SendGateState(false);
-        yield return SendDashboardStateEverywhere("/xreal/disconnect");
+        if (reportDashboardState)
+            yield return SendDashboardStateEverywhere("/xreal/disconnect");
         disconnectRoutine = null;
     }
 

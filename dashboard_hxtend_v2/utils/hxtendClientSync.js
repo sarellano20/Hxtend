@@ -11,6 +11,13 @@ export const HXTEND_LANGUAGES = [
 export async function syncHxtendDoctorProfile(user, photo = "") {
   if (!user?.id || !user?.name) return;
 
+  const imageUrl = String(user.image_url || user.photo || photo || "").startsWith("/")
+    ? String(user.image_url || user.photo || photo || "")
+    : "";
+  const photoDataUrl = String(photo || user.photo || "").startsWith("data:image/")
+    ? String(photo || user.photo || "")
+    : "";
+
   try {
     await fetch("/api/hxtend/profiles", {
       method: "POST",
@@ -20,7 +27,8 @@ export async function syncHxtendDoctorProfile(user, photo = "") {
         name: user.name,
         email: user.email,
         role: user.role || "doctor",
-        photoDataUrl: photo || user.photo || "",
+        image_url: imageUrl,
+        photoDataUrl,
         image_version: Date.now(),
       }),
     });

@@ -5,8 +5,8 @@ import ListItemText from "@mui/material/ListItemText";
 import ListSubheader from "@mui/material/ListSubheader";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
+import GroupsIcon from "@mui/icons-material/Groups";
 import AssignmentIcon from "@mui/icons-material/Assignment";
-import Link from "next/link";
 
 export function renderMainListItems(router) {
   const items = [
@@ -20,6 +20,11 @@ export function renderMainListItems(router) {
       href: "/profile",
       icon: <PersonOutlineIcon />,
     },
+    {
+      label: "Profiles",
+      href: "/profiles",
+      icon: <GroupsIcon />,
+    },
   ];
 
   return (
@@ -28,13 +33,17 @@ export function renderMainListItems(router) {
         const isActive =
           router.pathname === item.href ||
           router.asPath === item.href ||
-          (item.href !== "/dashboard" && router.pathname.startsWith(item.href));
+          (item.href !== "/dashboard" &&
+            router.pathname.startsWith(`${item.href}/`));
 
         return (
           <ListItemButton
             key={item.href}
-            component={Link}
-            href={item.href}
+            onClick={() => {
+              if (router.asPath !== item.href) {
+                router.push(item.href);
+              }
+            }}
             selected={isActive}
             sx={{
               "&.Mui-selected": {

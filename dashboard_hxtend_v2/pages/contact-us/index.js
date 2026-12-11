@@ -1,5 +1,9 @@
 import * as React from "react";
-import { ArrowBackIos, Call, EmailOutlined, LocationOnOutlined, PublicOutlined } from "@mui/icons-material";
+import ArrowBackIos from "@mui/icons-material/ArrowBackIos";
+import Call from "@mui/icons-material/Call";
+import EmailOutlined from "@mui/icons-material/EmailOutlined";
+import LocationOnOutlined from "@mui/icons-material/LocationOnOutlined";
+import PublicOutlined from "@mui/icons-material/PublicOutlined";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import {
   Box,
@@ -123,8 +127,7 @@ export default function ContactUs() {
             pt: "92px",
             px: "16px",
             pb: "16px",
-            background:
-              "radial-gradient(circle at top left, rgba(37,99,235,0.10), transparent 24%), radial-gradient(circle at bottom right, rgba(14,165,233,0.10), transparent 20%), linear-gradient(135deg, #eef4ff 0%, #f8fbff 45%, #edf3ff 100%)",
+            background: "#f6f8fb",
           }}
         >
           <Container maxWidth={false} sx={{ px: 0 }}>
@@ -133,8 +136,7 @@ export default function ContactUs() {
                 elevation={0}
                 sx={{
                   borderRadius: "28px",
-                  background:
-                    "linear-gradient(135deg, rgba(37,99,235,0.96) 0%, rgba(29,78,216,0.92) 50%, rgba(15,23,42,0.96) 100%)",
+                  background: "#1f7ed6",
                   color: "#fff",
                   border: "1px solid rgba(255,255,255,0.12)",
                   boxShadow: "0 30px 70px rgba(15,23,42,0.16)",
@@ -146,8 +148,7 @@ export default function ContactUs() {
                   sx={{
                     position: "absolute",
                     inset: 0,
-                    background:
-                      "radial-gradient(circle at 15% 25%, rgba(255,255,255,0.18), transparent 20%), radial-gradient(circle at 85% 30%, rgba(255,255,255,0.10), transparent 18%), radial-gradient(circle at 50% 100%, rgba(14,165,233,0.18), transparent 24%)",
+                    background: "transparent",
                     pointerEvents: "none",
                   }}
                 />

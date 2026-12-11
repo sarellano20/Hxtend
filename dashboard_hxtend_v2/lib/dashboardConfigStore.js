@@ -1,26 +1,37 @@
 import fs from "fs";
 import path from "path";
+import { getCameraStreamHost } from "../utils/stream-hosts";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const FILE_PATH = path.join(DATA_DIR, "user-dashboard-config.json");
+const MAX_DASHBOARD_MONITORS = 8;
+const DASHBOARD_STREAM_HOST = getCameraStreamHost();
 
-const DEFAULT_MONITOR_LAYOUT = [
-  {
-    id: "monitor-1",
-    title: "Main Monitor",
-    locked: false,
-  },
-  {
-    id: "monitor-2",
-    title: "Second Monitor",
-    locked: false,
-  },
-  {
-    id: "monitor-3",
-    title: "Third Monitor",
-    locked: true,
-  },
-];
+const DEFAULT_MONITOR_LAYOUT = Array.from({ length: MAX_DASHBOARD_MONITORS }, (_, index) => ({
+  id: `monitor-${index + 1}`,
+  title: "",
+  locked: false,
+  rtspUrl: "",
+  feedUrl: index < 2 ? `http://${DASHBOARD_STREAM_HOST}:${8001 + index}/feed` : "",
+}));
+
+function normalizeMonitorTitleInput(monitorId, title) {
+  const match = String(monitorId || "").match(/monitor-(\d+)/i);
+  const monitorNumber = match ? Number(match[1]) : 0;
+  const cleanTitle = String(title || "").trim();
+  const lower = cleanTitle.toLowerCase();
+
+  if (
+    monitorNumber > 0 &&
+    (lower === `m${monitorNumber}` ||
+      lower === `monitor ${monitorNumber}` ||
+      lower === `monitor-${monitorNumber}`)
+  ) {
+    return "";
+  }
+
+  return cleanTitle;
+}
 
 export const DEFAULT_DASHBOARD_CONFIG = {
   monitorLayout: DEFAULT_MONITOR_LAYOUT,
@@ -56,7 +67,7 @@ export function writeStore(data) {
 }
 
 export function normalizeMonitorLayout(rawLayout) {
-  if (!Array.isArray(rawLayout) || rawLayout.length !== 3) {
+  if (!Array.isArray(rawLayout)) {
     return DEFAULT_MONITOR_LAYOUT;
   }
 
@@ -71,8 +82,14 @@ export function normalizeMonitorLayout(rawLayout) {
 
       return {
         id: base.id,
-        title: item?.title || base.title,
+        title: normalizeMonitorTitleInput(base.id, item?.title),
         locked: base.locked,
+        rtspUrl: /^monitor-[3-5]$/.test(base.id)
+          ? normalizeRtspUrl(item?.rtspUrl || item?.streamUrl || item?.unityUrl || "")
+          : "",
+        feedUrl: /^monitor-[1-2]$/.test(base.id)
+          ? DEFAULT_MONITOR_LAYOUT.find((defaultItem) => defaultItem.id === base.id)?.feedUrl || ""
+          : "",
       };
     })
     .filter(Boolean);
@@ -90,13 +107,15 @@ export function normalizeMonitorLayout(rawLayout) {
     }
   });
 
-  const thirdIndex = unique.findIndex((item) => item.id === "monitor-3");
-  if (thirdIndex !== -1 && thirdIndex !== 2) {
-    const [third] = unique.splice(thirdIndex, 1);
-    unique.push(third);
-  }
+  return unique.slice(0, DEFAULT_MONITOR_LAYOUT.length);
+}
 
-  return unique.slice(0, 3);
+function normalizeRtspUrl(value) {
+  const trimmed = String(value || "").trim();
+  if (!trimmed || trimmed === "rtsp://") return "";
+  if (/^https?:\/\//i.test(trimmed)) return "";
+  if (/^rtsp:\/\//i.test(trimmed)) return trimmed;
+  return `rtsp://${trimmed.replace(/^\/+/, "")}`;
 }
 
 export function normalizeDashboardConfig(rawConfig) {

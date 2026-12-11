@@ -15,6 +15,11 @@ public sealed class HxtendDelayedXrStartup : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
     {
+        if (ShouldSkipXrStartupForCurrentPlatform())
+        {
+            return;
+        }
+
         if (FindObjectOfType<HxtendDelayedXrStartup>() != null)
         {
             return;
@@ -27,12 +32,22 @@ public sealed class HxtendDelayedXrStartup : MonoBehaviour
 
     private IEnumerator Start()
     {
+        if (ShouldSkipXrStartupForCurrentPlatform())
+        {
+            yield break;
+        }
+
         yield return new WaitForSeconds(InitialDelaySeconds);
         yield return StartCoroutine(StartXrWhenReady());
     }
 
     private IEnumerator StartXrWhenReady()
     {
+        if (ShouldSkipXrStartupForCurrentPlatform())
+        {
+            yield break;
+        }
+
         if (isStarting)
         {
             yield break;
@@ -109,5 +124,16 @@ public sealed class HxtendDelayedXrStartup : MonoBehaviour
         }
 
         return false;
+    }
+
+    private static bool ShouldSkipXrStartupForCurrentPlatform()
+    {
+#if UNITY_EDITOR
+        return true;
+#elif !UNITY_ANDROID
+        return true;
+#else
+        return false;
+#endif
     }
 }

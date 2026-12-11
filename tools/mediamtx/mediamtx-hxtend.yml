@@ -1,0 +1,28 @@
+# Hxtend's low-latency RTSP fan-out for the XREAL Android client.
+# FFmpeg publishes H.264/NVENC streams to these paths and MediaMTX forwards
+# the RTP packets to each viewer. UDP is preferred; RTSP/TCP remains enabled
+# as the automatic fallback for networks that block RTP/UDP.
+logLevel: warn
+
+rtsp: true
+rtspTransports: [udp, tcp]
+rtspEncryption: "no"
+rtspAddress: :8554
+# Keep the RTP pair away from the dashboard's realtime server on port 8000.
+rtpAddress: :10000
+rtcpAddress: :10001
+
+rtmp: false
+hls: false
+webrtc: true
+webrtcAddress: :8889
+webrtcEncryption: false
+webrtcAllowOrigins: ["*"]
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: :8189
+webrtcIPsFromInterfaces: true
+webrtcAdditionalHosts: [192.168.8.237]
+srt: false
+
+paths:
+  all_others:

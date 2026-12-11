@@ -47,7 +47,9 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
     public HxtendQrPairingClient qrPairingClient;
     public string appStateApiUrl;
     public bool syncLanguageToDashboard = true;
-    public float dashboardLanguagePollSeconds = 3f;
+    public float dashboardLanguagePollSeconds = 8f;
+    public bool resetLanguageToUniversalOnStart = false;
+    public bool skipLanguageSelectionAndCalibration = true;
 
     [Header("Split Scene Runtime")]
     [SerializeField] private bool loadRuntimeSceneAfterWelcome = true;
@@ -66,8 +68,11 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
     private bool? tutorialReplayChoice;
     private bool selectingLanguage;
     private bool runtimeSceneLoaded;
+    private bool startupPromptPlayed;
+    private bool startupLanguageDetectionComplete;
     private HxtendVoiceCommandController voiceCommandController;
-    private VoiceCalibrationMRTK3 voiceCalibration;
+    private string selectedDashboardProfileId = "";
+    private string lastDashboardLanguagePushCode = "";
 
     public bool IsExperienceActive => restOfScene != null && restOfScene.activeInHierarchy;
 
@@ -82,12 +87,14 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
         if (languageManager == null)
             languageManager = HxtendLanguageManager.Instance != null ? HxtendLanguageManager.Instance : FindObjectOfType<HxtendLanguageManager>();
 
+        startupLanguageDetectionComplete = false;
+
         EnsureQrPairingClient();
         EnsureAppVoiceRecognition();
         EnsureHandTrackingTutorial();
-        dashboardLanguageRoutine = StartCoroutine(DashboardLanguageSyncLoop());
+        if (syncLanguageToDashboard)
+            dashboardLanguageRoutine = StartCoroutine(DashboardLanguageSyncLoop());
         monitorApi?.SetExperienceActive(false);
-        voicePrompts?.PlayStartupPrompt();
 
         if (playInitialLoading)
         {
@@ -95,7 +102,7 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
         }
         else
         {
-            InitializeScene(true);
+            loadingRoutine = StartCoroutine(RunStartupFlowWithoutLanguageOrCalibration());
         }
     }
 
@@ -129,6 +136,15 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
         monitorApi?.SetExperienceActive(false);
     }
 
+    private void OnDestroy()
+    {
+        if (dashboardLanguageRoutine != null)
+        {
+            StopCoroutine(dashboardLanguageRoutine);
+            dashboardLanguageRoutine = null;
+        }
+    }
+
     private IEnumerator InitialLoadingSequence()
     {
         InitializeScene(false);
@@ -152,21 +168,77 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
         if (initialLoadingPanel != null)
             initialLoadingPanel.SetActive(false);
 
-        if (languageSelectionPanel != null)
-        {
-            EnsurePortugueseLanguageButton();
-            languageSelectionPanel.SetActive(true);
-            EnsurePortugueseLanguageButton();
-        }
-        else if (profileSelectionPanel != null)
-        {
-            profileSelectionPanel.SetActive(true);
-            voicePrompts?.PlaySelectProfilePrompt();
-        }
-
-        languageManager?.RefreshAllText();
+        yield return StartCoroutine(RunStartupFlowWithoutLanguageOrCalibration());
 
         loadingRoutine = null;
+    }
+
+    private IEnumerator RunStartupFlowWithoutLanguageOrCalibration()
+    {
+        InitializeScene(false);
+        selectingLanguage = true;
+
+        if (languageSelectionPanel != null)
+            languageSelectionPanel.SetActive(false);
+
+        if (languageLoadingPanel != null)
+            languageLoadingPanel.SetActive(false);
+
+        if (languageManager == null)
+            languageManager = HxtendLanguageManager.Instance != null ? HxtendLanguageManager.Instance : FindObjectOfType<HxtendLanguageManager>();
+
+        languageManager?.SetLanguage(HxtendLanguageCode.English);
+        languageManager?.RefreshAllText();
+
+        if (syncLanguageToDashboard)
+            StartCoroutine(PushLanguageToDashboard(HxtendLanguageCode.English));
+
+        PlayStartupPromptOnce();
+        yield return StartCoroutine(RunPostLogoTutorialFlow());
+
+        if (profileSelectionPanel != null)
+            profileSelectionPanel.SetActive(true);
+
+        voicePrompts?.PlaySelectProfilePrompt();
+        startupLanguageDetectionComplete = true;
+        selectingLanguage = false;
+        loadingRoutine = null;
+    }
+
+    private IEnumerator RunLanguageSelectionFlow()
+    {
+        if (skipLanguageSelectionAndCalibration)
+        {
+            yield return StartCoroutine(RunStartupFlowWithoutLanguageOrCalibration());
+            yield break;
+        }
+
+        InitializeScene(false);
+        selectingLanguage = false;
+
+        if (languageSelectionPanel != null)
+        {
+            EnsureLanguageSelectionButtons();
+            languageSelectionPanel.SetActive(true);
+        }
+
+        if (languageLoadingPanel != null)
+            languageLoadingPanel.SetActive(false);
+
+        languageManager?.RefreshAllText();
+        voicePrompts?.PlaySelectLanguagePrompt();
+
+        loadingRoutine = null;
+        yield break;
+    }
+
+    private void PlayStartupPromptOnce()
+    {
+        if (startupPromptPlayed)
+            return;
+
+        startupPromptPlayed = true;
+        voicePrompts?.PlayStartupPrompt();
     }
 
     private IEnumerator RunPostLogoTutorialFlow()
@@ -249,50 +321,118 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
         SetButtonLabel(tutorialReplayNoButton, languageManager != null ? languageManager.Translate("No") : "No");
     }
 
-    private void EnsurePortugueseLanguageButton()
+    private void EnsureLanguageSelectionButtons()
     {
         if (languageSelectionPanel == null)
             return;
 
-        HxtendLanguageOptionButton[] options = languageSelectionPanel.GetComponentsInChildren<HxtendLanguageOptionButton>(true);
-        HxtendLanguageOptionButton chineseOption = null;
-        Transform buttonParent = languageSelectionPanel.transform;
+        HxtendLanguageCode[] languages =
+        {
+            HxtendLanguageCode.English,
+            HxtendLanguageCode.Spanish,
+            HxtendLanguageCode.German,
+            HxtendLanguageCode.Italian,
+            HxtendLanguageCode.French,
+            HxtendLanguageCode.Russian,
+            HxtendLanguageCode.Portuguese,
+            HxtendLanguageCode.Japanese
+        };
 
+        string[] names =
+        {
+            "EnglishLanguageButton",
+            "SpanishLanguageButton",
+            "GermanLanguageButton",
+            "ItalianLanguageButton",
+            "FrenchLanguageButton",
+            "RussianLanguageButton",
+            "PortugueseLanguageButton",
+            "JapaneseLanguageButton"
+        };
+
+        string[] labels =
+        {
+            "English",
+            "Español",
+            "Deutsch",
+            "Italian",
+            "Français",
+            "Русский",
+            "Português",
+            "Japanese"
+        };
+
+        Transform buttonParent = ResolveLanguageButtonParent();
+
+        for (int i = 0; i < languages.Length; i++)
+            EnsureLanguageButton(buttonParent, names[i], labels[i], languages[i]);
+
+        LayoutLanguageButtons(buttonParent);
+    }
+
+    private Transform ResolveLanguageButtonParent()
+    {
+        if (languageSelectionPanel == null)
+            return transform;
+
+        HxtendLanguageOptionButton[] options = languageSelectionPanel.GetComponentsInChildren<HxtendLanguageOptionButton>(true);
         for (int i = 0; i < options.Length; i++)
         {
-            if (options[i] == null)
-                continue;
-
-            if (options[i].name.Contains("PortugueseLanguageButton"))
-            {
-                options[i].gameObject.SetActive(true);
-                options[i].Configure(HxtendLanguageCode.Portuguese, this);
-                SetButtonLabel(options[i].GetComponent<Button>(), "Portuguese");
-                LayoutLanguageButtons(buttonParent);
-                return;
-            }
-
-            if (options[i].name.Contains("EnglishLanguageButton"))
-                buttonParent = options[i].transform.parent;
-
-            if (options[i].name.Contains("ChineseLanguageButton"))
-                chineseOption = options[i];
+            if (options[i] != null && options[i].name.Contains("EnglishLanguageButton") && options[i].transform.parent != null)
+                return options[i].transform.parent;
         }
 
-        if (chineseOption != null)
+        return languageSelectionPanel.transform;
+    }
+
+    private void EnsureLanguageButton(Transform buttonParent, string objectName, string label, HxtendLanguageCode language)
+    {
+        if (languageSelectionPanel == null)
+            return;
+
+        Transform existing = buttonParent != null ? buttonParent.Find(objectName) : null;
+        if (existing == null)
+            existing = languageSelectionPanel.transform.Find(objectName);
+
+        if (existing == null)
         {
-            chineseOption.name = "PortugueseLanguageButton";
-            chineseOption.gameObject.SetActive(true);
-            chineseOption.Configure(HxtendLanguageCode.Portuguese, this);
-            SetButtonLabel(chineseOption.GetComponent<Button>(), "Portuguese");
-            LayoutLanguageButtons(buttonParent);
+            Button created = CreateRuntimeButton(buttonParent != null ? buttonParent : languageSelectionPanel.transform, objectName, label, Vector2.zero, () => SelectLanguage(language));
+            HxtendLanguageOptionButton createdOption = created.gameObject.GetComponent<HxtendLanguageOptionButton>();
+            if (createdOption == null)
+                createdOption = created.gameObject.AddComponent<HxtendLanguageOptionButton>();
+
+            createdOption.Configure(language, this);
+            SetButtonLabel(created, label);
             return;
         }
 
-        Button portugueseButton = CreateRuntimeButton(buttonParent, "PortugueseLanguageButton", "Portuguese", new Vector2(0f, -216f), () => SelectLanguage(HxtendLanguageCode.Portuguese));
-        HxtendLanguageOptionButton option = portugueseButton.gameObject.AddComponent<HxtendLanguageOptionButton>();
-        option.Configure(HxtendLanguageCode.Portuguese, this);
-        LayoutLanguageButtons(buttonParent);
+        existing.gameObject.SetActive(true);
+        HxtendLanguageOptionButton option = existing.GetComponent<HxtendLanguageOptionButton>();
+        if (option == null)
+            option = existing.gameObject.AddComponent<HxtendLanguageOptionButton>();
+
+        option.Configure(language, this);
+
+        Button button = existing.GetComponent<Button>();
+        if (button != null)
+        {
+            button.onClick.RemoveAllListeners();
+            button.onClick.AddListener(option.SelectLanguage);
+        }
+
+        StatefulInteractable interactable = existing.GetComponent<StatefulInteractable>();
+        if (interactable != null)
+        {
+            interactable.OnClicked.RemoveAllListeners();
+            interactable.OnClicked.AddListener(option.SelectLanguage);
+        }
+
+        SetButtonLabel(button, label);
+    }
+
+    private void EnsurePortugueseLanguageButton()
+    {
+        EnsureLanguageSelectionButtons();
     }
 
     private void LayoutLanguageButtons(Transform buttonParent)
@@ -308,22 +448,35 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
             "ItalianLanguageButton",
             "FrenchLanguageButton",
             "RussianLanguageButton",
-            "PortugueseLanguageButton"
+            "PortugueseLanguageButton",
+            "JapaneseLanguageButton"
         };
 
         string[] labels =
         {
             "English",
-            "Spanish",
-            "German",
+            "Español",
+            "Deutsch",
             "Italian",
-            "French",
-            "Russian",
-            "Portuguese"
+            "Français",
+            "Русский",
+            "Português",
+            "Japanese"
         };
 
-        float startY = 198f;
-        float gap = 64f;
+        RectTransform parentRect = buttonParent as RectTransform;
+        int buttonCount = names.Length;
+        float parentHeight = parentRect != null ? parentRect.rect.height : 760f;
+        float parentWidth = parentRect != null ? parentRect.rect.width : 760f;
+        float topLimit = parentHeight * 0.5f - 174f;
+        float bottomLimit = -parentHeight * 0.5f + 92f;
+        float availableHeight = Mathf.Max(300f, topLimit - bottomLimit);
+        float step = buttonCount > 1 ? availableHeight / (buttonCount - 1) : 0f;
+        float buttonHeight = Mathf.Clamp(step - 14f, 42f, 52f);
+        float startX = 0f;
+        float startY = topLimit - buttonHeight * 0.5f;
+        float gap = Mathf.Max(buttonHeight + 10f, step);
+        Vector2 buttonSize = new Vector2(Mathf.Clamp(parentWidth - 440f, 244f, 286f), buttonHeight);
 
         for (int i = 0; i < names.Length; i++)
         {
@@ -339,11 +492,88 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
             RectTransform rect = child as RectTransform;
             if (rect != null)
             {
-                rect.anchoredPosition = new Vector2(0f, startY - gap * i);
-                rect.sizeDelta = new Vector2(Mathf.Max(360f, rect.sizeDelta.x), 50f);
+                rect.anchoredPosition = new Vector2(startX, startY - gap * i);
+                rect.sizeDelta = buttonSize;
             }
 
-            SetButtonLabel(child.GetComponent<Button>(), labels[i]);
+            NormalizeLanguageButtonVisual(child, labels[i]);
+        }
+    }
+
+    private static void NormalizeLanguageButtonVisual(Transform buttonTransform, string label)
+    {
+        if (buttonTransform == null)
+            return;
+
+        Image image = buttonTransform.GetComponent<Image>();
+        if (image == null)
+            image = buttonTransform.gameObject.AddComponent<Image>();
+
+        image.color = new Color32(56, 108, 136, 236);
+
+        Outline outline = buttonTransform.GetComponent<Outline>();
+        if (outline == null)
+            outline = buttonTransform.gameObject.AddComponent<Outline>();
+
+        outline.effectColor = new Color32(214, 244, 250, 82);
+        outline.effectDistance = new Vector2(1f, -1f);
+
+        Button button = buttonTransform.GetComponent<Button>();
+        if (button != null)
+        {
+            ColorBlock colors = button.colors;
+            colors.normalColor = image.color;
+            colors.highlightedColor = new Color32(72, 126, 154, 244);
+            colors.selectedColor = colors.highlightedColor;
+            colors.pressedColor = new Color32(102, 161, 188, 255);
+            colors.fadeDuration = 0.04f;
+            button.colors = colors;
+            button.targetGraphic = image;
+        }
+
+        TMP_Text[] texts = buttonTransform.GetComponentsInChildren<TMP_Text>(true);
+        TMP_Text mainText = null;
+        for (int i = 0; i < texts.Length; i++)
+        {
+            if (texts[i] == null)
+                continue;
+
+            if (mainText == null || texts[i].name == "Label")
+                mainText = texts[i];
+            else
+                texts[i].gameObject.SetActive(false);
+        }
+
+        if (mainText != null)
+        {
+            mainText.gameObject.SetActive(true);
+            mainText.text = label;
+            float dynamicFontSize = 18f;
+            RectTransform buttonRect = buttonTransform as RectTransform;
+            if (buttonRect != null)
+                dynamicFontSize = Mathf.Clamp(buttonRect.sizeDelta.y * 0.38f, 17f, 20f);
+
+            mainText.fontSize = dynamicFontSize;
+            mainText.fontStyle = FontStyles.Bold;
+            mainText.color = new Color32(225, 252, 255, 255);
+            mainText.alignment = TextAlignmentOptions.Center;
+            mainText.enableWordWrapping = false;
+
+            RectTransform textRect = mainText.transform as RectTransform;
+            if (textRect != null)
+            {
+                textRect.anchoredPosition = Vector2.zero;
+                textRect.sizeDelta = new Vector2(228f, 38f);
+            }
+        }
+
+        for (int i = 0; i < buttonTransform.childCount; i++)
+        {
+            Transform child = buttonTransform.GetChild(i);
+            if (mainText != null && (child == mainText.transform || mainText.transform.IsChildOf(child)))
+                continue;
+
+            child.gameObject.SetActive(false);
         }
     }
 
@@ -413,6 +643,7 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
 
         Canvas.ForceUpdateCanvases();
         languageManager?.SetLanguage(language);
+        voicePrompts?.PlayLanguageSelectedPrompt();
 
         if (languageLoadingText != null && languageManager != null)
             languageLoadingText.text = languageManager.Translate("Setting language") + "\n" + languageManager.Translate("Preparing voice and resources...");
@@ -426,13 +657,10 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
         CompleteLanguageProgressBar();
         yield return null;
 
-        if (languageLoadingText != null && languageManager != null)
-            languageLoadingText.text = languageManager.Translate("Calibrating language");
-
         if (languageLoadingPanel != null)
             languageLoadingPanel.SetActive(false);
 
-        yield return StartCoroutine(RunLanguageVoiceCalibration());
+        PlayStartupPromptOnce();
 
         yield return StartCoroutine(RunPostLogoTutorialFlow());
 
@@ -440,28 +668,14 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
             profileSelectionPanel.SetActive(true);
 
         voicePrompts?.PlaySelectProfilePrompt();
+        startupLanguageDetectionComplete = true;
         selectingLanguage = false;
         languageRoutine = null;
     }
 
-    private IEnumerator RunLanguageVoiceCalibration()
+    private IEnumerator RunLanguageVoiceCalibration(bool detectLanguage)
     {
-        if (voiceCalibration == null || !voiceCalibration.IsConfigured)
-            voiceCalibration = VoiceCalibrationMRTK3.CreateRuntimeCalibration();
-
-        if (voiceCalibration == null || !voiceCalibration.IsConfigured)
-            yield break;
-
-        if (languageLoadingText != null && languageManager != null)
-            languageLoadingText.text = languageManager.Translate("Calibrating language");
-
-        if (languageLoadingPanel != null)
-            languageLoadingPanel.SetActive(false);
-
-        voiceCalibration.StartLanguageCalibration();
-
-        while (voiceCalibration != null && voiceCalibration.IsRunning)
-            yield return null;
+        yield break;
     }
 
     private IEnumerator PushLanguageToDashboard(HxtendLanguageCode language)
@@ -484,13 +698,22 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
 
     private IEnumerator DashboardLanguageSyncLoop()
     {
-        while (true)
+        while (!runtimeSceneLoaded && this != null && isActiveAndEnabled)
         {
-            if (!selectingLanguage && syncLanguageToDashboard)
-                yield return StartCoroutine(PullLanguageFromDashboard());
+            if (startupLanguageDetectionComplete && !selectingLanguage && syncLanguageToDashboard && languageManager != null)
+            {
+                string languageCode = ToDashboardLanguageCode(languageManager.CurrentLanguage);
+                if (languageCode != lastDashboardLanguagePushCode)
+                {
+                    lastDashboardLanguagePushCode = languageCode;
+                    yield return StartCoroutine(PushLanguageToDashboard(languageManager.CurrentLanguage));
+                }
+            }
 
-            yield return new WaitForSeconds(Mathf.Max(1f, dashboardLanguagePollSeconds));
+            yield return new WaitForSeconds(Mathf.Max(6f, dashboardLanguagePollSeconds));
         }
+
+        dashboardLanguageRoutine = null;
     }
 
     private IEnumerator PullLanguageFromDashboard()
@@ -508,9 +731,27 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
                 yield break;
 
             AppStateResponse state = JsonUtility.FromJson<AppStateResponse>(request.downloadHandler.text);
-            if (state != null && !string.IsNullOrWhiteSpace(state.language))
-                languageManager.SetLanguageFromCode(state.language);
+            if (state != null && TryParseUniversalDashboardLanguage(state.language, out HxtendLanguageCode dashboardLanguage))
+                languageManager.SetLanguage(dashboardLanguage);
         }
+    }
+
+    private static bool TryParseUniversalDashboardLanguage(string code, out HxtendLanguageCode language)
+    {
+        language = HxtendLanguageCode.English;
+        if (string.IsNullOrWhiteSpace(code))
+            return false;
+
+        string normalized = code.Trim().ToLowerInvariant().Replace('_', '-');
+        if (normalized.StartsWith("en")) { language = HxtendLanguageCode.English; return true; }
+        if (normalized.StartsWith("es")) { language = HxtendLanguageCode.Spanish; return true; }
+        if (normalized.StartsWith("de")) { language = HxtendLanguageCode.German; return true; }
+        if (normalized.StartsWith("it")) { language = HxtendLanguageCode.Italian; return true; }
+        if (normalized.StartsWith("fr")) { language = HxtendLanguageCode.French; return true; }
+        if (normalized.StartsWith("pt")) { language = HxtendLanguageCode.Portuguese; return true; }
+        if (normalized.StartsWith("ja")) { language = HxtendLanguageCode.Japanese; return true; }
+        if (normalized.StartsWith("ru")) { language = HxtendLanguageCode.Russian; return true; }
+        return false;
     }
 
     private string ResolveAppStateApiUrl()
@@ -543,6 +784,7 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
             case HxtendLanguageCode.Russian: return "ru-RU";
             case HxtendLanguageCode.Portuguese: return "pt-PT";
             case HxtendLanguageCode.Chinese: return "zh-CN";
+            case HxtendLanguageCode.Japanese: return "ja-JP";
             default: return "en-US";
         }
     }
@@ -677,6 +919,18 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
 
     public void ShowWelcome(string doctorName, Sprite doctorSprite)
     {
+        ShowWelcome(doctorName, doctorSprite, PlayerPrefs.GetString("SelectedDashboardProfileId", string.Empty));
+    }
+
+    public void ShowWelcome(string doctorName, Sprite doctorSprite, string dashboardProfileId)
+    {
+        selectedDashboardProfileId = string.IsNullOrWhiteSpace(dashboardProfileId) ? "" : dashboardProfileId.Trim();
+        if (!string.IsNullOrWhiteSpace(selectedDashboardProfileId))
+        {
+            PlayerPrefs.SetString("SelectedDashboardProfileId", selectedDashboardProfileId);
+            PlayerPrefs.Save();
+        }
+
         if (welcomeRoutine != null)
             StopCoroutine(welcomeRoutine);
 
@@ -763,6 +1017,8 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
             SetAdditionalRestObjects(true);
 
         monitorApi?.SetExperienceActive(true);
+        if (monitorApi != null && !string.IsNullOrWhiteSpace(selectedDashboardProfileId))
+            monitorApi.SetDashboardProfileId(selectedDashboardProfileId);
         EnsureAppVoiceRecognition();
 
         welcomeRoutine = null;
@@ -818,6 +1074,11 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
         }
 
         runtimeSceneLoaded = true;
+        if (dashboardLanguageRoutine != null)
+        {
+            StopCoroutine(dashboardLanguageRoutine);
+            dashboardLanguageRoutine = null;
+        }
         yield return null;
 
         if (preferRuntimeMonitorApi)
@@ -922,10 +1183,13 @@ public class UserProfileSelectorMRTK3 : MonoBehaviour
             voiceCommandController = FindObjectOfType<HxtendVoiceCommandController>(true);
 
         if (voiceCommandController == null)
+            voiceCommandController = HxtendVoiceCommandController.EnsureActiveAndListening();
+
+        if (voiceCommandController == null)
             return;
 
         voiceCommandController.gameObject.SetActive(true);
-        voiceCommandController.ResumeRecognition();
+        voiceCommandController.EnsureRuntimeListening(true);
     }
 
     private static string CleanDoctorNameForSpeech(string doctorName)

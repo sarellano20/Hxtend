@@ -11,6 +11,9 @@ using UnityEngine.Networking;
 
 public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
 {
+    private const string MonitorFeedHost = "192.168.8.237";
+    private const float InitialDecodeStaggerSeconds = 0.018f;
+
     public enum StreamTransport
     {
         RawTcp,
@@ -28,14 +31,15 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
 
     [SerializeField] private string feedUrl;
     [SerializeField] private Renderer targetRenderer;
-    [SerializeField] private float reconnectDelaySeconds = 0.08f;
-    [SerializeField] private float maxDecodeFps = 50f;
+    [SerializeField] private float reconnectDelaySeconds = 0.25f;
+    [SerializeField] private float maxDecodeFps = 25f;
     [SerializeField] private float dualMonitorMaxDecodeFps = 25f;
-    [SerializeField] private int maxDecodesPerFrame = 1;
-    [SerializeField] private float maxFrameAgeMs = 180f;
-    [SerializeField] private StreamOrientation orientation = StreamOrientation.Rotate180;
+    [Tooltip("Total JPEG decodes per second shared by all active monitor views.")]
+    [SerializeField] private float multiStreamDecodeFpsBudget = 125f;
+    [SerializeField] private float minimumMultiStreamDecodeFps = 12f;
+    [SerializeField] private float maxFrameAgeMs = 120f;
+    [SerializeField] private StreamOrientation orientation = StreamOrientation.Normal;
     [SerializeField] private StreamTransport transport = StreamTransport.RawTcp;
-    [SerializeField] private bool shareDecodeBudget = true;
     [SerializeField] private bool logDiagnostics = false;
 
     private Texture2D texture;
@@ -51,20 +55,56 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
     private float nextDecodeTime;
     private float nextDiagnosticTime;
     private bool decodedFirstFrame;
+    private float lastDecodedFrameTime;
+    private bool presentationVisible = true;
     private volatile string lastWorkerError;
     private long latestFrameTicks;
+    private byte[] reusableFrame;
     private readonly object frameLock = new object();
     private static readonly List<HxtendBeamMjpegStreamView> activeViews = new List<HxtendBeamMjpegStreamView>();
-    private static int schedulerFrame = -1;
-    private static int schedulerDecodesThisFrame;
-    private static int schedulerNextIndex;
+    private static bool lowLatencyRuntimeSettingsApplied;
+    private Texture boundMaterialTexture;
+    private int appliedTextureOrientation = -1;
+
+    public Texture CurrentTexture => decodedFirstFrame ? texture : null;
+    public bool HasRecentFrame => decodedFirstFrame && Time.realtimeSinceStartup - lastDecodedFrameTime <= 1.25f;
+    public Renderer TargetRenderer => targetRenderer;
+
+    public void SetPresentationVisible(bool visible)
+    {
+        presentationVisible = visible;
+        SetRendererVisible(visible && decodedFirstFrame);
+    }
+
+    public Rect CurrentUvRect
+    {
+        get
+        {
+            if (runtimeMaterial == null)
+                return new Rect(0f, 0f, 1f, 1f);
+
+            Vector2 offset = runtimeMaterial.mainTextureOffset;
+            Vector2 scale = runtimeMaterial.mainTextureScale;
+            return new Rect(offset.x, offset.y, scale.x, scale.y);
+        }
+    }
 
     public void Configure(string url, Renderer rendererTarget)
     {
         string normalizedUrl = NormalizeFeedUrl(url);
         bool urlChanged = !string.Equals(feedUrl, normalizedUrl, StringComparison.Ordinal);
+        StreamTransport previousTransport = transport;
         feedUrl = normalizedUrl;
         targetRenderer = rendererTarget;
+        orientation = StreamOrientation.Normal;
+        transport = SelectTransport(normalizedUrl);
+        bool transportChanged = previousTransport != transport;
+        if (urlChanged || transportChanged)
+        {
+            decodedFirstFrame = false;
+            lastWorkerError = null;
+        }
+
         EnsureTexture();
         EnsureMaterial();
         SetRendererVisible(!string.IsNullOrWhiteSpace(feedUrl) && decodedFirstFrame);
@@ -73,15 +113,15 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
 
         if (string.IsNullOrWhiteSpace(feedUrl))
         {
-            StopStream();
+            StopStream(true);
             return;
         }
 
         if (!isActiveAndEnabled)
             return;
 
-        if (urlChanged)
-            StopStream();
+        if (urlChanged || transportChanged)
+            StopStream(false);
 
         StartStream();
     }
@@ -89,6 +129,8 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
     private void OnEnable()
     {
         RegisterActiveView();
+        orientation = StreamOrientation.Normal;
+        feedUrl = NormalizeFeedUrl(feedUrl);
         EnsureTexture();
         EnsureMaterial();
         SetRendererVisible(!string.IsNullOrWhiteSpace(feedUrl) && decodedFirstFrame);
@@ -99,13 +141,13 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
     private void OnDisable()
     {
         UnregisterActiveView();
-        StopStream();
+        StopStream(false);
     }
 
     private void OnDestroy()
     {
         UnregisterActiveView();
-        StopStream();
+        StopStream(true);
 
         if (texture != null)
             Destroy(texture);
@@ -128,8 +170,12 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
         if (!hasFrame || Time.unscaledTime < nextDecodeTime)
             return;
 
-        if (!TryClaimDecodeBudget())
-            return;
+        // Do not gate all views behind one global per-Unity-frame claim. That
+        // scheduler could see a ready frame on an earlier view and make later
+        // views (notably monitors 4 and 5) wait indefinitely. Each view already
+        // has its own decode interval and the worker keeps only the newest
+        // frame, so this preserves low latency while sharing the configured
+        // per-view FPS budget fairly.
 
         byte[] frame;
         long frameTicks;
@@ -144,23 +190,31 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
         if (frame == null || frame.Length == 0)
             return;
 
-        if (IsFrameTooOld(frameTicks))
-            return;
-
-        nextDecodeTime = Time.unscaledTime + 1f / Mathf.Max(1f, EffectiveMaxDecodeFps());
-
-        EnsureTexture();
-        if (texture.LoadImage(frame, false))
+        try
         {
-            decodedFirstFrame = true;
-            lastWorkerError = null;
-            SetRendererVisible(true);
-            ApplyTexture();
+            if (decodedFirstFrame && IsFrameTooOld(frameTicks))
+                return;
+
+            nextDecodeTime = Time.unscaledTime + 1f / Mathf.Max(1f, EffectiveMaxDecodeFps());
+
+            EnsureTexture();
+            if (texture.LoadImage(frame, false))
+            {
+                decodedFirstFrame = true;
+                lastDecodedFrameTime = Time.realtimeSinceStartup;
+                lastWorkerError = null;
+                SetRendererVisible(true);
+                ApplyTexture();
+            }
+            else if (logDiagnostics && Time.unscaledTime >= nextDiagnosticTime)
+            {
+                nextDiagnosticTime = Time.unscaledTime + 2f;
+                Debug.LogWarning("[Hxtend MJPEG] JPEG frame arrived but Unity could not decode it: " + feedUrl);
+            }
         }
-        else if (logDiagnostics && Time.unscaledTime >= nextDiagnosticTime)
+        finally
         {
-            nextDiagnosticTime = Time.unscaledTime + 2f;
-            Debug.LogWarning("[Hxtend MJPEG] JPEG frame arrived but Unity could not decode it: " + feedUrl);
+            RecycleFrame(frame);
         }
     }
 
@@ -168,73 +222,32 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
     {
         int activeCount = ActiveViewCount();
         if (activeCount > 1)
-            return Mathf.Min(Mathf.Max(1f, maxDecodeFps), Mathf.Max(1f, dualMonitorMaxDecodeFps));
+        {
+            float perViewBudget = Mathf.Max(1f, multiStreamDecodeFpsBudget) / activeCount;
+            float configuredCap = Mathf.Min(Mathf.Max(1f, maxDecodeFps), Mathf.Max(1f, dualMonitorMaxDecodeFps));
+            return Mathf.Clamp(perViewBudget, Mathf.Max(1f, minimumMultiStreamDecodeFps), configuredCap);
+        }
 
         return Mathf.Max(1f, maxDecodeFps);
-    }
-
-    private bool TryClaimDecodeBudget()
-    {
-        if (!shareDecodeBudget)
-            return true;
-
-        CleanupActiveViews();
-        if (activeViews.Count <= 1)
-            return true;
-
-        int frame = Time.frameCount;
-        if (schedulerFrame != frame)
-        {
-            schedulerFrame = frame;
-            schedulerDecodesThisFrame = 0;
-        }
-
-        int frameBudget = Mathf.Max(1, maxDecodesPerFrame);
-        if (schedulerDecodesThisFrame >= frameBudget)
-            return false;
-
-        int count = activeViews.Count;
-        if (count == 0)
-            return true;
-
-        schedulerNextIndex = ((schedulerNextIndex % count) + count) % count;
-
-        for (int offset = 0; offset < count; offset++)
-        {
-            int index = (schedulerNextIndex + offset) % count;
-            HxtendBeamMjpegStreamView candidate = activeViews[index];
-            if (candidate == null || !candidate.HasDecodeWorkReady())
-                continue;
-
-            if (candidate != this)
-                return false;
-
-            schedulerDecodesThisFrame++;
-            schedulerNextIndex = (index + 1) % count;
-            return true;
-        }
-
-        return false;
-    }
-
-    private bool HasDecodeWorkReady()
-    {
-        return isActiveAndEnabled && hasFrame && Time.unscaledTime >= nextDecodeTime;
     }
 
     private void RegisterActiveView()
     {
         CleanupActiveViews();
         if (!activeViews.Contains(this))
+        {
             activeViews.Add(this);
+            // Avoid five JPEG decompressions landing in the same Unity frame
+            // when the dashboard creates all monitor surfaces together.
+            nextDecodeTime = Time.unscaledTime +
+                InitialDecodeStaggerSeconds * Mathf.Max(0, activeViews.Count - 1);
+        }
     }
 
     private void UnregisterActiveView()
     {
         activeViews.Remove(this);
         CleanupActiveViews();
-        if (schedulerNextIndex >= activeViews.Count)
-            schedulerNextIndex = 0;
     }
 
     private static int ActiveViewCount()
@@ -255,6 +268,7 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
 
     private void StartStream()
     {
+        feedUrl = NormalizeFeedUrl(feedUrl);
         if (unityStreamRoutine != null || streamThread != null || string.IsNullOrWhiteSpace(feedUrl))
             return;
 
@@ -281,7 +295,7 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
             Debug.Log("[Hxtend MJPEG] Connecting " + transport + " low-latency stream: " + feedUrl);
     }
 
-    private void StopStream()
+    private void StopStream(bool hideRenderer)
     {
         stopRequested = true;
 
@@ -342,8 +356,15 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
             latestFrameTicks = 0;
         }
 
-        decodedFirstFrame = false;
-        SetRendererVisible(false);
+        if (hideRenderer)
+        {
+            decodedFirstFrame = false;
+            SetRendererVisible(false);
+        }
+        else
+        {
+            SetRendererVisible(decodedFirstFrame);
+        }
     }
 
     private IEnumerator UnityWebRequestStreamWorker()
@@ -361,7 +382,6 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
             request.SetRequestHeader("Accept", "multipart/x-mixed-replace,image/jpeg,*/*");
             TrySetRequestHeader(request, "Cache-Control", "no-cache, no-store, must-revalidate");
             TrySetRequestHeader(request, "Pragma", "no-cache");
-            TrySetRequestHeader(request, "Connection", "close");
 
             UnityWebRequestAsyncOperation operation = request.SendWebRequest();
             float connectedAt = Time.unscaledTime;
@@ -430,6 +450,7 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
         if (!string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase))
             throw new NotSupportedException("Only HTTP MJPEG feeds are supported by RawTcp transport.");
 
+        bool dashboardRtspRelay = IsDashboardRtspRelayUrl(url);
         int port = uri.IsDefaultPort ? 80 : uri.Port;
         string pathAndQuery = string.IsNullOrEmpty(uri.PathAndQuery) ? "/" : uri.PathAndQuery;
 
@@ -454,7 +475,7 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
             "Accept: multipart/x-mixed-replace,image/jpeg,*/*\r\n" +
             "Cache-Control: no-cache, no-store, must-revalidate\r\n" +
             "Pragma: no-cache\r\n" +
-            "Connection: close\r\n\r\n";
+            "Connection: keep-alive\r\n\r\n";
         byte[] requestBytes = Encoding.ASCII.GetBytes(request);
         stream.Write(requestBytes, 0, requestBytes.Length);
 
@@ -473,13 +494,14 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
 
     private void ReadHttpWebRequestMjpegStream(string url)
     {
+        bool dashboardRtspRelay = IsDashboardRtspRelayUrl(url);
         HttpWebRequest request = (HttpWebRequest)WebRequest.Create(AddCacheBust(url));
         activeRequest = request;
         request.Method = "GET";
         request.KeepAlive = false;
         request.Proxy = null;
-        request.Timeout = 2500;
-        request.ReadWriteTimeout = 2500;
+        request.Timeout = dashboardRtspRelay ? 3500 : 2500;
+        request.ReadWriteTimeout = dashboardRtspRelay ? 3500 : 2500;
         request.AllowReadStreamBuffering = false;
         request.AutomaticDecompression = DecompressionMethods.None;
         request.Accept = "multipart/x-mixed-replace,image/jpeg,*/*";
@@ -508,17 +530,41 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
         }
     }
 
-    private void PushFrame(byte[] frame)
+    private bool PushFrame(byte[] source, int offset, int length)
     {
-        if (frame == null || frame.Length == 0)
-            return;
+        if (source == null || length <= 0 || stopRequested)
+            return false;
 
         long nowTicks = DateTime.UtcNow.Ticks;
         lock (frameLock)
         {
-            latestFrame = frame;
+            // Keep one pending frame and replace it with the newest one. This
+            // prevents latency from growing while reusing the allocated byte
+            // array whenever the next JPEG fits in the same buffer.
+            if (latestFrame == null || latestFrame.Length < length)
+            {
+                latestFrame = reusableFrame != null && reusableFrame.Length >= length
+                    ? reusableFrame
+                    : new byte[length];
+                reusableFrame = null;
+            }
+
+            Buffer.BlockCopy(source, offset, latestFrame, 0, length);
             latestFrameTicks = nowTicks;
             hasFrame = true;
+            return true;
+        }
+    }
+
+    private void RecycleFrame(byte[] frame)
+    {
+        if (frame == null)
+            return;
+
+        lock (frameLock)
+        {
+            if (reusableFrame == null || reusableFrame.Length < frame.Length)
+                reusableFrame = frame;
         }
     }
 
@@ -533,10 +579,14 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
 
     private static void ApplyLowLatencyRuntimeSettings()
     {
+        if (lowLatencyRuntimeSettingsApplied)
+            return;
+
         Application.targetFrameRate = 50;
-        Application.runInBackground = false;
+        Application.runInBackground = true;
         QualitySettings.vSyncCount = 0;
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
+        lowLatencyRuntimeSettingsApplied = true;
     }
 
     private void EnsureTexture()
@@ -582,6 +632,9 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
             name = "HxtendMJPEGLowLatencyMaterial",
             color = Color.black
         };
+        runtimeMaterial.renderQueue = 3250;
+        boundMaterialTexture = null;
+        appliedTextureOrientation = -1;
 
         if (runtimeMaterial.HasProperty("_Cull"))
             runtimeMaterial.SetFloat("_Cull", 0f);
@@ -596,14 +649,8 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
         if (runtimeMaterial == null || texture == null)
             return;
 
-        runtimeMaterial.mainTexture = texture;
+        BindMaterialTexture();
         runtimeMaterial.color = decodedFirstFrame ? Color.white : Color.black;
-
-        if (runtimeMaterial.HasProperty("_BaseMap"))
-            runtimeMaterial.SetTexture("_BaseMap", texture);
-
-        if (runtimeMaterial.HasProperty("_MainTex"))
-            runtimeMaterial.SetTexture("_MainTex", texture);
 
         if (runtimeMaterial.HasProperty("_BaseColor"))
             runtimeMaterial.SetColor("_BaseColor", decodedFirstFrame ? Color.white : Color.black);
@@ -621,13 +668,7 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
         if (runtimeMaterial == null)
             return;
 
-        runtimeMaterial.mainTexture = texture;
-
-        if (runtimeMaterial.HasProperty("_BaseMap"))
-            runtimeMaterial.SetTexture("_BaseMap", texture);
-
-        if (runtimeMaterial.HasProperty("_MainTex"))
-            runtimeMaterial.SetTexture("_MainTex", texture);
+        BindMaterialTexture();
 
         if (runtimeMaterial.HasProperty("_BaseColor"))
             runtimeMaterial.SetColor("_BaseColor", Color.white);
@@ -638,6 +679,7 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
 
     private void SetRendererVisible(bool visible)
     {
+        visible = visible && presentationVisible;
         if (targetRenderer != null && targetRenderer.enabled != visible)
             targetRenderer.enabled = visible;
     }
@@ -647,10 +689,22 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
         if (runtimeMaterial == null)
             return;
 
+        int orientationKey = (int)orientation;
+        if (appliedTextureOrientation == orientationKey)
+            return;
+
         bool flipHorizontally = orientation == StreamOrientation.MirrorHorizontal || orientation == StreamOrientation.Rotate180;
         bool flipVertically = orientation == StreamOrientation.FlipVertical || orientation == StreamOrientation.Rotate180;
-        Vector2 scale = new Vector2(flipHorizontally ? -1f : 1f, flipVertically ? -1f : 1f);
-        Vector2 offset = new Vector2(flipHorizontally ? 1f : 0f, flipVertically ? 1f : 0f);
+        Vector2 coverScale = Vector2.one;
+
+        Vector2 scale = new Vector2(
+            flipHorizontally ? -coverScale.x : coverScale.x,
+            flipVertically ? -coverScale.y : coverScale.y
+        );
+        Vector2 offset = new Vector2(
+            flipHorizontally ? 1f - (1f - coverScale.x) * 0.5f : (1f - coverScale.x) * 0.5f,
+            flipVertically ? 1f - (1f - coverScale.y) * 0.5f : (1f - coverScale.y) * 0.5f
+        );
 
         runtimeMaterial.mainTextureScale = scale;
         runtimeMaterial.mainTextureOffset = offset;
@@ -666,11 +720,134 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
             runtimeMaterial.SetTextureScale("_MainTex", scale);
             runtimeMaterial.SetTextureOffset("_MainTex", offset);
         }
+
+        appliedTextureOrientation = orientationKey;
     }
 
-    private static string NormalizeFeedUrl(string url)
+    private void BindMaterialTexture()
     {
-        return string.IsNullOrWhiteSpace(url) ? string.Empty : url.Trim();
+        if (runtimeMaterial == null || texture == null || boundMaterialTexture == texture)
+            return;
+
+        runtimeMaterial.mainTexture = texture;
+        if (runtimeMaterial.HasProperty("_BaseMap"))
+            runtimeMaterial.SetTexture("_BaseMap", texture);
+        if (runtimeMaterial.HasProperty("_MainTex"))
+            runtimeMaterial.SetTexture("_MainTex", texture);
+        boundMaterialTexture = texture;
+    }
+
+    private static StreamTransport SelectTransport(string url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            return StreamTransport.UnityWebRequest;
+
+        if (IsDashboardRtspRelayUrl(url))
+            // Let Unity's HTTP stack handle the dashboard relay. This
+            // correctly handles chunked multipart responses on Editor and
+            // Android, including the larger M4/M5 JPEG parts.
+            return StreamTransport.UnityWebRequest;
+
+        return url.Trim().StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+            ? StreamTransport.RawTcp
+            : StreamTransport.UnityWebRequest;
+    }
+
+    private static bool IsDashboardRtspRelayUrl(string url)
+    {
+        return !string.IsNullOrWhiteSpace(url) &&
+               url.IndexOf("/api/hxtend/rtsp-relay", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    private string NormalizeFeedUrl(string url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            return string.Empty;
+
+        string trimmed = url.Trim();
+        if (IsDashboardRtspRelayUrl(trimmed))
+            return trimmed;
+
+        if (IsRemovedFixedFeedUrl(trimmed))
+            return string.Empty;
+
+        try
+        {
+            Uri uri = new Uri(trimmed);
+            int expectedPort = ExpectedMonitorPortFromHierarchy();
+            int targetPort = expectedPort > 0 ? expectedPort : uri.Port;
+
+            if ((targetPort == 8001 || targetPort == 8002) &&
+                (!string.Equals(uri.Host, MonitorFeedHost, StringComparison.OrdinalIgnoreCase) ||
+                 uri.Port != targetPort ||
+                 !string.Equals(uri.AbsolutePath, "/feed", StringComparison.OrdinalIgnoreCase)))
+            {
+                UriBuilder builder = new UriBuilder(uri)
+                {
+                    Host = MonitorFeedHost,
+                    Port = targetPort,
+                    Path = "/feed",
+                    Query = string.Empty
+                };
+                return builder.Uri.ToString();
+            }
+        }
+        catch
+        {
+            return trimmed;
+        }
+
+        return trimmed;
+    }
+
+    private static bool IsRemovedFixedFeedUrl(string url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            return false;
+
+        if (url.IndexOf("/api/hxtend/feed?port=8001", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            url.IndexOf("/api/hxtend/feed?port=8002", StringComparison.OrdinalIgnoreCase) >= 0)
+            return true;
+
+        // Direct http://<stream-host>:8001/feed and :8002/feed URLs are the
+        // active sources for monitors 1 and 2, not removed proxy endpoints.
+        return false;
+    }
+
+    private int ExpectedMonitorPortFromHierarchy()
+    {
+        Transform current = transform;
+        while (current != null)
+        {
+            string name = current.name != null ? current.name.ToLowerInvariant() : string.Empty;
+            if (name.Contains("monitor-2") ||
+                name.Contains("monitor_2") ||
+                name.Contains("monitor 2") ||
+                name.Contains("monitortwo") ||
+                name.Contains("_two") ||
+                name.Contains(" two") ||
+                name.Contains("slate 2") ||
+                name.Contains("container 2"))
+            {
+                return 8002;
+            }
+
+            if (name.Contains("monitor-1") ||
+                name.Contains("monitor_1") ||
+                name.Contains("monitor 1") ||
+                name.Contains("monitorone") ||
+                name.Contains("_one") ||
+                name.Contains(" one") ||
+                name.Contains("slate 1") ||
+                name.Contains("container 1"))
+            {
+                return 8001;
+            }
+
+            current = current.parent;
+        }
+
+        return 0;
     }
 
     private static void TrySetHeader(HttpWebRequest request, string name, string value)
@@ -709,11 +886,11 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
         private const int KeepTailBytes = 192 * 1024;
         private const int MaxHeaderBytes = 16 * 1024;
 
-        private readonly Action<byte[]> onFrame;
+        private readonly Func<byte[], int, int, bool> onFrame;
         private byte[] buffer = new byte[InitialBufferBytes];
         private int bufferLength;
 
-        public MjpegFrameParser(Action<byte[]> onFrame)
+        public MjpegFrameParser(Func<byte[], int, int, bool> onFrame)
         {
             this.onFrame = onFrame;
         }
@@ -767,10 +944,8 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
             if (bufferLength < frameEnd)
                 return false;
 
-            byte[] frame = new byte[contentLength];
-            Buffer.BlockCopy(buffer, bodyStart, frame, 0, contentLength);
+            onFrame?.Invoke(buffer, bodyStart, contentLength);
             RemoveFromStart(frameEnd);
-            onFrame?.Invoke(frame);
             return true;
         }
 
@@ -794,29 +969,61 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
                 return false;
 
             int frameLength = end + 2;
-            byte[] frame = new byte[frameLength];
-            Buffer.BlockCopy(buffer, 0, frame, 0, frameLength);
+            onFrame?.Invoke(buffer, 0, frameLength);
             RemoveFromStart(frameLength);
-            onFrame?.Invoke(frame);
             return true;
         }
 
         private int ParseContentLength(int headerEnd)
         {
-            string header = Encoding.ASCII.GetString(buffer, 0, headerEnd);
-            string[] lines = header.Split('\n');
-            for (int i = 0; i < lines.Length; i++)
+            const string contentLengthHeader = "Content-Length:";
+            for (int i = 0; i + contentLengthHeader.Length <= headerEnd; i++)
             {
-                string line = lines[i].Trim();
-                if (!line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
+                if (!MatchesAsciiIgnoreCase(i, headerEnd, contentLengthHeader))
                     continue;
 
-                string value = line.Substring("Content-Length:".Length).Trim();
-                if (int.TryParse(value, out int length))
+                int valueStart = i + contentLengthHeader.Length;
+                while (valueStart < headerEnd &&
+                       (buffer[valueStart] == (byte)' ' || buffer[valueStart] == (byte)'\t'))
+                    valueStart++;
+
+                int length = 0;
+                bool hasDigit = false;
+                while (valueStart < headerEnd)
+                {
+                    byte value = buffer[valueStart++];
+                    if (value < (byte)'0' || value > (byte)'9')
+                        break;
+
+                    hasDigit = true;
+                    length = Math.Min(MaxBufferBytes, length * 10 + value - (byte)'0');
+                }
+
+                if (hasDigit)
                     return length;
             }
 
             return -1;
+        }
+
+        private bool MatchesAsciiIgnoreCase(int offset, int limit, string value)
+        {
+            if (offset < 0 || offset + value.Length > limit)
+                return false;
+
+            for (int i = 0; i < value.Length; i++)
+            {
+                byte expected = (byte)value[i];
+                byte actual = buffer[offset + i];
+                if (actual >= (byte)'a' && actual <= (byte)'z')
+                    actual = (byte)(actual - ((byte)'a' - (byte)'A'));
+                if (expected >= (byte)'a' && expected <= (byte)'z')
+                    expected = (byte)(expected - ((byte)'a' - (byte)'A'));
+                if (actual != expected)
+                    return false;
+            }
+
+            return true;
         }
 
         private int FindHeaderEnd(out int delimiterLength)
@@ -917,7 +1124,7 @@ public sealed class HxtendBeamMjpegStreamView : MonoBehaviour
     {
         private readonly MjpegFrameParser parser;
 
-        public MjpegDownloadHandler(Action<byte[]> onFrame)
+        public MjpegDownloadHandler(Func<byte[], int, int, bool> onFrame)
             : base(new byte[64 * 1024])
         {
             parser = new MjpegFrameParser(onFrame);

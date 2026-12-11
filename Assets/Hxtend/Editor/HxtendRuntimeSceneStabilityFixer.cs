@@ -21,12 +21,11 @@ public static class HxtendRuntimeSceneStabilityFixer
     {
         Scene scene = EditorSceneManager.OpenScene(RuntimeScenePath, OpenSceneMode.Single);
 
-        int removedStaticMenus = RemoveSceneObjectsNamed(scene, "HxtendMenuBar");
+        int removedStaticMenus = RemoveDuplicateSceneObjectsNamed(scene, "HxtendMenuBar");
         int removedStaticVoiceCommandPanels = RemoveSceneObjectsNamed(scene, "HxtendVoiceCommandsPanel");
         int removedPalmHandMenus = RemoveSceneObjectsNamed(scene, "ProcessorPalmHandMenu");
-        int removedEyeMacPanels = RemoveSceneObjectsNamed(scene, "EyeMaxProcessorPanel");
+        int removedEyeMacPanels = RemoveDuplicateSceneObjectsNamed(scene, "EyeMaxProcessorPanel");
         int removedRuntimeWaitingOverlays = RemoveSceneObjectsNamed(scene, "HxtendWaitingConnectionOverlay");
-        int disabledEmbeddedWebViews = DisableEmbeddedWebViews(scene);
         int ensuredRuntimeApis = EnsureRuntimeApiDefaults(scene);
         HxtendRuntimeHierarchyMaterializer.MaterializeInOpenRuntimeScene(scene);
 
@@ -42,7 +41,6 @@ public static class HxtendRuntimeSceneStabilityFixer
             ", removed palm hand menus: " + removedPalmHandMenus +
             "Removed EyeMac panels: " + removedEyeMacPanels +
             ", removed waiting overlays: " + removedRuntimeWaitingOverlays +
-            ", disabled embedded WebViews: " + disabledEmbeddedWebViews +
             ", ensured runtime APIs: " + ensuredRuntimeApis + ".");
     }
 
@@ -101,29 +99,23 @@ public static class HxtendRuntimeSceneStabilityFixer
         return matches.Count;
     }
 
-    private static int DisableEmbeddedWebViews(Scene scene)
+    private static int RemoveDuplicateSceneObjectsNamed(Scene scene, string objectName)
     {
-        int disabled = 0;
+        List<GameObject> matches = new List<GameObject>();
         foreach (GameObject root in scene.GetRootGameObjects())
-        {
-            MonoBehaviour[] behaviours = root.GetComponentsInChildren<MonoBehaviour>(true);
-            for (int i = 0; i < behaviours.Length; i++)
-            {
-                MonoBehaviour behaviour = behaviours[i];
-                if (behaviour == null)
-                    continue;
+            CollectObjectsNamed(root.transform, objectName, matches);
 
-                string typeName = behaviour.GetType().FullName;
-                if (typeName.EndsWith(".WebViewPrefab") || typeName.EndsWith(".CanvasWebViewPrefab"))
-                {
-                    behaviour.enabled = false;
-                    disabled++;
-                    EditorUtility.SetDirty(behaviour);
-                }
-            }
+        int removed = 0;
+        for (int i = 1; i < matches.Count; i++)
+        {
+            if (matches[i] == null)
+                continue;
+
+            Object.DestroyImmediate(matches[i]);
+            removed++;
         }
 
-        return disabled;
+        return removed;
     }
 
     private static int EnsureRuntimeApiDefaults(Scene scene)

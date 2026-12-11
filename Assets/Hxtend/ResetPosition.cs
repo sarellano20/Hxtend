@@ -166,19 +166,61 @@ public class ResetSceneMRTK3 : MonoBehaviour
                 if (string.IsNullOrWhiteSpace(tag))
                     continue;
 
-                try
-                {
-                    if (go.CompareTag(tag))
-                        return true;
-                }
-                catch
-                {
-                    // Si el tag no existe, Unity lanza error. Lo ignoramos.
-                }
+                tag = tag.Trim();
+                if (!IsTagDefined(tag))
+                    continue;
+
+                if (SafeCompareTag(go, tag))
+                    return true;
             }
         }
 
         return false;
+    }
+
+    private static bool SafeCompareTag(GameObject go, string tag)
+    {
+        if (go == null || string.IsNullOrWhiteSpace(tag))
+            return false;
+
+        try
+        {
+            return go.CompareTag(tag);
+        }
+        catch (UnityException)
+        {
+            return false;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static bool IsTagDefined(string tag)
+    {
+        if (string.IsNullOrWhiteSpace(tag))
+            return false;
+
+#if UNITY_EDITOR
+        try
+        {
+            string[] tags = UnityEditorInternal.InternalEditorUtility.tags;
+            for (int i = 0; i < tags.Length; i++)
+            {
+                if (string.Equals(tags[i], tag, System.StringComparison.Ordinal))
+                    return true;
+            }
+
+            return false;
+        }
+        catch
+        {
+            return false;
+        }
+#else
+        return true;
+#endif
     }
 
     [ContextMenu("Guardar Estado Inicial")]

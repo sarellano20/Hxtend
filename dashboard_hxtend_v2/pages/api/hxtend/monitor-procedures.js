@@ -5,13 +5,16 @@ import {
 
 function withUnityKeys(state) {
   const procedures = state.procedures || {};
+  const unityProcedures = { ...procedures };
+
+  for (let index = 1; index <= 8; index += 1) {
+    unityProcedures[`monitor_${index}`] =
+      procedures[`monitor-${index}`] || procedures[`monitor_${index}`] || "";
+  }
+
   return {
     ...state,
-    procedures: {
-      ...procedures,
-      monitor_1: procedures["monitor-1"] || "",
-      monitor_2: procedures["monitor-2"] || "",
-    },
+    procedures: unityProcedures,
   };
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowBackIos } from "@mui/icons-material";
+import ArrowBackIos from "@mui/icons-material/ArrowBackIos";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import { Box, Button, Card, CardActionArea, Container, Grid, Stack, Toolbar, Typography } from "@mui/material";
 import { DashboardContainer } from "../../components/DashboardContainer";

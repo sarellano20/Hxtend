@@ -1,12 +1,11 @@
 {
-  "name": "unlimix",
+  "name": "Hxtend",
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "next:dev": "next dev",
-    "dev": "concurrently \"npm run next:dev\" \"npm run realtime\" \"npm run peer\" \"npm run xreal:bridge\"",
+    "next:dev": "next dev -H 0.0.0.0 -p 3000",
+    "dev": "node scripts/start-dashboard-dev.js",
     "realtime": "node realtime-server/server.js",
-    "xreal:bridge": "bash xreal_bridge/run_bridge.sh",
     "peer": "peerjs --port 9001 --key peerjs --path /",
     "peer2": "peerjs --port 9002 --key peerjs --path /",
     "peer3": "peerjs --port 9003 --key peerjs --path /",
@@ -24,6 +23,7 @@
     "cors": "^2.8.6",
     "express": "^5.2.1",
     "next": "13.0.3",
+    "pdfjs-dist": "^3.11.174",
     "peer": "^1.0.2",
     "peerjs": "^1.5.4",
     "qrcode.react": "^3.1.0",
@@ -32,7 +32,8 @@
     "react-hot-toast": "^2.4.0",
     "react-material-ui-carousel": "^3.4.2",
     "socket.io": "^4.8.3",
-    "socket.io-client": "^4.7.5"
+    "socket.io-client": "^4.7.5",
+    "ws": "^8.19.0"
   },
   "devDependencies": {
     "concurrently": "^9.0.0"

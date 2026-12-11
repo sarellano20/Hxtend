@@ -3,55 +3,301 @@
     "plan": {
       "id": "basic",
       "name": "Basic Plan",
-      "monitors": 2
+      "monitors": 8
     },
     "monitorLayout": [
       {
         "id": "monitor-1",
-        "title": "Main Monitor",
-        "locked": false
+        "title": "",
+        "locked": false,
+        "rtspUrl": "",
+        "feedUrl": "http://192.168.8.237:8001/feed"
       },
       {
         "id": "monitor-2",
-        "title": "Second Monitor",
-        "locked": false
+        "title": "",
+        "locked": false,
+        "rtspUrl": "",
+        "feedUrl": "http://192.168.8.237:8002/feed"
       },
       {
         "id": "monitor-3",
-        "title": "Third Monitor",
-        "locked": true
+        "title": "Fluroscopia",
+        "locked": false,
+        "rtspUrl": "rtsp://192.168.78.24:554/stream"
+      },
+      {
+        "id": "monitor-4",
+        "title": "ECO",
+        "locked": false,
+        "rtspUrl": "rtsp://192.168.78.51:554/stream"
+      },
+      {
+        "id": "monitor-5",
+        "title": "Multiparametro",
+        "locked": false,
+        "rtspUrl": "rtsp://192.168.78.54:554/stream"
+      },
+      {
+        "id": "monitor-6",
+        "title": "MONITOR 1",
+        "locked": false,
+        "rtspUrl": ""
+      },
+      {
+        "id": "monitor-7",
+        "title": "www",
+        "locked": false,
+        "rtspUrl": ""
+      },
+      {
+        "id": "monitor-8",
+        "title": "fgfg",
+        "locked": false,
+        "rtspUrl": ""
       }
     ],
     "processorsByMonitorId": {
       "monitor-1": {
-        "port": 8001,
+        "port": 0,
         "type": "Endoscopy"
       },
       "monitor-2": {
-        "port": 8002,
+        "port": 0,
         "type": "Endoscopy"
       },
       "monitor-3": {
-        "port": 8003
+        "port": 0,
+        "type": ""
+      },
+      "monitor-4": {
+        "port": 0,
+        "type": ""
+      },
+      "monitor-5": {
+        "port": 0,
+        "type": ""
+      },
+      "monitor-6": {
+        "port": 0,
+        "type": ""
+      },
+      "monitor-7": {
+        "port": 0,
+        "type": ""
+      },
+      "monitor-8": {
+        "port": 0,
+        "type": ""
       }
     },
-    "updatedAt": "2026-03-12T20:15:46.608Z"
+    "xrLayout": {
+      "preset": "layout-8-a",
+      "monitors": [
+        {
+          "id": "monitor-1",
+          "x": -1.8,
+          "y": 0.18,
+          "z": 3.38,
+          "inches": 43
+        },
+        {
+          "id": "monitor-2",
+          "x": -1.8,
+          "y": 0.18,
+          "z": 3.13,
+          "inches": 43
+        },
+        {
+          "id": "monitor-3",
+          "x": -1.8,
+          "y": 0.18,
+          "z": 2.91,
+          "inches": 43
+        },
+        {
+          "id": "monitor-4",
+          "x": -0.74,
+          "y": 0.18,
+          "z": 2.72,
+          "inches": 43
+        },
+        {
+          "id": "monitor-5",
+          "x": 0.74,
+          "y": 0.18,
+          "z": 2.72,
+          "inches": 43
+        },
+        {
+          "id": "monitor-6",
+          "x": 1.8,
+          "y": 0.18,
+          "z": 2.91,
+          "inches": 43
+        },
+        {
+          "id": "monitor-7",
+          "x": 1.8,
+          "y": 0.18,
+          "z": 3.13,
+          "inches": 43
+        },
+        {
+          "id": "monitor-8",
+          "x": 1.8,
+          "y": 0.18,
+          "z": 3.38,
+          "inches": 43
+        }
+      ]
+    },
+    "xrLayoutsByDevice": {
+      "user 1": {
+        "preset": "layout-4-a",
+        "monitors": [
+          {
+            "id": "monitor-1",
+            "x": -1.8,
+            "y": 0.18,
+            "z": 2.91,
+            "inches": 43
+          },
+          {
+            "id": "monitor-2",
+            "x": -0.74,
+            "y": 0.18,
+            "z": 2.72,
+            "inches": 43
+          },
+          {
+            "id": "monitor-3",
+            "x": 0.74,
+            "y": 0.18,
+            "z": 2.72,
+            "inches": 43
+          },
+          {
+            "id": "monitor-4",
+            "x": 1.8,
+            "y": 0.18,
+            "z": 2.91,
+            "inches": 43
+          }
+        ]
+      },
+      "robles": {
+        "preset": "layout-4-b",
+        "monitors": [
+          {
+            "id": "monitor-1",
+            "x": -0.6,
+            "y": 0.59,
+            "z": 3.55,
+            "inches": 43
+          },
+          {
+            "id": "monitor-2",
+            "x": 0.6,
+            "y": 0.59,
+            "z": 3.55,
+            "inches": 43
+          },
+          {
+            "id": "monitor-3",
+            "x": -0.6,
+            "y": -0.23,
+            "z": 3.55,
+            "inches": 43
+          },
+          {
+            "id": "monitor-4",
+            "x": 0.6,
+            "y": -0.23,
+            "z": 3.55,
+            "inches": 43
+          }
+        ]
+      },
+      "user 2": {
+        "preset": "layout-8-a",
+        "monitors": [
+          {
+            "id": "monitor-1",
+            "x": -1.8,
+            "y": 0.18,
+            "z": 3.38,
+            "inches": 43
+          },
+          {
+            "id": "monitor-2",
+            "x": -1.8,
+            "y": 0.18,
+            "z": 3.13,
+            "inches": 43
+          },
+          {
+            "id": "monitor-3",
+            "x": -1.8,
+            "y": 0.18,
+            "z": 2.91,
+            "inches": 43
+          },
+          {
+            "id": "monitor-4",
+            "x": -0.74,
+            "y": 0.18,
+            "z": 2.72,
+            "inches": 43
+          },
+          {
+            "id": "monitor-5",
+            "x": 0.74,
+            "y": 0.18,
+            "z": 2.72,
+            "inches": 43
+          },
+          {
+            "id": "monitor-6",
+            "x": 1.8,
+            "y": 0.18,
+            "z": 2.91,
+            "inches": 43
+          },
+          {
+            "id": "monitor-7",
+            "x": 1.8,
+            "y": 0.18,
+            "z": 3.13,
+            "inches": 43
+          },
+          {
+            "id": "monitor-8",
+            "x": 1.8,
+            "y": 0.18,
+            "z": 3.38,
+            "inches": 43
+          }
+        ]
+      }
+    },
+    "updatedAt": "2026-08-28T18:47:06.517Z"
   },
   "1773020320553": {
     "monitorLayout": [
       {
         "id": "monitor-1",
-        "title": "Main Monitor",
+        "title": "",
         "locked": false
       },
       {
         "id": "monitor-2",
-        "title": "Second Monitor",
+        "title": "",
         "locked": false
       },
       {
         "id": "monitor-3",
-        "title": "Third Monitor",
+        "title": "",
         "locked": true
       }
     ],
@@ -69,17 +315,17 @@
     "monitorLayout": [
       {
         "id": "monitor-1",
-        "title": "Main Monitor",
+        "title": "",
         "locked": false
       },
       {
         "id": "monitor-2",
-        "title": "Second Monitor",
+        "title": "",
         "locked": false
       },
       {
         "id": "monitor-3",
-        "title": "Third Monitor",
+        "title": "",
         "locked": true
       }
     ],
@@ -107,17 +353,17 @@
     "monitorLayout": [
       {
         "id": "monitor-1",
-        "title": "Main Monitor",
+        "title": "",
         "locked": false
       },
       {
         "id": "monitor-2",
-        "title": "Second Monitor",
+        "title": "",
         "locked": false
       },
       {
         "id": "monitor-3",
-        "title": "Third Monitor",
+        "title": "",
         "locked": true
       }
     ],
@@ -136,5 +382,167 @@
       }
     },
     "updatedAt": "2026-05-18T17:15:41.910Z"
+  },
+  "carlos-robles": {
+    "plan": {
+      "id": "basic",
+      "name": "Basic Plan",
+      "monitors": 8
+    },
+    "monitorLayout": [
+      {
+        "id": "monitor-1",
+        "title": "",
+        "locked": false,
+        "rtspUrl": "",
+        "feedUrl": "http://192.168.8.237:8001/feed"
+      },
+      {
+        "id": "monitor-2",
+        "title": "",
+        "locked": false,
+        "rtspUrl": "",
+        "feedUrl": "http://192.168.8.237:8002/feed"
+      },
+      {
+        "id": "monitor-3",
+        "title": "Fluroscopia",
+        "locked": false,
+        "rtspUrl": "",
+        "feedUrl": ""
+      },
+      {
+        "id": "monitor-4",
+        "title": "ECO",
+        "locked": false,
+        "rtspUrl": "",
+        "feedUrl": ""
+      },
+      {
+        "id": "monitor-5",
+        "title": "EYEMax",
+        "locked": false,
+        "rtspUrl": "",
+        "feedUrl": ""
+      },
+      {
+        "id": "monitor-6",
+        "title": "MONITOR 4",
+        "locked": false,
+        "rtspUrl": "",
+        "feedUrl": ""
+      },
+      {
+        "id": "monitor-7",
+        "title": "",
+        "locked": false,
+        "rtspUrl": "",
+        "feedUrl": ""
+      },
+      {
+        "id": "monitor-8",
+        "title": "",
+        "locked": false,
+        "rtspUrl": "",
+        "feedUrl": ""
+      }
+    ],
+    "processorsByMonitorId": {
+      "monitor-1": {
+        "port": 0,
+        "type": ""
+      },
+      "monitor-2": {
+        "port": 0,
+        "type": ""
+      },
+      "monitor-3": {
+        "port": 0,
+        "type": ""
+      },
+      "monitor-4": {
+        "port": 0,
+        "type": ""
+      },
+      "monitor-5": {
+        "port": 0,
+        "type": ""
+      },
+      "monitor-6": {
+        "port": 0,
+        "type": ""
+      },
+      "monitor-7": {
+        "port": 0,
+        "type": ""
+      },
+      "monitor-8": {
+        "port": 0,
+        "type": ""
+      }
+    },
+    "xrLayout": {
+      "preset": "layout-8-a",
+      "monitors": [
+        {
+          "id": "monitor-1",
+          "x": -1.8,
+          "y": 0.18,
+          "z": 3.08,
+          "inches": 43
+        },
+        {
+          "id": "monitor-2",
+          "x": -1.48,
+          "y": 0.18,
+          "z": 2.875,
+          "inches": 43
+        },
+        {
+          "id": "monitor-3",
+          "x": 1.48,
+          "y": 0.18,
+          "z": 2.875,
+          "inches": 43
+        },
+        {
+          "id": "monitor-4",
+          "x": 0,
+          "y": 0.18,
+          "z": 2.7,
+          "inches": 43
+        },
+        {
+          "id": "monitor-5",
+          "x": 1.8,
+          "y": 0.18,
+          "z": 3.08,
+          "inches": 43
+        },
+        {
+          "id": "monitor-6",
+          "x": 1.8,
+          "y": 0.18,
+          "z": 2.91,
+          "inches": 43
+        },
+        {
+          "id": "monitor-7",
+          "x": 1.8,
+          "y": 0.18,
+          "z": 3.13,
+          "inches": 43
+        },
+        {
+          "id": "monitor-8",
+          "x": 1.8,
+          "y": 0.18,
+          "z": 3.38,
+          "inches": 43
+        }
+      ]
+    },
+    "xrLayoutsByDevice": {},
+    "updatedAt": "2026-11-12T21:26:58.844Z"
   }
 }

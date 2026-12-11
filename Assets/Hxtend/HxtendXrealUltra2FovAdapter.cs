@@ -19,6 +19,8 @@ public sealed class HxtendXrealUltra2FovAdapter : MonoBehaviour
     [SerializeField] private bool keepFlowUiCameraAnchored = false;
 
     private Camera xrCamera;
+    private jc_api runtimeApi;
+    private UserProfileSelectorMRTK3 flowProfile;
     private Coroutine applyRoutine;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -52,10 +54,11 @@ public sealed class HxtendXrealUltra2FovAdapter : MonoBehaviour
         if (!keepFlowUiCameraAnchored)
             return;
 
-        if (FindObjectOfType<jc_api>(true) != null && FindObjectOfType<UserProfileSelectorMRTK3>(true) == null)
+        RefreshExperienceReferences();
+        if (runtimeApi != null && flowProfile == null)
             return;
 
-        if (FindObjectOfType<UserProfileSelectorMRTK3>(true) == null)
+        if (flowProfile == null)
             return;
 
         Apply();
@@ -63,6 +66,9 @@ public sealed class HxtendXrealUltra2FovAdapter : MonoBehaviour
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        runtimeApi = null;
+        flowProfile = null;
+        xrCamera = null;
         if (applyRoutine != null)
             StopCoroutine(applyRoutine);
 
@@ -89,10 +95,12 @@ public sealed class HxtendXrealUltra2FovAdapter : MonoBehaviour
         if (xrCamera == null)
             return;
 
+        RefreshExperienceReferences();
+
         xrCamera.fieldOfView = diagonalFovDegrees;
 
-        bool runtimeExperience = FindObjectOfType<jc_api>(true) != null && FindObjectOfType<UserProfileSelectorMRTK3>(true) == null;
-        bool hasFlowExperience = FindObjectOfType<UserProfileSelectorMRTK3>(true) != null;
+        bool runtimeExperience = runtimeApi != null && flowProfile == null;
+        bool hasFlowExperience = flowProfile != null;
 
         Transform experience = FindTransform("HxtendExperience");
         if (experience != null && hasFlowExperience && !runtimeExperience)
@@ -141,6 +149,15 @@ public sealed class HxtendXrealUltra2FovAdapter : MonoBehaviour
 
         // Runtime monitor placement is owned by jc_api. The FOV adapter only anchors flow UI and the menu
         // so it cannot accidentally relayout or shrink monitors while the user is wearing the glasses.
+    }
+
+    private void RefreshExperienceReferences()
+    {
+        if (runtimeApi == null)
+            runtimeApi = FindObjectOfType<jc_api>(true);
+
+        if (flowProfile == null)
+            flowProfile = FindObjectOfType<UserProfileSelectorMRTK3>(true);
     }
 
     private void PlaceFacingCamera(Transform target, float x, float y, float z)

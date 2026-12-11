@@ -19,11 +19,11 @@ public sealed class HxtendBeamStreamScene : MonoBehaviour
     }
 
     [Header("Network")]
-    [SerializeField] private string xrealStatusApiUrl = "http://192.168.8.221:3000/api/xreal/status";
-    [SerializeField] private string xrealGateStatusUrl = "http://192.168.8.221:8765/status";
-    [SerializeField] private string monitorLayoutApiUrl = "http://192.168.8.221:3000/api/hxtend/monitor-layout";
-    [SerializeField] private string streamOneUrl = "http://192.168.8.221:8001/feed";
-    [SerializeField] private string streamTwoUrl = "http://192.168.8.221:8002/feed";
+    [SerializeField] private string xrealStatusApiUrl = "http://192.168.8.237:3000/api/xreal/status";
+    [SerializeField] private string xrealGateStatusUrl = "http://192.168.8.237:8765/status";
+    [SerializeField] private string monitorLayoutApiUrl = "http://192.168.8.237:3000/api/hxtend/monitor-layout";
+    [SerializeField] private string streamOneUrl = "";
+    [SerializeField] private string streamTwoUrl = "";
     [SerializeField] private float startupConnectSeconds = 5f;
     [SerializeField] private float pollIntervalSeconds = 2f;
     [SerializeField] private float probeTimeoutSeconds = 1.35f;
@@ -145,8 +145,8 @@ public sealed class HxtendBeamStreamScene : MonoBehaviour
 
     private void RestoreStoredStreamUrls()
     {
-        streamOneUrl = HxtendQrPairingClient.GetStoredFeedUrl(1, streamOneUrl);
-        streamTwoUrl = HxtendQrPairingClient.GetStoredFeedUrl(2, streamTwoUrl);
+        streamOneUrl = HxtendQrPairingClient.GetStoredFeedUrl(1, string.Empty);
+        streamTwoUrl = HxtendQrPairingClient.GetStoredFeedUrl(2, string.Empty);
     }
 
     private IEnumerator FetchXrealConnection()
@@ -197,22 +197,41 @@ public sealed class HxtendBeamStreamScene : MonoBehaviour
             if (response?.layout == null)
                 yield break;
 
+            // The dashboard is authoritative. Clear removed slots before
+            // applying the current dashboard URLs so a deleted monitor cannot
+            // keep playing an old stream.
+            streamOneUrl = string.Empty;
+            streamTwoUrl = string.Empty;
             for (int i = 0; i < response.layout.Length; i++)
             {
                 MonitorLayoutItem item = response.layout[i];
-                if (item == null || string.IsNullOrWhiteSpace(item.unityUrl))
+                if (item == null)
                     continue;
 
+                string monitorUrl = !string.IsNullOrWhiteSpace(item.unityUrl)
+                    ? item.unityUrl
+                    : item.feedUrl;
+
                 if (item.id == "monitor-1")
-                    streamOneUrl = item.unityUrl;
+                    streamOneUrl = NormalizeMonitorFeedUrl(monitorUrl);
                 else if (item.id == "monitor-2")
-                    streamTwoUrl = item.unityUrl;
+                    streamTwoUrl = NormalizeMonitorFeedUrl(monitorUrl);
             }
         }
         catch (Exception exception)
         {
             Debug.LogWarning("[HxtendBeamStreamScene] Could not parse monitor layout: " + exception.Message);
         }
+    }
+
+    private string NormalizeMonitorFeedUrl(string url)
+    {
+        string trimmed = string.IsNullOrWhiteSpace(url) ? string.Empty : url.Trim();
+#if UNITY_EDITOR || (UNITY_ANDROID && !UNITY_EDITOR)
+        if (HxtendStreamSurfaceUtility.TryBuildDashboardMjpegUrl(trimmed, out string dashboardMjpegUrl))
+            return dashboardMjpegUrl;
+#endif
+        return trimmed;
     }
 
     private IEnumerator ProbeStreams()
@@ -702,6 +721,7 @@ public sealed class HxtendBeamStreamScene : MonoBehaviour
     {
         public string id;
         public string unityUrl;
+        public string feedUrl;
     }
 
     [Serializable]

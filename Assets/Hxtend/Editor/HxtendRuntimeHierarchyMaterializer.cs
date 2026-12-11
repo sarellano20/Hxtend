@@ -7,6 +7,7 @@ using UnityEngine.SceneManagement;
 public static class HxtendRuntimeHierarchyMaterializer
 {
     private const string RuntimeScenePath = "Assets/Hxtend/HxtendXR_Runtime.unity";
+    private const string EyeMacPrefabPath = "Assets/Hxtend/EyeMac.prefab";
 
     [MenuItem("Hxtend/Runtime/Materialize Monitor Hierarchy")]
     public static void MaterializeRuntimeHierarchy()
@@ -30,6 +31,7 @@ public static class HxtendRuntimeHierarchyMaterializer
         jc_api api = apiObject != null ? apiObject.GetComponent<jc_api>() : Object.FindObjectOfType<jc_api>(true);
         Camera camera = FindRuntimeCamera(scene);
         Transform worldRoot = EnsureWorldRoot(scene);
+        MaterializeEyeMaxPanel(scene);
 
         GameObject monitorOne = FindObjectInScene(scene, "Monitor_One");
         GameObject monitorTwo = FindObjectInScene(scene, "Monitor_Two");
@@ -87,6 +89,58 @@ public static class HxtendRuntimeHierarchyMaterializer
         EditorUtility.SetDirty(aitrol);
         if (api != null)
             EditorUtility.SetDirty(api);
+    }
+
+    private static void MaterializeEyeMaxPanel(Scene scene)
+    {
+        GameObject menuBar = FindObjectInScene(scene, "HxtendMenuBar");
+        if (menuBar == null)
+            return;
+
+        HxtendProcessorHandMenu processorMenu = menuBar.GetComponent<HxtendProcessorHandMenu>();
+        if (processorMenu == null)
+            processorMenu = menuBar.AddComponent<HxtendProcessorHandMenu>();
+
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(EyeMacPrefabPath);
+        if (prefab == null)
+        {
+            Debug.LogWarning("[HxtendRuntimeHierarchyMaterializer] EyeMac prefab not found at " + EyeMacPrefabPath);
+            return;
+        }
+
+        GameObject panel = FindChildRecursive(menuBar.transform, "EyeMaxProcessorPanel");
+        if (panel == null)
+        {
+            panel = PrefabUtility.InstantiatePrefab(prefab, scene) as GameObject;
+            if (panel == null)
+                return;
+
+            panel.name = "EyeMaxProcessorPanel";
+            panel.transform.SetParent(menuBar.transform, false);
+        }
+
+        panel.transform.localPosition = new Vector3(0f, -318f, -8f);
+        panel.transform.localRotation = Quaternion.identity;
+        panel.transform.localScale = Vector3.one * 78f;
+        panel.SetActive(false);
+
+        LED panelLed = panel.GetComponent<LED>();
+        if (panelLed != null)
+        {
+            SerializedObject ledSerialized = new SerializedObject(panelLed);
+            SetBool(ledSerialized, "useRemoteControlApi", true);
+            SetBool(ledSerialized, "forceRemoteControlOnly", true);
+            SetFloat(ledSerialized, "processorActionDebounceSeconds", 0.75f);
+            ledSerialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(panelLed);
+        }
+
+        SerializedObject menuSerialized = new SerializedObject(processorMenu);
+        SetObject(menuSerialized, "eyeMacPanelPrefab", prefab);
+        SetBool(menuSerialized, "allowRuntimeProcessorPanelFallback", false);
+        menuSerialized.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(processorMenu);
+        EditorUtility.SetDirty(panel);
     }
 
     private static void ParentAndPlace(GameObject target, Transform parent, GameObject slot, Camera camera, float x, float y, float z, float scale, bool setInitialPose)

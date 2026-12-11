@@ -44106,8 +44106,8 @@ MonoBehaviour:
   cellSize: {x: 260, y: 330}
   spacing: {x: 34, y: 34}
   profilesPerRow: 3
-  apiUrl: http://192.168.8.175:3000/api/hxtend/profiles
-  dashboardBaseUrl: http://192.168.8.175:3000
+  apiUrl: http://192.168.8.237:3000/api/hxtend/profiles
+  dashboardBaseUrl: http://192.168.8.237:3000
   preferDashboardProfilesApi: 1
   firstLoadRetryDelay: 5
   loadingDelay: 0.5
@@ -57949,7 +57949,7 @@ MonoBehaviour:
   settingsSubmenu: {fileID: 1017796797}
   captureSubmenu: {fileID: 207703008}
   voiceCommandsPanel: {fileID: 0}
-  aitrolUrl: https://aitrol.com
+  aitrolUrl: https://ieced.siaam.ec/sis_medico/public/inicio
 --- !u!224 &603480439
 RectTransform:
   m_ObjectHideFlags: 0
@@ -93823,10 +93823,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 675825ca2a7b041fabd54d9f9d182e87, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  socketServerUrl: http://192.168.8.221:9000
-  mappingsApiUrl: http://192.168.8.221:8000/mappings
+  socketServerUrl: http://192.168.8.237:8000
+  mappingsApiUrl: http://192.168.8.237:8000/mappings
   xrealStatusApiUrl: 
-  monitorProceduresApiUrl: http://192.168.8.175:3000/api/hxtend/monitor-procedures
+  monitorProceduresApiUrl: http://192.168.8.237:3000/api/hxtend/monitor-procedures
   announceXrealOnStartup: 1
   xrealHeartbeatSeconds: 3
   realtimeServerPort: 8000
@@ -178825,7 +178825,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1946433904
 RectTransform:
   m_ObjectHideFlags: 0

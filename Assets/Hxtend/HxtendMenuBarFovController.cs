@@ -11,6 +11,7 @@ public sealed class HxtendMenuBarFovController : MonoBehaviour
 
     private Camera xrCamera;
     private bool placedOnce;
+    private float layoutVerticalOffset;
 
     private void Awake()
     {
@@ -31,7 +32,9 @@ public sealed class HxtendMenuBarFovController : MonoBehaviour
     private void ApplyXrealDefaults()
     {
         followCameraContinuously = false;
-        targetDistance = 2.34f;
+        // Keep the bar inside the usable FOV while giving the monitors and
+        // auxiliary panels a little visual breathing room in front of it.
+        targetDistance = 2.72f;
         verticalOffset = -0.62f;
         maxLateralOffset = 0.04f;
     }
@@ -65,7 +68,7 @@ public sealed class HxtendMenuBarFovController : MonoBehaviour
             cameraPosition +
             forward * targetDistance +
             right * lateral +
-            Vector3.up * verticalOffset;
+            Vector3.up * (verticalOffset + layoutVerticalOffset);
 
         transform.position = Vector3.Lerp(transform.position, targetPosition, smooth);
         placedOnce = true;
@@ -80,5 +83,11 @@ public sealed class HxtendMenuBarFovController : MonoBehaviour
         transform.rotation = instant
             ? targetRotation
             : Quaternion.Slerp(transform.rotation, targetRotation, 1f - Mathf.Exp(-yawSmoothing * Time.deltaTime));
+    }
+
+    public void SetLayoutVerticalOffset(float offset)
+    {
+        layoutVerticalOffset = Mathf.Clamp(offset, -0.9f, 0.35f);
+        SnapIntoFov(true);
     }
 }

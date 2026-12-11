@@ -1,4 +1,4 @@
-import { buildBrowserHttpUrl, getBrowserHost } from "../utils/network";
+import { buildBrowserHttpUrl, getBrowserHost, getRealtimePort } from "../utils/network";
 
 export const Parameters = {
   get global() {
@@ -8,9 +8,9 @@ export const Parameters = {
     return getBrowserHost();
   },
   get url() {
-    return buildBrowserHttpUrl(8000);
+    return buildBrowserHttpUrl(getRealtimePort());
   },
   get socketUrl() {
-    return buildBrowserHttpUrl(8000);
+    return buildBrowserHttpUrl(getRealtimePort());
   },
 };

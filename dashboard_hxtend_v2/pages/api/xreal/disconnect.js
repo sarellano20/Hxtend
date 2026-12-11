@@ -1,4 +1,4 @@
-import { buildHttpUrl, getRequestHost } from "../../../utils/network";
+import { buildHttpUrl, getRealtimePort, getRequestHost } from "../../../utils/network";
 
 export default async function handler(req, res) {
   if (req.method === "OPTIONS") {
@@ -13,7 +13,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const response = await fetch(buildHttpUrl(getRequestHost(req), 8000, "/xreal/disconnect"), {
+    const response = await fetch(buildHttpUrl(getRequestHost(req), getRealtimePort(), "/xreal/disconnect"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(req.body || {}),

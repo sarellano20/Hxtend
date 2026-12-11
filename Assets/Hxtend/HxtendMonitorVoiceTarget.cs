@@ -33,6 +33,11 @@ public class HxtendMonitorVoiceTarget : MonoBehaviour
         ApplySelectionVisual();
     }
 
+    public void SetVoiceSelected(bool selected)
+    {
+        SetSelected(selected);
+    }
+
     private void ApplySelectionVisual()
     {
         if (selectedIndicator != null)

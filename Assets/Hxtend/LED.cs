@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -8,22 +9,39 @@ using MixedReality.Toolkit;
 
 public class LED : MonoBehaviour
 {
+    private const string RuntimeControllerName = "HxtendLEDController";
+    private const string RemoteApiTokenPrefsKey = "Hxtend.RemoteControl.ApiToken";
+    private const string RemoteDeviceIdPrefsKey = "Hxtend.RemoteControl.DeviceId";
+
     [Header("Pico W / Raspberry Pico Server")]
     [SerializeField] private string picoIP = "192.168.8.250";
     [SerializeField] private int picoPort = 80;
+
+    [Header("Remote Control FastAPI")]
+    [SerializeField] private bool useRemoteControlApi = true;
+    [Tooltip("Cuando está activo, los botones solo envían al servidor remoto Render y nunca al Pico/local.")]
+    [SerializeField] private bool forceRemoteControlOnly = true;
+    [Tooltip("Opcional. Si se llena, usa este URL completo en vez de picoIP/picoPort. Ej: https://mi-servidor.onrender.com")]
+    [SerializeField] private string serverBaseUrl = "https://hxtend-controller.onrender.com";
+    [SerializeField] private string apiToken = "hxtend-control-santiago-2026-8f7c2a91";
+    [SerializeField] private string deviceId = "procesadora-01";
+    [SerializeField] private string commandEndpointPath = "/api/command";
+    [SerializeField] private string deviceTestEndpointTemplate = "/api/device/test/{device_id}";
 
     [Header("Connection Config")]
     [SerializeField] private float timeoutSeconds = 2f;
     [SerializeField] private bool debugLogs = true;
     [SerializeField] private bool checkConnectionOnStart = true;
-    [SerializeField] private float autoCheckInterval = 1f;
+    [SerializeField] private float autoCheckInterval = 2.5f;
+    [Tooltip("Después de la primera conexión real, mantiene visible el panel aunque el server gratuito duerma o falle un healthcheck.")]
+    [SerializeField] private bool keepPanelAfterFirstConnection = true;
     [SerializeField] private string[] statusProbePaths = { "/status", "/", "/health", "/ping" };
 
     [Header("Main Connection TMP")]
     [SerializeField] private TMP_Text connectionStatusText;
-    [SerializeField] private string deviceTitle = "Eyemax";
-    [SerializeField] private string waitingConnectionText = "Waiting Connection";
-    [SerializeField] private string connectedText = "Connected";
+    [SerializeField] private string deviceTitle = "eyeMAX";
+    [SerializeField] private string waitingConnectionText = "Server Disconnected";
+    [SerializeField] private string connectedText = "Server Connected";
     [SerializeField] private bool useSemiTransparentStatus = true;
     [SerializeField] private string waitingHexColor = "#FF0000";
     [SerializeField] private string connectedHexColor = "#00FF00";
@@ -53,15 +71,17 @@ public class LED : MonoBehaviour
     [Tooltip("Solo para pruebas en Editor/Inspector: muestra el panel asignado en Controlled Object.")]
     [SerializeField] private bool showPanelForTesting;
 
-    [SerializeField] private float processorActionDebounceSeconds = 0.22f;
+    [SerializeField] private float processorActionDebounceSeconds = 0.62f;
 
     private Coroutine autoCheckRoutine;
     private bool toggleEventsRegistered;
     private bool processorOnline;
     private bool processorAvailabilityInitialized;
     private bool isCheckingStatus;
+    private bool hasConnectedAtLeastOnce;
     private string lastProcessorActionKey;
     private float lastProcessorActionTime = -10f;
+    private readonly HashSet<string> inFlightProcessorActions = new HashSet<string>();
 
     public bool IsProcessorOnline => processorOnline;
     public bool ForceOnlineForTesting => forceOnlineForTesting;
@@ -72,6 +92,104 @@ public class LED : MonoBehaviour
 
     public event Action<bool> ProcessorConnectionChanged;
 
+    public static LED EnsureRemoteController()
+    {
+        GameObject namedController = GameObject.Find(RuntimeControllerName);
+        if (namedController != null)
+        {
+            LED namedLed = namedController.GetComponent<LED>();
+            if (namedLed == null)
+                namedLed = namedController.AddComponent<LED>();
+
+            ActivateRemoteController(namedLed);
+            return namedLed;
+        }
+
+        LED[] controllers = FindObjectsOfType<LED>(true);
+        for (int i = 0; i < controllers.Length; i++)
+        {
+            LED candidate = controllers[i];
+            if (candidate == null)
+                continue;
+
+            if (candidate.gameObject.name == RuntimeControllerName)
+            {
+                ActivateRemoteController(candidate);
+                return candidate;
+            }
+        }
+
+        for (int i = 0; i < controllers.Length; i++)
+        {
+            LED candidate = controllers[i];
+            if (candidate == null || IsProcessorPanelLed(candidate))
+                continue;
+
+            ActivateRemoteController(candidate);
+            return candidate;
+        }
+
+        GameObject controllerObject = new GameObject(RuntimeControllerName);
+        if (Application.isPlaying)
+            DontDestroyOnLoad(controllerObject);
+
+        LED controller = controllerObject.AddComponent<LED>();
+        ActivateRemoteController(controller);
+        return controller;
+    }
+
+    public void ForceRemoteOnlyMode()
+    {
+        forceRemoteControlOnly = true;
+        useRemoteControlApi = true;
+    }
+
+    private static void ActivateRemoteController(LED controller)
+    {
+        if (controller == null)
+            return;
+
+        controller.ForceRemoteOnlyMode();
+
+        if (!Application.isPlaying)
+            return;
+
+        if (!controller.gameObject.activeSelf)
+            controller.gameObject.SetActive(true);
+
+        if (!controller.enabled)
+            controller.enabled = true;
+    }
+
+    private static bool IsProcessorPanelLed(LED candidate)
+    {
+        if (candidate == null)
+            return false;
+
+        Transform root = candidate.transform;
+        while (root != null)
+        {
+            if (root.name == "EyeMaxProcessorPanel" || root.name == "EyeMac")
+                return true;
+
+            root = root.parent;
+        }
+
+        return false;
+    }
+
+    [Serializable]
+    private sealed class RemoteDeviceTestResponse
+    {
+        public bool ok;
+        public bool connected;
+        public bool receiving_info;
+        public bool device_online;
+        public bool device_powered;
+        public bool processor_online;
+        public string power_state;
+    }
+
     public void SetControlledObject(GameObject target)
     {
         controlledObject = target;
@@ -81,15 +199,71 @@ public class LED : MonoBehaviour
     {
         get
         {
-            if (picoPort == 80)
-                return $"http://{picoIP}";
+            string configuredBaseUrl = string.IsNullOrWhiteSpace(serverBaseUrl) ? picoIP : serverBaseUrl;
+            configuredBaseUrl = (configuredBaseUrl ?? string.Empty).Trim().TrimEnd('/');
 
-            return $"http://{picoIP}:{picoPort}";
+            if (configuredBaseUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                configuredBaseUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                return configuredBaseUrl;
+            }
+
+            if (picoPort == 80)
+                return $"http://{configuredBaseUrl}";
+
+            return $"http://{configuredBaseUrl}:{picoPort}";
         }
+    }
+
+    private string EffectiveApiToken
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(apiToken))
+                return apiToken.Trim();
+
+            return PlayerPrefs.GetString(RemoteApiTokenPrefsKey, string.Empty).Trim();
+        }
+    }
+
+    private string EffectiveDeviceId
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(deviceId))
+                return deviceId.Trim();
+
+            string storedDeviceId = PlayerPrefs.GetString(RemoteDeviceIdPrefsKey, string.Empty).Trim();
+            return string.IsNullOrWhiteSpace(storedDeviceId) ? "procesadora-01" : storedDeviceId;
+        }
+    }
+
+    public void ConfigureRemoteServer(string baseUrl, string bearerToken, string remoteDeviceId)
+    {
+        if (!string.IsNullOrWhiteSpace(baseUrl))
+            serverBaseUrl = baseUrl.Trim();
+
+        if (!string.IsNullOrWhiteSpace(bearerToken))
+        {
+            apiToken = bearerToken.Trim();
+            PlayerPrefs.SetString(RemoteApiTokenPrefsKey, apiToken);
+        }
+
+        if (!string.IsNullOrWhiteSpace(remoteDeviceId))
+        {
+            deviceId = remoteDeviceId.Trim();
+            PlayerPrefs.SetString(RemoteDeviceIdPrefsKey, deviceId);
+        }
+
+        PlayerPrefs.Save();
+        CheckStatus();
     }
 
     private void Awake()
     {
+        if (forceRemoteControlOnly)
+            useRemoteControlApi = true;
+
         ResolveToggleInteractable();
         InitializeTexts();
         InitializeControlledObject();
@@ -111,6 +285,7 @@ public class LED : MonoBehaviour
     private void OnDisable()
     {
         UnregisterToggleEvents();
+        inFlightProcessorActions.Clear();
 
         if (autoCheckRoutine != null)
         {
@@ -125,6 +300,10 @@ public class LED : MonoBehaviour
         autoCheckInterval = Mathf.Max(0.25f, autoCheckInterval);
         processorActionDebounceSeconds = Mathf.Clamp(processorActionDebounceSeconds, 0.05f, 0.75f);
         picoPort = Mathf.Max(1, picoPort);
+        commandEndpointPath = NormalizePath(commandEndpointPath);
+        deviceTestEndpointTemplate = NormalizePath(deviceTestEndpointTemplate);
+        if (forceRemoteControlOnly)
+            useRemoteControlApi = true;
 
         if (forceOnlineForTesting)
             ApplyProcessorAvailability(true);
@@ -277,14 +456,20 @@ public class LED : MonoBehaviour
         if (forceOnlineForTesting)
             isOnline = true;
 
-        bool changed = !processorAvailabilityInitialized || processorOnline != isOnline;
+        if (isOnline)
+            hasConnectedAtLeastOnce = true;
+
+        bool keepPanelVisible = !isOnline && keepPanelAfterFirstConnection && hasConnectedAtLeastOnce;
+        bool effectiveOnline = isOnline || keepPanelVisible;
+
+        bool changed = !processorAvailabilityInitialized || processorOnline != effectiveOnline;
         processorAvailabilityInitialized = true;
-        processorOnline = isOnline;
+        processorOnline = effectiveOnline;
 
         if (changed)
             ProcessorConnectionChanged?.Invoke(processorOnline);
 
-        if (!isOnline)
+        if (!effectiveOnline)
         {
             if (resolvedToggleInteractable != null)
             {
@@ -360,7 +545,7 @@ public class LED : MonoBehaviour
         PowerOnRelease();
     }
 
-    // ONCLICK: Alterna POWER ON entre presionado/liberado. Envía /power/on/toggle al Pico W.
+    // ONCLICK: Alterna POWER ON entre presionado/liberado. Envía /power/on/toggle al Pico W o Render.
     public void OnClick_PowerOn_Toggle()
     {
         PowerOnToggle();
@@ -378,7 +563,7 @@ public class LED : MonoBehaviour
         PowerOffRelease();
     }
 
-    // ONCLICK: Alterna POWER OFF entre presionado/liberado. Envía /power/off/toggle al Pico W.
+    // ONCLICK: Alterna POWER OFF entre presionado/liberado. Envía /power/off/toggle al Pico W o Render.
     public void OnClick_PowerOff_Toggle()
     {
         PowerOffToggle();
@@ -507,8 +692,7 @@ public class LED : MonoBehaviour
 
     public void PowerOffToggle()
     {
-        if (TryConsumeProcessorAction("power_off_toggle"))
-            StartCoroutine(SendPowerOffToggleCoroutine());
+        PowerOnToggle();
     }
 
     public void CheckStatus()
@@ -602,6 +786,14 @@ public class LED : MonoBehaviour
         if (!Application.isPlaying)
             return true;
 
+        if (inFlightProcessorActions.Contains(actionKey))
+        {
+            if (debugLogs)
+                Debug.Log("[LED] Acción ignorada porque ya está en vuelo: " + actionKey);
+
+            return false;
+        }
+
         float now = Time.unscaledTime;
         if (lastProcessorActionKey == actionKey &&
             now - lastProcessorActionTime < Mathf.Max(0.05f, processorActionDebounceSeconds))
@@ -611,49 +803,76 @@ public class LED : MonoBehaviour
 
         lastProcessorActionKey = actionKey;
         lastProcessorActionTime = now;
+        inFlightProcessorActions.Add(actionKey);
         return true;
+    }
+
+    private void ReleaseProcessorAction(string actionKey)
+    {
+        if (!Application.isPlaying || string.IsNullOrWhiteSpace(actionKey))
+            return;
+
+        inFlightProcessorActions.Remove(actionKey);
     }
 
     private IEnumerator SendActionCoroutine(string action, string label)
     {
-        string url = BuildUrl($"/press/{UnityWebRequest.EscapeURL(action)}");
-        yield return StartCoroutine(SendGetRequest(url, label, false));
+        yield return StartCoroutine(SendCommandOrLegacyCoroutine(action, $"/press/{UnityWebRequest.EscapeURL(action)}", label));
+        ReleaseProcessorAction(action);
     }
 
     private IEnumerator SendPowerOnPressCoroutine()
     {
-        string url = BuildUrl("/power/on/press");
-        yield return StartCoroutine(SendGetRequest(url, "POWER ON PRESS", false));
+        const string action = "power_on_press";
+        yield return StartCoroutine(SendCommandOrLegacyCoroutine(action, "/power/on/press", "POWER ON PRESS"));
+        ReleaseProcessorAction(action);
     }
 
     private IEnumerator SendPowerOnReleaseCoroutine()
     {
-        string url = BuildUrl("/power/on/release");
-        yield return StartCoroutine(SendGetRequest(url, "POWER ON RELEASE", false));
+        const string action = "power_on_release";
+        yield return StartCoroutine(SendCommandOrLegacyCoroutine(action, "/power/on/release", "POWER ON RELEASE"));
+        ReleaseProcessorAction(action);
     }
 
     private IEnumerator SendPowerOnToggleCoroutine()
     {
-        string url = BuildUrl("/power/on/toggle");
-        yield return StartCoroutine(SendGetRequest(url, "POWER ON TOGGLE", false));
+        const string action = "power_on_toggle";
+        yield return StartCoroutine(SendCommandOrLegacyCoroutine(action, "/power/on/toggle", "POWER ON TOGGLE"));
+        ReleaseProcessorAction(action);
     }
 
     private IEnumerator SendPowerOffPressCoroutine()
     {
-        string url = BuildUrl("/power/off/press");
-        yield return StartCoroutine(SendGetRequest(url, "POWER OFF PRESS", false));
+        const string action = "power_off_press";
+        yield return StartCoroutine(SendCommandOrLegacyCoroutine(action, "/power/off/press", "POWER OFF PRESS"));
+        ReleaseProcessorAction(action);
     }
 
     private IEnumerator SendPowerOffReleaseCoroutine()
     {
-        string url = BuildUrl("/power/off/release");
-        yield return StartCoroutine(SendGetRequest(url, "POWER OFF RELEASE", false));
+        const string action = "power_off_release";
+        yield return StartCoroutine(SendCommandOrLegacyCoroutine(action, "/power/off/release", "POWER OFF RELEASE"));
+        ReleaseProcessorAction(action);
     }
 
     private IEnumerator SendPowerOffToggleCoroutine()
     {
-        string url = BuildUrl("/power/off/toggle");
-        yield return StartCoroutine(SendGetRequest(url, "POWER OFF TOGGLE", false));
+        const string action = "power_off_toggle";
+        yield return StartCoroutine(SendCommandOrLegacyCoroutine(action, "/power/off/toggle", "POWER OFF TOGGLE"));
+        ReleaseProcessorAction(action);
+    }
+
+    private IEnumerator SendCommandOrLegacyCoroutine(string action, string legacyPath, string label)
+    {
+        if (forceRemoteControlOnly || useRemoteControlApi)
+        {
+            yield return StartCoroutine(SendRemoteCommandCoroutine(action, label));
+            yield break;
+        }
+
+        string url = BuildUrl(legacyPath);
+        yield return StartCoroutine(SendGetRequest(url, label, false));
     }
 
     private IEnumerator CheckStatusCoroutine()
@@ -662,8 +881,62 @@ public class LED : MonoBehaviour
             yield break;
 
         isCheckingStatus = true;
-        yield return StartCoroutine(ProbeServerCoroutine());
+        if (forceRemoteControlOnly || useRemoteControlApi)
+            yield return StartCoroutine(ProbeRemoteControlServerCoroutine());
+        else
+            yield return StartCoroutine(ProbeServerCoroutine());
         isCheckingStatus = false;
+    }
+
+    private IEnumerator ProbeRemoteControlServerCoroutine()
+    {
+        string url = BuildUrl(BuildDeviceTestPath());
+        if (debugLogs)
+            Debug.Log($"[LED] Testing Remote Control server: {url}");
+
+        using (UnityWebRequest request = UnityWebRequest.Get(url))
+        {
+            ConfigureRequestHeaders(request, true);
+            yield return request.SendWebRequest();
+
+            bool success = IsSuccessfulRequest(request);
+            string text = request.downloadHandler != null ? request.downloadHandler.text : string.Empty;
+            bool connected = false;
+
+            if (success)
+            {
+                try
+                {
+                    RemoteDeviceTestResponse response = JsonUtility.FromJson<RemoteDeviceTestResponse>(text);
+                    connected = response != null && response.ok && response.connected;
+                }
+                catch (Exception e)
+                {
+                    if (debugLogs)
+                        Debug.LogWarning("[LED] Remote Control status JSON invalid: " + e.Message + " | Body: " + text);
+                }
+            }
+
+            if (success && connected)
+            {
+                if (debugLogs)
+                    Debug.Log("[LED] Remote Control server connected. Device: " + EffectiveDeviceId);
+
+                SetConnectedUI();
+                ApplyProcessorAvailability(true);
+            }
+            else
+            {
+                if (debugLogs)
+                {
+                    Debug.LogWarning("[LED] Remote Control server disconnected.");
+                    Debug.LogWarning("[LED] Code: " + request.responseCode + " Error: " + request.error + " Body: " + text);
+                }
+
+                SetWaitingUI();
+                ApplyProcessorAvailability(false);
+            }
+        }
     }
 
     private IEnumerator ProbeServerCoroutine()
@@ -766,9 +1039,127 @@ public class LED : MonoBehaviour
         return path;
     }
 
+    private string BuildDeviceTestPath()
+    {
+        string template = string.IsNullOrWhiteSpace(deviceTestEndpointTemplate)
+            ? "/api/device/test/{device_id}"
+            : NormalizePath(deviceTestEndpointTemplate);
+
+        string escapedDeviceId = UnityWebRequest.EscapeURL(EffectiveDeviceId);
+        if (template.Contains("{device_id}"))
+            return template.Replace("{device_id}", escapedDeviceId);
+
+        return template.TrimEnd('/') + "/" + escapedDeviceId;
+    }
+
+    private void ConfigureRequestHeaders(UnityWebRequest request, bool includeApiToken)
+    {
+        request.timeout = Mathf.CeilToInt(timeoutSeconds);
+        request.SetRequestHeader("Cache-Control", "no-cache");
+        request.SetRequestHeader("Pragma", "no-cache");
+        request.SetRequestHeader("Accept", "application/json");
+
+        if (request.uploadHandler != null)
+            request.SetRequestHeader("Content-Type", "application/json");
+
+        if (!includeApiToken)
+            return;
+
+        string token = EffectiveApiToken;
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            if (debugLogs)
+                Debug.LogWarning("[LED] Remote Control API token vacío. Configura apiToken o PlayerPrefs " + RemoteApiTokenPrefsKey + ".");
+
+            return;
+        }
+
+        request.SetRequestHeader("Authorization", "Bearer " + token);
+    }
+
+    private static bool IsSuccessfulRequest(UnityWebRequest request)
+    {
+#if UNITY_2020_1_OR_NEWER
+        return request.result == UnityWebRequest.Result.Success &&
+               request.responseCode >= 200 &&
+               request.responseCode < 300;
+#else
+        return !request.isNetworkError &&
+               !request.isHttpError &&
+               request.responseCode >= 200 &&
+               request.responseCode < 300;
+#endif
+    }
+
+    private static string EscapeJson(string value)
+    {
+        if (string.IsNullOrEmpty(value))
+            return string.Empty;
+
+        return value
+            .Replace("\\", "\\\\")
+            .Replace("\"", "\\\"")
+            .Replace("\n", "\\n")
+            .Replace("\r", "\\r")
+            .Replace("\t", "\\t");
+    }
+
     private IEnumerator SendGetRequest(string url, string label, bool updateConnectionUI)
     {
         yield return StartCoroutine(SendGetRequest(url, label, updateConnectionUI, null));
+    }
+
+    private IEnumerator SendRemoteCommandCoroutine(string action, string label)
+    {
+        string normalizedAction = (action ?? string.Empty).Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(normalizedAction))
+            yield break;
+
+        string url = BuildUrl(commandEndpointPath);
+        string json = "{\"device_id\":\"" + EscapeJson(EffectiveDeviceId) + "\",\"action\":\"" + EscapeJson(normalizedAction) + "\"}";
+
+        if (debugLogs)
+            Debug.Log($"[LED] Enviando {label} a Remote Control: {url} | {json}");
+
+        using (UnityWebRequest request = new UnityWebRequest(url, "POST"))
+        {
+            byte[] body = Encoding.UTF8.GetBytes(json);
+            request.uploadHandler = new UploadHandlerRaw(body);
+            request.downloadHandler = new DownloadHandlerBuffer();
+            ConfigureRequestHeaders(request, true);
+
+            yield return request.SendWebRequest();
+
+            bool success = IsSuccessfulRequest(request);
+            string text = request.downloadHandler != null ? request.downloadHandler.text : string.Empty;
+
+            if (success)
+            {
+                if (debugLogs)
+                {
+                    Debug.Log($"[LED] OK {label}");
+                    Debug.Log($"[LED] Code: {request.responseCode}");
+                    Debug.Log($"[LED] Body: {text}");
+                }
+
+                SetConnectedUI();
+                ApplyProcessorAvailability(true);
+            }
+            else
+            {
+                if (debugLogs)
+                {
+                    Debug.LogError($"[LED] ERROR {label}");
+                    Debug.LogError($"[LED] URL: {url}");
+                    Debug.LogError($"[LED] Code: {request.responseCode}");
+                    Debug.LogError($"[LED] Error: {request.error}");
+                    Debug.LogError($"[LED] Body: {text}");
+                }
+
+                SetWaitingUI();
+                ApplyProcessorAvailability(false);
+            }
+        }
     }
 
     private IEnumerator SendGetRequest(string url, string label, bool updateConnectionUI, Action<bool, long, string> completed)

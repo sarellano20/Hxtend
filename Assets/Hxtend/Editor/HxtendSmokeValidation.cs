@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Reflection;
-using Recognissimo.Components;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -82,76 +80,22 @@ public static class HxtendSmokeValidation
 
     private static void ValidateRuntimeVoiceCommands(Scene scene)
     {
-        VoiceControl voiceControl = FindInScene<VoiceControl>(scene);
-        Require(voiceControl != null, "Runtime scene is missing Recognissimo VoiceControl.");
-        Require(!voiceControl.AutoStart, "VoiceControl AutoStart must stay disabled; Hxtend creates a clean runtime recognizer like calibration.");
-        Require(!voiceControl.AsapMode, "VoiceControl ASAP mode must stay disabled.");
-        Require(voiceControl.LanguageModelProvider != null, "VoiceControl has no language model provider.");
-        Require(voiceControl.SpeechSource != null, "VoiceControl has no speech source.");
-        Require(voiceControl.Commands != null && voiceControl.Commands.Count > 0, "VoiceControl has no commands.");
-        int emptyHandlerCount = 0;
-        for (int i = 0; i < voiceControl.Commands.Count; i++)
+        HxtendVoiceCommandController controller = FindInScene<HxtendVoiceCommandController>(scene);
+        Require(controller != null, "Runtime scene is missing HxtendVoiceCommandController.");
+
+        string[] requiredMethods =
         {
-            if (voiceControl.Commands[i].onSpoken != null &&
-                voiceControl.Commands[i].onSpoken.GetPersistentEventCount() > 0)
-            {
-                continue;
-            }
+            "SelectMonitorOne", "SelectMonitorTwo", "MoveUp", "MoveDown", "MoveLeft", "MoveRight",
+            "MoveForward", "MoveBackward", "ZoomIn", "ZoomOut", "FollowMe", "FollowMeAllMonitors",
+            "StopFollowMe", "StopFollowMeAllMonitors", "ShowVoiceCommands", "CloseVoiceCommands",
+            "Stream", "Record", "StopStream", "SetSelectedMonitor43Inches", "SetSelectedMonitor50Inches",
+            "SetSelectedMonitor80Inches", "SetSelectedMonitor150Inches", "ProcessorWhiteBalance",
+            "ProcessorPowerOn", "ProcessorPowerOff"
+        };
 
-            emptyHandlerCount++;
-        }
-
-        Require(emptyHandlerCount == 0, "VoiceControl has commands without persistent OnSpoken handlers: " + emptyHandlerCount);
-
-        StreamingAssetsLanguageModelProvider provider = voiceControl.LanguageModelProvider as StreamingAssetsLanguageModelProvider;
-        Require(provider != null, "VoiceControl must use StreamingAssetsLanguageModelProvider.");
-        Require(provider.languageModels != null && provider.languageModels.Count >= 7, "Language model provider is missing language model entries.");
-
-        for (int i = 0; i < provider.languageModels.Count; i++)
-        {
-            string modelPath = provider.languageModels[i].path;
-            Require(!string.IsNullOrWhiteSpace(modelPath), "Language model entry has an empty path.");
-            Require(Directory.Exists(Path.Combine(Application.streamingAssetsPath, modelPath)),
-                "Missing StreamingAssets language model folder: " + modelPath);
-        }
-
-        HashSet<string> phrases = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        for (int i = 0; i < voiceControl.Commands.Count; i++)
-        {
-            if (!string.IsNullOrWhiteSpace(voiceControl.Commands[i].phrase))
-                phrases.Add(voiceControl.Commands[i].phrase.Trim());
-        }
-
-        Require(ContainsPhraseAlternative(phrases, "monitor one"), "VoiceControl is missing 'monitor one'.");
-        Require(ContainsPhraseAlternative(phrases, "monitor two"), "VoiceControl is missing 'monitor two'.");
-        Require(ContainsPhraseAlternative(phrases, "follow me all monitors"), "VoiceControl is missing 'follow me all monitors'.");
-        Require(ContainsPhraseAlternative(phrases, "show voice commands"), "VoiceControl is missing 'show voice commands'.");
-        Require(ContainsPhraseAlternative(phrases, "stream"), "VoiceControl is missing 'stream'.");
-        Require(ContainsPhraseAlternative(phrases, "record"), "VoiceControl is missing 'record'.");
-        Require(ContainsPhraseAlternative(phrases, "stop stream"), "VoiceControl is missing 'stop stream'.");
-        Require(ContainsPhraseAlternative(phrases, "55 inch"), "VoiceControl is missing '55 inch'.");
-        Require(ContainsPhraseAlternative(phrases, "120 inch"), "VoiceControl is missing '120 inch'.");
-        Require(ContainsPhraseAlternative(phrases, "white balance"), "VoiceControl is missing 'white balance'.");
-        Require(ContainsPhraseAlternative(phrases, "power on"), "VoiceControl is missing 'power on'.");
-        Require(ContainsPhraseAlternative(phrases, "power off"), "VoiceControl is missing 'power off'.");
-    }
-
-    private static bool ContainsPhraseAlternative(HashSet<string> phrases, string alternative)
-    {
-        foreach (string phrase in phrases)
-        {
-            if (string.Equals(phrase, alternative, StringComparison.OrdinalIgnoreCase))
-                return true;
-
-            string[] alternatives = phrase.Split('|');
-            for (int i = 0; i < alternatives.Length; i++)
-            {
-                if (string.Equals(alternatives[i].Trim(), alternative, StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
-        }
-
-        return false;
+        for (int i = 0; i < requiredMethods.Length; i++)
+            Require(typeof(HxtendVoiceCommandController).GetMethod(requiredMethods[i], BindingFlags.Instance | BindingFlags.Public) != null,
+                "Command facade is missing method: " + requiredMethods[i]);
     }
 
     private static void ValidateSingleStepTutorial()

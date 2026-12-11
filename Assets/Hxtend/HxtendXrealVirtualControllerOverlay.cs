@@ -60,18 +60,8 @@ public sealed class HxtendXrealVirtualControllerOverlay : MonoBehaviour
 
     private static Transform FindControllerRoot()
     {
-        foreach (Transform candidate in Resources.FindObjectsOfTypeAll<Transform>())
-        {
-            if (candidate == null || candidate.name != ControllerName)
-                continue;
-
-            if (!candidate.gameObject.scene.IsValid())
-                continue;
-
-            return candidate;
-        }
-
-        return null;
+        GameObject controller = GameObject.Find(ControllerName);
+        return controller != null ? controller.transform : null;
     }
 
     private static void BuildOverlay(Transform parent)
@@ -95,7 +85,6 @@ public sealed class HxtendXrealVirtualControllerOverlay : MonoBehaviour
         CreateButton(panelRect, "HxtendCloseButton", LocalizeLabel("Close", "CLOSE"), new Vector2(-285f, -118f), ExecuteClose);
         CreateButton(panelRect, "HxtendCaptureButton", LocalizeLabel("Capture", "CAPTURE"), new Vector2(-95f, -118f), ExecuteCapture);
         CreateButton(panelRect, "HxtendRecordButton", LocalizeLabel("Record", "RECORD"), new Vector2(95f, -118f), ExecuteRecord);
-        CreateButton(panelRect, "HxtendViewButton", LocalizeLabel("View", "VIEW"), new Vector2(285f, -118f), ExecuteView);
     }
 
     private static string LocalizeLabel(string key, string fallback)
@@ -188,27 +177,8 @@ public sealed class HxtendXrealVirtualControllerOverlay : MonoBehaviour
 
     private static void ExecuteRecord()
     {
-        HxtendXrealPovStreamController povController = EnsurePovController();
-        povController?.ToggleRecord();
-
         HxtendMenuBarController menuBar = FindObjectOfType<HxtendMenuBarController>(true);
         menuBar?.Record();
     }
 
-    private static void ExecuteView()
-    {
-        HxtendXrealPovStreamController povController = EnsurePovController();
-        povController?.ToggleStream();
-    }
-
-    private static HxtendXrealPovStreamController EnsurePovController()
-    {
-        HxtendXrealPovStreamController controller = FindObjectOfType<HxtendXrealPovStreamController>(true);
-        if (controller != null)
-            return controller;
-
-        GameObject host = new GameObject("HxtendXrealPovStreamController");
-        DontDestroyOnLoad(host);
-        return host.AddComponent<HxtendXrealPovStreamController>();
-    }
 }

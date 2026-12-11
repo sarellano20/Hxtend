@@ -8,14 +8,18 @@ using UnityEngine.XR.Interaction.Toolkit.UI;
 [ExecuteAlways]
 public class HxtendAitrolSystemPanel : MonoBehaviour
 {
-    private const float ContentWidth = 1.54f;
-    private const float ContentHeight = 0.84f;
-    private static readonly Vector3 ContentAnchorPosition = new Vector3(0f, 0.405f, -0.205f);
+    private const float ContentWidth = 1.82f;
+    private const float ContentHeight = 1.02f;
+    // The Steris opening is centered around local Y = 0. Keeping the web
+    // content at that datum prevents a floating panel above the frame.
+    private static readonly Vector3 ContentAnchorPosition = new Vector3(0f, -0.012f, -0.205f);
 
     [SerializeField] private GameObject panelRoot;
     [SerializeField] private Camera targetCamera;
     [SerializeField] private string title = "AITROL";
     [SerializeField] private jc_api ownerApi;
+
+    private bool closePokeTargetBound;
 
     public GameObject Root => panelRoot != null ? panelRoot : gameObject;
 
@@ -71,6 +75,13 @@ public class HxtendAitrolSystemPanel : MonoBehaviour
         ownerApi = api;
     }
 
+    public void EnsureRuntimeFrame()
+    {
+        EnsureReferences();
+        CreateFrame(Root.transform);
+        NormalizeWebContentTransform();
+    }
+
     public void Close()
     {
         if (ownerApi != null)
@@ -89,7 +100,9 @@ public class HxtendAitrolSystemPanel : MonoBehaviour
         GameObject root = Root;
 
         BoxCollider collider = root.AddComponent<BoxCollider>();
-        collider.size = new Vector3(1.65f, 0.98f, 0.08f);
+        // Match the complete Steris bezel so the panel can be grabbed and
+        // moved from any side without changing the monitor's pose.
+        collider.size = new Vector3(2.18f, 1.46f, 0.08f);
         collider.center = Vector3.zero;
 
         Rigidbody body = root.AddComponent<Rigidbody>();
@@ -128,54 +141,15 @@ public class HxtendAitrolSystemPanel : MonoBehaviour
 
     private void CreateFrame(Transform parent)
     {
-        Material dark = CreateMaterial("AITROL_Frame_Dark", new Color(0.015f, 0.055f, 0.065f, 0.96f));
-        Material accent = CreateMaterial("AITROL_Frame_Accent", new Color(0.03f, 0.78f, 0.86f, 0.92f));
+        HxtendRuntimeFeatureRestorer.EnsureSterisFrameForAitrol(
+            parent.gameObject,
+            string.IsNullOrWhiteSpace(title) ? "AITROL" : title.Trim(),
+            "43 in");
 
-        CreateFrameBar(parent, "TopHeader", new Vector3(0f, 0.545f, -0.11f), new Vector3(1.68f, 0.105f, 0.026f), dark);
-        CreateFrameBar(parent, "TopAccent", new Vector3(0f, 0.492f, -0.135f), new Vector3(1.54f, 0.012f, 0.018f), accent);
-
-        CreateFrameBar(parent, "TopBezel", new Vector3(0f, 0.405f, -0.13f), new Vector3(1.54f, 0.018f, 0.022f), dark);
-        CreateFrameBar(parent, "BottomBezel", new Vector3(0f, -0.445f, -0.13f), new Vector3(1.54f, 0.018f, 0.022f), dark);
-        CreateFrameBar(parent, "LeftBezel", new Vector3(-0.775f, -0.02f, -0.13f), new Vector3(0.018f, 0.85f, 0.022f), dark);
-        CreateFrameBar(parent, "RightBezel", new Vector3(0.775f, -0.02f, -0.13f), new Vector3(0.018f, 0.85f, 0.022f), dark);
-
-        CreateCornerBracket(parent, "TopLeftCorner", -0.775f, 0.405f, 1f, -1f, accent);
-        CreateCornerBracket(parent, "TopRightCorner", 0.775f, 0.405f, -1f, -1f, accent);
-        CreateCornerBracket(parent, "BottomLeftCorner", -0.775f, -0.445f, 1f, 1f, accent);
-        CreateCornerBracket(parent, "BottomRightCorner", 0.775f, -0.445f, -1f, 1f, accent);
-        CreateFrameBar(parent, "HeaderStatusLight", new Vector3(-0.78f, 0.545f, -0.15f), new Vector3(0.025f, 0.025f, 0.01f), accent);
-
-        GameObject canvasObject = new GameObject("HeaderCanvas");
-        canvasObject.transform.SetParent(parent, false);
-        canvasObject.transform.localPosition = new Vector3(0f, 0.545f, -0.165f);
-        canvasObject.transform.localRotation = Quaternion.identity;
-        canvasObject.transform.localScale = Vector3.one * 0.0015f;
-
-        Canvas canvas = canvasObject.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.WorldSpace;
-        canvas.worldCamera = targetCamera;
-        canvasObject.AddComponent<GraphicRaycaster>();
-        canvasObject.AddComponent<TrackedDeviceGraphicRaycaster>();
-
-        RectTransform rect = canvasObject.GetComponent<RectTransform>();
-        rect.sizeDelta = new Vector2(1100f, 120f);
-
-        Image background = canvasObject.AddComponent<Image>();
-        background.color = new Color32(4, 18, 21, 238);
-
-        TextMeshProUGUI header = CreateText(canvasObject.transform, "Title", title, 28f, FontStyles.Bold, Vector2.zero, new Vector2(430f, 62f));
-        header.color = new Color32(225, 252, 255, 255);
-
-        Button close = CreateHeaderButton(canvasObject.transform, "CloseButton", "X", new Vector2(490f, 0f), new Vector2(56f, 46f));
-        close.onClick.AddListener(Close);
-
-        BoxCollider closeCollider = close.gameObject.AddComponent<BoxCollider>();
-        closeCollider.size = new Vector3(56f, 46f, 32f);
-        StatefulInteractable interactable = close.gameObject.AddComponent<StatefulInteractable>();
-        interactable.SelectThreshold = 0.55f;
-        interactable.TriggerOnRelease = false;
-        interactable.colliders.Add(closeCollider);
-        interactable.OnClicked.AddListener(Close);
+        Transform closeButtonTransform = parent.Find("SterisSurgicalFrame/SterisDynamicHeaderCanvas/SterisCloseButton");
+        Button closeButton = closeButtonTransform != null ? closeButtonTransform.GetComponent<Button>() : null;
+        if (closeButton != null)
+            closeButton.onClick.AddListener(Close);
 
         CreateClosePokeTarget(parent);
     }
@@ -189,7 +163,7 @@ public class HxtendAitrolSystemPanel : MonoBehaviour
         anchor.transform.localScale = Vector3.one;
 
         HxtendDeferredWebViewLoader loader = anchor.AddComponent<HxtendDeferredWebViewLoader>();
-        loader.Configure("AITROL_Content", "http://190.57.138.94/sis_medico/public/login", ContentWidth, ContentHeight, 1300f, true);
+        loader.Configure("AITROL_Content", "https://ieced.siaam.ec/sis_medico/public/inicio", ContentWidth, ContentHeight, 1300f, true);
     }
 
     private void NormalizeWebContentTransform()
@@ -251,19 +225,29 @@ public class HxtendAitrolSystemPanel : MonoBehaviour
 
     private void CreateClosePokeTarget(Transform parent)
     {
-        GameObject target = new GameObject("CloseButtonHandTarget");
+        Transform existing = parent.Find("CloseButtonHandTarget");
+        GameObject target = existing != null ? existing.gameObject : new GameObject("CloseButtonHandTarget");
         target.transform.SetParent(parent, false);
         target.transform.localPosition = new Vector3(0.75f, 0.545f, -0.2f);
         target.transform.localRotation = Quaternion.identity;
         target.transform.localScale = new Vector3(0.15f, 0.105f, 0.045f);
 
-        BoxCollider collider = target.AddComponent<BoxCollider>();
+        BoxCollider collider = target.GetComponent<BoxCollider>();
+        if (collider == null)
+            collider = target.AddComponent<BoxCollider>();
         collider.size = Vector3.one;
-        StatefulInteractable interactable = target.AddComponent<StatefulInteractable>();
+        StatefulInteractable interactable = target.GetComponent<StatefulInteractable>();
+        if (interactable == null)
+            interactable = target.AddComponent<StatefulInteractable>();
         interactable.SelectThreshold = 0.55f;
         interactable.TriggerOnRelease = false;
-        interactable.colliders.Add(collider);
-        interactable.OnClicked.AddListener(Close);
+        if (!interactable.colliders.Contains(collider))
+            interactable.colliders.Add(collider);
+        if (!closePokeTargetBound)
+        {
+            interactable.OnClicked.AddListener(Close);
+            closePokeTargetBound = true;
+        }
     }
 
     private static void CreateCornerBracket(Transform parent, string name, float x, float y, float horizontalDirection, float verticalDirection, Material material)

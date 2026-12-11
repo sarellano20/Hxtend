@@ -283,7 +283,7 @@ public sealed class HxtendHandTrackingTutorial : MonoBehaviour
 #if UNITY_EDITOR
         else if (allowTimedEditorPreview)
         {
-            SetInstruction(T("Editor preview complete. On XREAL, this advances after hands are detected for 4 seconds."));
+            SetInstruction(T("Editor preview complete. On HXTEND glasses, this advances after hands are detected for 4 seconds."));
             SetStatus(T("Ready"));
         }
 #endif

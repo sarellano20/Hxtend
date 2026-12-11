@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using Unity.XR.XREAL.Samples.NetWork;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Unity.XR.XREAL.Samples
 {
@@ -16,22 +15,19 @@ namespace Unity.XR.XREAL.Samples
     /// <summary> A first person streamming cast. </summary>
     public class FirstPersonStreammingCast : MonoBehaviour
     {
-        public delegate void OnResponse(bool result);
-
-        [SerializeField]
-        private Button m_RecordBtn;
-        [SerializeField]
-        private Text m_RecordText;
-        [SerializeField]
-        private Button m_StreamBtn;
-        [SerializeField]
-        private Text m_StreamText;
-
         public BlendMode m_BlendMode = BlendMode.Blend;
         public ResolutionLevel m_ResolutionLevel = ResolutionLevel.Middle;
         public LayerMask m_CullingMask = -1;
         public AudioState m_AudioState = AudioState.None;
         public bool useGreenBackGround = false;
+
+        [Header("Automatic Stream")]
+        [SerializeField]
+        [Min(0f)]
+        private float m_AutoStartDelay = 1f;
+        [SerializeField]
+        [Min(0.5f)]
+        private float m_AutoStartRetryDelay = 2f;
 
         /// <summary> The net worker. </summary>
         private NetWorkBehaviour m_NetWorker;
@@ -67,10 +63,11 @@ namespace Unity.XR.XREAL.Samples
             }
         }
 
-        private bool m_IsInitialized = false;
         private bool m_IsStreamLock = false;
         private bool m_IsStreamStarted = false;
-        private bool m_IsRecordStarted = false;
+        private bool m_IsStreamStarting = false;
+        private Coroutine m_AutoStartCoroutine;
+        private int m_StreamAttempt;
 
         private string m_VideoPath;
         private bool m_SavedLocal;
@@ -82,130 +79,144 @@ namespace Unity.XR.XREAL.Samples
             Low,
         }
 
-        /// <summary> Starts this object. </summary>
-        void Start()
+        private void Start()
         {
-            this.Init();
+            BeginAutomaticStream();
         }
 
-        /// <summary> Initializes this object. </summary>
-        private void Init()
+        private void OnEnable()
         {
-            if (m_IsInitialized)
-            {
+            if (Application.isPlaying)
+                BeginAutomaticStream();
+        }
+
+        private void BeginAutomaticStream()
+        {
+            if (!Application.isPlaying || m_AutoStartCoroutine != null || m_IsStreamStarted)
                 return;
-            }
 
-            m_StreamBtn.onClick.AddListener(() =>
-            {
-                Debug.Log("m_StreamBtn.onClick");
-                OnStream();
-            });
-
-            m_RecordBtn.onClick.AddListener(() =>
-            {
-                Debug.Log("m_RecordBtn.onClick");
-                OnRecord();
-            });
-
-            m_IsInitialized = true;
+            m_AutoStartCoroutine = StartCoroutine(StartStreamAutomatically());
         }
 
-        private void RefreshUI()
+        private IEnumerator StartStreamAutomatically()
         {
-            m_RecordText.text = m_IsRecordStarted ? "Stop Record" : "Record";
-            m_StreamText.text = m_IsStreamStarted ? "Stop Stream" : "Stream";
-            if (m_IsStreamStarted)
-            {
-                m_RecordBtn.gameObject.SetActive(false);
-                m_StreamBtn.gameObject.SetActive(true);
-            }
-            else if (m_IsRecordStarted)
-            {
-                m_RecordBtn.gameObject.SetActive(true);
-                m_StreamBtn.gameObject.SetActive(false);
-            }
-            else
-            {
-                m_RecordBtn.gameObject.SetActive(true);
-                m_StreamBtn.gameObject.SetActive(true);
-            }
-        }
+            if (m_AutoStartDelay > 0f)
+                yield return new WaitForSecondsRealtime(m_AutoStartDelay);
 
-        private void OnRecord()
-        {
-            if (!m_IsRecordStarted)
+            while (isActiveAndEnabled && !m_IsStreamStarted)
             {
-                CreateAndStart();
-            }
-            else
-            {
-                StopVideoCapture();
-            }
-            m_IsRecordStarted = !m_IsRecordStarted;
-            RefreshUI();
-        }
+                if (!m_IsStreamLock && !m_IsStreamStarting)
+                    BeginStreamAttempt();
 
-        private void OnStream()
-        {
-            if (m_IsStreamLock)
-            {
-                return;
-            }
-
-            m_IsStreamLock = true;
-            if (m_NetWorker == null)
-            {
-                m_NetWorker = new NetWorkBehaviour();
-                m_NetWorker.Listen();
-            }
-
-            if (!m_IsStreamStarted)
-            {
-                LocalServerSearcher.CreateSingleton().Search((result) =>
+                float waitTime = 0f;
+                while ((m_IsStreamLock || m_IsStreamStarting) && !m_IsStreamStarted && waitTime < 20f)
                 {
-                    Debug.LogFormat("[FPStreammingCast] Get the server result:{0} ip:{1}:{2}", result.isSuccess, result.endPoint?.Address, result.endPoint.Port);
-                    if (result.isSuccess)
-                    {
-                        string ip = result.endPoint.Address.ToString();
-                        int port = result.endPoint.Port;
-                        m_NetWorker.CheckServerAvailable(ip, port, (isAvailable) =>
-                        {
-                            Debug.LogFormat("[FPStreammingCast] Is the server {0}:{1} ok? {2}", ip, result.endPoint.Port, isAvailable);
-                            if (isAvailable)
-                            {
-                                m_ServerIP = ip;
-                                m_IsStreamStarted = true;
-                                CreateAndStart();
-                                RefreshUI();
-                            }
-                            m_IsStreamLock = false;
-                        });
-                    }
-                    else
-                    {
-                        m_IsStreamLock = false;
-                        Debug.LogError("[FPStreammingCast] Can not find the server...");
-                    }
-                });
-            }
-            else
-            {
-                StopVideoCapture();
-                m_IsStreamStarted = false;
-                m_IsStreamLock = false;
-                RefreshUI();
+                    waitTime += Time.unscaledDeltaTime;
+                    yield return null;
+                }
+
+                if (!m_IsStreamStarted && (m_IsStreamLock || m_IsStreamStarting))
+                    FailStreamAttempt(m_StreamAttempt, "La conexión automática excedió el tiempo de espera.");
+
+                if (!m_IsStreamStarted && m_AutoStartRetryDelay > 0f)
+                    yield return new WaitForSecondsRealtime(m_AutoStartRetryDelay);
             }
 
+            m_AutoStartCoroutine = null;
+        }
+
+        private void BeginStreamAttempt()
+        {
+            if (m_IsStreamLock || m_IsStreamStarting || m_IsStreamStarted)
+                return;
+
+            int attempt = ++m_StreamAttempt;
+            m_IsStreamLock = true;
+            m_IsStreamStarting = false;
+            CloseNetworkWorker();
+
+            m_NetWorker = new NetWorkBehaviour();
+            m_NetWorker.Listen();
+            NetWorkBehaviour worker = m_NetWorker;
+
+            LocalServerSearcher.CreateSingleton().Search((result) =>
+            {
+                if (!IsCurrentAttempt(attempt, worker))
+                    return;
+
+                if (!result.isSuccess || result.endPoint == null)
+                {
+                    FailStreamAttempt(attempt, "No se encontró el receptor XREAL en la red local.");
+                    return;
+                }
+
+                string ip = result.endPoint.Address.ToString();
+                int port = result.endPoint.Port;
+                Debug.LogFormat("[FPStreammingCast] Receptor encontrado en {0}:{1}", ip, port);
+
+                worker.CheckServerAvailable(ip, port, (isAvailable) =>
+                {
+                    if (!IsCurrentAttempt(attempt, worker))
+                        return;
+
+                    if (!isAvailable)
+                    {
+                        FailStreamAttempt(attempt, string.Format("El receptor XREAL no acepta conexiones en {0}:{1}.", ip, port));
+                        return;
+                    }
+
+                    m_ServerIP = ip;
+                    m_IsStreamLock = false;
+                    m_IsStreamStarting = true;
+                    CreateAndStart(attempt);
+                });
+            });
+        }
+
+        private bool IsCurrentAttempt(int attempt, NetWorkBehaviour worker)
+        {
+            return attempt == m_StreamAttempt && worker != null && ReferenceEquals(worker, m_NetWorker);
+        }
+
+        private void FailStreamAttempt(int attempt, string reason)
+        {
+            if (attempt != m_StreamAttempt)
+                return;
+
+            m_IsStreamLock = false;
+            m_IsStreamStarting = false;
+            m_IsStreamStarted = false;
+            CloseNetworkWorker();
+            Debug.LogWarning("[FPStreammingCast] " + reason);
+        }
+
+        private void CloseNetworkWorker()
+        {
+            if (m_NetWorker == null)
+                return;
+
+            try
+            {
+                m_NetWorker.Close();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("[FPStreammingCast] Error cerrando la conexión: " + exception.Message);
+            }
+
+            m_NetWorker = null;
         }
 
         /// <summary> Converts this object to a server. </summary>
-        private void CreateAndStart()
+        private void CreateAndStart(int attempt)
         {
             CreateVideoCapture(delegate ()
             {
+                if (attempt != m_StreamAttempt || !m_IsStreamStarting)
+                    return;
+
                 Debug.LogFormat("[FPStreammingCast] Start video capture.");
-                StartCoroutine(StartVideoCapture());
+                StartCoroutine(StartVideoCapture(attempt));
             });
         }
 
@@ -252,14 +263,17 @@ namespace Unity.XR.XREAL.Samples
                 }
                 else
                 {
-                    Debug.LogError("[FPStreammingCast] Failed to create VideoCapture Instance!");
+                    FailStreamAttempt(m_StreamAttempt, "No se pudo crear la captura de vídeo XREAL.");
                 }
             });
         }
 
         /// <summary> Starts video capture. </summary>
-        public IEnumerator StartVideoCapture()
+        private IEnumerator StartVideoCapture(int attempt)
         {
+            if (attempt != m_StreamAttempt || !m_IsStreamStarting)
+                yield break;
+
             Resolution cameraResolution = GetResolutionByLevel(m_ResolutionLevel);
             Debug.LogFormat("[FPStreammingCast] cameraResolution:" + cameraResolution);
 
@@ -277,18 +291,25 @@ namespace Unity.XR.XREAL.Samples
                 // Send the audioState to server.
                 if (m_NetWorker != null)
                 {
+                    NetWorkBehaviour worker = m_NetWorker;
                     LitJson.JsonData json = new LitJson.JsonData();
                     json["useAudio"] = (cameraParameters.audioState != AudioState.None);
-                    m_NetWorker.SendMsg(json, (response) =>
+                    worker.SendMsg(json, (response) =>
                     {
-                        bool result;
-                        if (bool.TryParse(response["success"].ToString(), out result) && result)
+                        if (!IsCurrentAttempt(attempt, worker))
+                            return;
+
+                        bool result = false;
+                        if (response != null && response.ContainsKey("success"))
+                            bool.TryParse(response["success"].ToString(), out result);
+
+                        if (result)
                         {
                             m_VideoCapture.StartVideoModeAsync(cameraParameters, OnStartedVideoCaptureMode, true);
                         }
                         else
                         {
-                            Debug.LogError("[FPStreammingCast] Can not received response from server.");
+                            FailStreamAttempt(attempt, "El receptor XREAL rechazó la configuración del stream.");
                         }
                     });
                 }
@@ -299,16 +320,17 @@ namespace Unity.XR.XREAL.Samples
             }
             else
             {
-                Debug.Log("[FPStreammingCast]  VideoCapture object is null...");
+                FailStreamAttempt(attempt, "La captura de vídeo XREAL quedó vacía.");
             }
             yield return new WaitForEndOfFrame();
         }
 
         /// <summary> Stops video capture. </summary>
-        public void StopVideoCapture()
+        private void StopVideoCapture()
         {
             Debug.LogFormat("[FPStreammingCast] Stop Video Capture!");
-            m_VideoCapture.StopRecordingAsync(OnStoppedRecordingVideo);
+            if (m_VideoCapture != null)
+                m_VideoCapture.StopRecordingAsync(OnStoppedRecordingVideo);
         }
 
         /// <summary> Executes the 'started video capture mode' action. </summary>
@@ -318,12 +340,13 @@ namespace Unity.XR.XREAL.Samples
             if (!result.success)
             {
                 Debug.LogFormat("[FPStreammingCast] Started Video Capture Mode Faild!");
+                FailStreamAttempt(m_StreamAttempt, "XREAL no pudo iniciar el modo de vídeo.");
                 return;
             }
 
             Debug.LogFormat("[FPStreammingCast] Started Video Capture Mode!");
-            m_VideoPath = m_IsStreamStarted ? RTPPath : VideoSavePath;
-            m_SavedLocal = !m_IsStreamStarted;
+            m_VideoPath = RTPPath;
+            m_SavedLocal = false;
             m_VideoCapture.StartRecordingAsync(m_VideoPath, OnStartedRecordingVideo);
             m_VideoCapture.GetContext().GetBehaviour().CaptureCamera.cullingMask = m_CullingMask.value;
             m_VideoCapture.GetContext().GetBehaviour().CaptureCamera.backgroundColor = useGreenBackGround ? Color.green : Color.black;
@@ -359,7 +382,16 @@ namespace Unity.XR.XREAL.Samples
         /// <param name="result"> The result.</param>
         void OnStartedRecordingVideo(XREALVideoCapture.VideoCaptureResult result)
         {
-            Debug.LogFormat("[FPStreammingCast] Started Recording Video!");
+            if (!result.success)
+            {
+                FailStreamAttempt(m_StreamAttempt, "XREAL no pudo iniciar el envío RTP.");
+                return;
+            }
+
+            m_IsStreamStarting = false;
+            m_IsStreamStarted = true;
+            m_IsStreamLock = false;
+            Debug.LogFormat("[FPStreammingCast] Stream automático iniciado: {0}", RTPPath);
         }
 
         /// <summary> Executes the 'stopped recording video' action. </summary>
@@ -367,11 +399,30 @@ namespace Unity.XR.XREAL.Samples
         void OnStoppedRecordingVideo(XREALVideoCapture.VideoCaptureResult result)
         {
             Debug.LogFormat("[FPStreammingCast] Stopped Recording Video!");
-            m_VideoCapture.StopVideoModeAsync(OnStoppedVideoCaptureMode);
-            if (m_NetWorker != null)
+            if (m_VideoCapture != null)
+                m_VideoCapture.StopVideoModeAsync(OnStoppedVideoCaptureMode);
+            else
             {
-                m_NetWorker?.Close();
-                m_NetWorker = null;
+                CloseNetworkWorker();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            ++m_StreamAttempt;
+            m_AutoStartCoroutine = null;
+            CloseNetworkWorker();
+
+            if (m_VideoCapture != null)
+            {
+                try
+                {
+                    m_VideoCapture.StopRecordingAsync(OnStoppedRecordingVideo);
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogWarning("[FPStreammingCast] Error deteniendo la captura: " + exception.Message);
+                }
             }
         }
         #endregion

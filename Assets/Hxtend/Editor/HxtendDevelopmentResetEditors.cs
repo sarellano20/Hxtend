@@ -47,25 +47,6 @@ public sealed class HxtendHandTrackingTutorialEditor : Editor
     }
 }
 
-[CustomEditor(typeof(VoiceCalibrationMRTK3))]
-public sealed class VoiceCalibrationMRTK3Editor : Editor
-{
-    public override void OnInspectorGUI()
-    {
-        DrawDefaultInspector();
-
-        EditorGUILayout.Space(10f);
-        EditorGUILayout.LabelField("Development Reset", EditorStyles.boldLabel);
-
-        VoiceCalibrationMRTK3 calibration = (VoiceCalibrationMRTK3)target;
-        if (GUILayout.Button("Reset Voice Calibration"))
-        {
-            calibration.ResetCalibration();
-            EditorUtility.SetDirty(calibration);
-        }
-    }
-}
-
 [CustomEditor(typeof(HxtendQrPairingClient))]
 public sealed class HxtendQrPairingClientEditor : Editor
 {

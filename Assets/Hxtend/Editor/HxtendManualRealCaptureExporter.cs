@@ -28,7 +28,6 @@ public static class HxtendManualRealCaptureExporter
         CapturePanel("Assets/Hxtend/HxtendXR_Runtime.unity", "ConnectionStatusText", outputDir, "09_runtime_waiting");
         CaptureRuntimeMonitors(outputDir);
         CapturePanel("Assets/Hxtend/Diagnostics/HxtendXR_Isolate_MenuBar.unity", "HxtendMenuBar", outputDir, "11_control_eyemac_menu_bar");
-        CaptureVoiceCalibration(outputDir);
         CapturePanel("Assets/Hxtend/Diagnostics/HxtendXR_Isolate_ProcessorPalmHandMenu.unity", "ProcessorPalmHandMenu", outputDir, "13_handmenu");
 
         Debug.Log("[HxtendManualRealCaptureExporter] Exported manual captures to " + outputDir);
@@ -57,8 +56,6 @@ public static class HxtendManualRealCaptureExporter
     {
         EditorSceneManager.OpenScene("Assets/Hxtend/HxtendXR_Runtime.unity");
         PrepareScene();
-        VoiceCalibrationMRTK3.CreateRuntimeCalibration();
-
         GameObject panel = new GameObject("ManualTutorialPanel", typeof(RectTransform));
         RectTransform rect = panel.GetComponent<RectTransform>();
         rect.sizeDelta = new Vector2(920f, 560f);
@@ -99,24 +96,6 @@ public static class HxtendManualRealCaptureExporter
 
         AddText(panel.transform, "Tutorial completed.", new Vector2(0, -190), new Vector2(780, 52), 34, FontStyles.Bold);
         CaptureTarget(panel, Path.Combine(outputDir, "05_tutorial_completado.png"));
-    }
-
-    private static void CaptureVoiceCalibration(string outputDir)
-    {
-        EditorSceneManager.OpenScene("Assets/Hxtend/HxtendXR_Runtime.unity");
-        PrepareScene();
-        VoiceCalibrationMRTK3 calibration = VoiceCalibrationMRTK3.CreateRuntimeCalibration();
-        GameObject target = FindSceneObject("VoiceCalibrationPanel");
-        if (target != null)
-        {
-            ActivateHierarchy(target);
-            TMP_Text text = target.GetComponentInChildren<TMP_Text>(true);
-            if (text != null)
-            {
-                text.text = "<color=#EAF0FF><b>Voice Calibration</b></color>\n\nSay the word clearly:\n<size=140%><color=#7CFFB2><b>MONITOR</b></color></size>\n\nWaiting for microphone input...";
-            }
-            CaptureTarget(target, Path.Combine(outputDir, "12_calibracion.png"));
-        }
     }
 
     private static void CaptureRuntimeMonitors(string outputDir)

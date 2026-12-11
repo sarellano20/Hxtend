@@ -49,9 +49,8 @@ public static class HxtendSceneDiagnostics
         {
             "HxtendMenuBar",
             "ProcessorPalmHandMenu",
-            "HxtendRecognissimoVoiceCommands",
+            "HxtendVoiceCommandController",
             "HxtendLEDController",
-            "HxtendXrealPovStreamController"
         };
 
         Directory.CreateDirectory(outputDir);

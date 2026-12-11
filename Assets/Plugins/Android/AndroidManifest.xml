@@ -8,15 +8,35 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
     <application android:usesCleartextTraffic="true">
         <activity android:name="com.unity3d.player.UnityPlayerActivity"
-                  android:theme="@style/UnityThemeSelector">
+                  android:theme="@style/UnityThemeSelector"
+                  android:hardwareAccelerated="true"
+                  tools:replace="android:hardwareAccelerated">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <meta-data android:name="unityplayer.UnityActivity" android:value="true" />
         </activity>
+
+        <!-- XREAL's activity-life wrapper launches its Unity activity from
+             NRXRActivity. Keep every possible Unity/XREAL activity hardware
+             accelerated so the native MediaCodec TextureView can compose. -->
+        <activity android:name="ai.nreal.activitylife.NRXRActivity"
+                  android:hardwareAccelerated="true"
+                  tools:replace="android:hardwareAccelerated" />
+        <activity android:name="ai.nreal.activitylife.UnityPlayerActivity"
+                  android:hardwareAccelerated="true"
+                  tools:replace="android:hardwareAccelerated" />
+        <activity android:name="ai.nreal.activitylife.NRFakeActivity"
+                  android:hardwareAccelerated="true"
+                  tools:replace="android:hardwareAccelerated" />
     </application>
 	<uses-feature android:name="oculus.software.overlay_keyboard" android:required="false"/>
 </manifest>

@@ -53,7 +53,6 @@ public static class HxtendSplitSceneBuilder
         RemoveComponents<HxtendMenuBarController>();
         RemoveComponents<HxtendProcessorHandMenu>();
         RemoveComponents<HxtendVoiceCommandController>();
-        RemoveComponents<VoiceCalibrationMRTK3>();
         RemoveComponents<LED>();
 
         UserProfileSelectorMRTK3 selector = Object.FindObjectOfType<UserProfileSelectorMRTK3>(true);

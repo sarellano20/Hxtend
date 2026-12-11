@@ -1,6 +1,7 @@
 using MixedReality.Toolkit;
 using MixedReality.Toolkit.SpatialManipulation;
 using TMPro;
+using Unity.XR.XREAL.Samples;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -16,12 +17,11 @@ public class HxtendMenuBarController : MonoBehaviour
 
     [SerializeField] private jc_api monitorApi;
     [SerializeField] private ResetSceneMRTK3 resetScene;
-    [SerializeField] private VoiceCalibrationMRTK3 voiceCalibration;
     [SerializeField] private HxtendElasticPanel layoutSubmenu;
     [SerializeField] private HxtendElasticPanel settingsSubmenu;
     [SerializeField] private HxtendElasticPanel captureSubmenu;
     [SerializeField] private HxtendVoiceCommandsPanel voiceCommandsPanel;
-    [SerializeField] private string aitrolUrl = "https://aitrol.com";
+    [SerializeField] private string aitrolUrl = "https://ieced.siaam.ec/sis_medico/public/inicio";
 
     private const float MenuActionDebounceSeconds = 0.14f;
     private string lastMenuActionName;
@@ -36,7 +36,7 @@ public class HxtendMenuBarController : MonoBehaviour
 
         GameObject root = new GameObject("HxtendMenuBar", typeof(RectTransform));
         RectTransform rootRect = root.GetComponent<RectTransform>();
-        rootRect.sizeDelta = new Vector2(1080f, 140f);
+        rootRect.sizeDelta = new Vector2(1260f, 154f);
 
         Canvas canvas = root.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
@@ -49,21 +49,22 @@ public class HxtendMenuBarController : MonoBehaviour
         root.AddComponent<UnityEngine.XR.Interaction.Toolkit.UI.TrackedDeviceGraphicRaycaster>();
 
         Image background = root.AddComponent<Image>();
-        background.color = new Color32(4, 32, 36, 210);
+        background.color = new Color32(2, 18, 30, 242);
         background.raycastTarget = false;
 
         Outline outline = root.AddComponent<Outline>();
-        outline.effectColor = new Color32(86, 230, 240, 55);
-        outline.effectDistance = new Vector2(1f, -1f);
+        outline.effectColor = new Color32(78, 225, 255, 190);
+        outline.effectDistance = new Vector2(2.6f, -2.6f);
 
         HxtendMenuBarController controller = root.AddComponent<HxtendMenuBarController>();
+        controller.EnsureMenuBarChrome();
         controller.EnsureMenuBarManipulator();
 
-        controller.CreateRuntimeMenuButton("LayoutButton", "Layout", new Vector2(-292f, 2f), controller.Layout);
-        controller.CreateRuntimeMenuButton("ResetPositionButton", "Reset", new Vector2(-146f, 2f), controller.ResetPosition);
+        controller.CreateRuntimeMenuButton("LayoutButton", "Layout", new Vector2(-360f, 2f), controller.Layout);
+        controller.CreateRuntimeMenuButton("ResetPositionButton", "Reset", new Vector2(-180f, 2f), controller.ResetPosition);
         controller.CreateRuntimeMenuButton("SettingsButton", "Settings", new Vector2(0f, 2f), controller.Settings);
-        controller.CreateRuntimeMenuButton("AitrolButton", "Aitrol", new Vector2(146f, 2f), controller.OpenAitrol);
-        controller.CreateRuntimeMenuButton("VoiceCommandsButton", "Voice\nCommands", new Vector2(292f, 2f), controller.ToggleVoiceCommands);
+        controller.CreateRuntimeMenuButton("AitrolButton", "Aitrol", new Vector2(180f, 2f), controller.OpenAitrol);
+        controller.CreateRuntimeMenuButton("VoiceCommandsButton", "Voice\nCommands", new Vector2(360f, 2f), controller.ToggleVoiceCommands);
 
         controller.CreateRuntimeSubmenus();
         controller.CreateRuntimeHandle();
@@ -73,6 +74,7 @@ public class HxtendMenuBarController : MonoBehaviour
 
         controller.ResolveMonitorApi();
         controller.ResolveSubmenuReferences();
+        controller.RemoveManualStreamControls();
         controller.ConfigureCoreButtonActions();
         controller.ConfigureVoiceCommandsButton();
         controller.NormalizeMenuLayout();
@@ -97,9 +99,6 @@ public class HxtendMenuBarController : MonoBehaviour
         if (resetScene == null)
             resetScene = FindObjectOfType<ResetSceneMRTK3>();
 
-        if (voiceCalibration == null)
-            voiceCalibration = FindObjectOfType<VoiceCalibrationMRTK3>();
-
         if (voiceCommandsPanel == null)
             voiceCommandsPanel = FindObjectOfType<HxtendVoiceCommandsPanel>(true);
 
@@ -107,6 +106,7 @@ public class HxtendMenuBarController : MonoBehaviour
         RemoveVoiceCalibrationButton();
         EnsureProcessorHandMenu();
         ResolveSubmenuReferences();
+        RemoveManualStreamControls();
         ConfigureCoreButtonActions();
         ConfigureVoiceCommandsButton();
         NormalizeMenuLayout();
@@ -126,13 +126,11 @@ public class HxtendMenuBarController : MonoBehaviour
             if (resetScene == null)
                 resetScene = FindObjectOfType<ResetSceneMRTK3>();
 
-            if (voiceCalibration == null)
-                voiceCalibration = FindObjectOfType<VoiceCalibrationMRTK3>(true);
-
             EnsureVoiceCommandsButton();
             RemoveVoiceCalibrationButton();
             EnsureProcessorHandMenu();
             ResolveSubmenuReferences();
+            RemoveManualStreamControls();
             ConfigureCoreButtonActions();
             ConfigureVoiceCommandsButton();
             NormalizeMenuLayout();
@@ -147,6 +145,7 @@ public class HxtendMenuBarController : MonoBehaviour
             RemoveVoiceCalibrationButton();
             EnsureProcessorHandMenu();
             ResolveSubmenuReferences();
+            RemoveManualStreamControls();
             ConfigureCoreButtonActions();
             NormalizeMenuLayout();
             EnsureMenuBarManipulator();
@@ -202,9 +201,6 @@ public class HxtendMenuBarController : MonoBehaviour
                     break;
                 case "VoiceCommandsButton":
                     ToggleVoiceCommands();
-                    break;
-                case "VoiceCalibrationButton":
-                    StartVoiceCalibration();
                     break;
             }
         }
@@ -275,11 +271,6 @@ public class HxtendMenuBarController : MonoBehaviour
         TogglePanel(captureSubmenu);
     }
 
-    public void Stream()
-    {
-        Debug.Log("[HxtendMenuBar] Stream selected.");
-    }
-
     public void Record()
     {
         Debug.Log("[HxtendMenuBar] Record selected.");
@@ -332,14 +323,7 @@ public class HxtendMenuBarController : MonoBehaviour
 
     public void StartVoiceCalibration()
     {
-        if (!executingMenuAction && !TryConsumeMenuAction("VoiceCalibrationButton"))
-            return;
-
-        if (voiceCalibration == null || !voiceCalibration.IsConfigured)
-            voiceCalibration = VoiceCalibrationMRTK3.CreateRuntimeCalibration(gameObject);
-
-        if (voiceCalibration != null)
-            voiceCalibration.StartCalibration();
+        Debug.Log("[HxtendMenuBar] Voice calibration is disabled in this build.");
     }
 
     public void ToggleVoiceCommands()
@@ -391,7 +375,36 @@ public class HxtendMenuBarController : MonoBehaviour
 
     private void EnsureVoiceCommandsButton()
     {
-        if (transform.Find("VoiceCommandsButton") != null)
+        Transform primary = null;
+        Transform[] children = GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < children.Length; i++)
+        {
+            Transform candidate = children[i];
+            if (candidate == null || candidate.parent != transform)
+                continue;
+
+            string candidateName = candidate.name ?? string.Empty;
+            TMP_Text label = candidate.GetComponentInChildren<TMP_Text>(true);
+            string candidateLabel = label != null ? (label.text ?? string.Empty).Replace("\n", " ") : string.Empty;
+            bool isVoiceCommand = candidateName.StartsWith("VoiceCommandsButton", System.StringComparison.OrdinalIgnoreCase) ||
+                                  (candidateLabel.IndexOf("voice", System.StringComparison.OrdinalIgnoreCase) >= 0 &&
+                                   candidateLabel.IndexOf("command", System.StringComparison.OrdinalIgnoreCase) >= 0);
+            if (!isVoiceCommand)
+                continue;
+
+            if (primary == null)
+            {
+                primary = candidate;
+                primary.name = "VoiceCommandsButton";
+                primary.gameObject.SetActive(true);
+            }
+            else if (candidate != primary)
+            {
+                DestroyMenuObject(candidate.gameObject);
+            }
+        }
+
+        if (primary != null)
             return;
 
         RectTransform rootRect = GetComponent<RectTransform>();
@@ -403,15 +416,41 @@ public class HxtendMenuBarController : MonoBehaviour
 
     private void RemoveVoiceCalibrationButton()
     {
-        Transform calibrationButton = transform.Find("VoiceCalibrationButton");
-        if (calibrationButton != null)
-            calibrationButton.gameObject.SetActive(false);
+        Transform[] children = GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < children.Length; i++)
+        {
+            Transform candidate = children[i];
+            if (candidate == null || candidate.parent != transform)
+                continue;
+
+            string candidateName = candidate.name ?? string.Empty;
+            TMP_Text label = candidate.GetComponentInChildren<TMP_Text>(true);
+            string candidateLabel = label != null ? (label.text ?? string.Empty).Replace("\n", " ") : string.Empty;
+            bool isCalibration = candidateName.StartsWith("VoiceCalibrationButton", System.StringComparison.OrdinalIgnoreCase) ||
+                                 candidateLabel.IndexOf("voice calibration", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            if (isCalibration)
+                candidate.gameObject.SetActive(false);
+        }
+    }
+
+    private static void DestroyMenuObject(GameObject target)
+    {
+        if (target == null)
+            return;
+
+        if (Application.isPlaying)
+            Object.Destroy(target);
+        else
+            Object.DestroyImmediate(target);
     }
 
     private void EnsureProcessorHandMenu()
     {
-        if (GetComponent<HxtendProcessorHandMenu>() == null)
-            gameObject.AddComponent<HxtendProcessorHandMenu>();
+        HxtendProcessorHandMenu processorMenu = GetComponent<HxtendProcessorHandMenu>();
+        if (processorMenu == null)
+            processorMenu = gameObject.AddComponent<HxtendProcessorHandMenu>();
+
+        processorMenu.EnableRuntimeProcessorPanelFallback(true);
     }
 
     private void ConfigureVoiceCommandsButton()
@@ -422,6 +461,7 @@ public class HxtendMenuBarController : MonoBehaviour
     private void ConfigureCoreButtonActions()
     {
         ResolveSubmenuReferences();
+        RemoveManualStreamControls();
         ConfigureButtonAction("LayoutButton", Layout);
         ConfigureButtonAction("ResetPositionButton", ResetPosition);
         ConfigureButtonAction("SettingsButton", Settings);
@@ -433,6 +473,10 @@ public class HxtendMenuBarController : MonoBehaviour
     private void ConfigureButtonAction(string buttonName, UnityEngine.Events.UnityAction action)
     {
         Transform buttonRoot = transform.Find(buttonName);
+        if (buttonRoot == null)
+            buttonRoot = transform.Find("CaptureSubmenu/" + buttonName);
+        if (buttonRoot == null)
+            buttonRoot = transform.Find("SettingsSubmenu/" + buttonName);
         if (buttonRoot == null || action == null)
             return;
 
@@ -456,6 +500,16 @@ public class HxtendMenuBarController : MonoBehaviour
 
         EnsureGenerousButtonCollider(buttonRoot);
         EnsureButtonProxy(buttonRoot, buttonName);
+        EnsureButtonVisual(buttonRoot);
+    }
+
+    private static void EnsureButtonVisual(Transform buttonRoot)
+    {
+        if (buttonRoot == null)
+            return;
+
+        if (buttonRoot.GetComponent<HxtendMenuButtonVisual>() == null)
+            buttonRoot.gameObject.AddComponent<HxtendMenuButtonVisual>();
     }
 
     private void EnsureButtonProxy(Transform buttonRoot, string actionName)
@@ -505,16 +559,19 @@ public class HxtendMenuBarController : MonoBehaviour
 
     private void NormalizeMenuLayout()
     {
-        transform.localScale = Vector3.one * 0.00086f;
+        transform.localScale = Vector3.one * 0.00084f;
+        EnsureMenuBarChrome();
         CreateRuntimeHandle();
 
+        EnsureVoiceCommandsButton();
         RemoveVoiceCalibrationButton();
-        SetButtonPosition("LayoutButton", -292f);
-        SetButtonPosition("ResetPositionButton", -146f);
+        SetButtonPosition("LayoutButton", -360f);
+        SetButtonPosition("ResetPositionButton", -180f);
         SetButtonPosition("SettingsButton", 0f);
-        SetButtonPosition("AitrolButton", 146f);
-        SetButtonPosition("VoiceCommandsButton", 292f);
+        SetButtonPosition("AitrolButton", 180f);
+        SetButtonPosition("VoiceCommandsButton", 360f);
         AssignVoiceCommandsSpriteInEditor();
+        NormalizeMenuButtonChrome();
 
         Image[] images = GetComponentsInChildren<Image>(true);
         for (int i = 0; i < images.Length; i++)
@@ -561,6 +618,134 @@ public class HxtendMenuBarController : MonoBehaviour
 
         NormalizeButtonHitTargets();
         NormalizeNestedMenuHitTargets();
+    }
+
+    private void NormalizeMenuButtonChrome()
+    {
+        string[] buttonNames =
+        {
+            "LayoutButton",
+            "ResetPositionButton",
+            "SettingsButton",
+            "AitrolButton",
+            "VoiceCommandsButton"
+        };
+
+        for (int i = 0; i < buttonNames.Length; i++)
+        {
+            Transform button = transform.Find(buttonNames[i]);
+            if (button == null)
+                continue;
+
+            Transform visual = button.Find("VisualRoot");
+            if (visual == null)
+                continue;
+
+            Image background = visual.GetComponent<Image>();
+            if (background != null)
+            {
+                // Keep the button's icon, label and collider, but remove the
+                // small framed tile that made the runtime menu look cluttered.
+                background.enabled = false;
+                background.color = Color.clear;
+            }
+
+            Outline outline = visual.GetComponent<Outline>();
+            if (outline != null)
+                outline.enabled = false;
+
+            HideMenuButtonDecoration(button, "DepthShadow");
+            HideMenuButtonDecoration(visual, "TopAccent");
+            HideMenuButtonDecoration(visual, "BottomGlow");
+            HideMenuButtonDecoration(visual, "InnerGlow");
+        }
+    }
+
+    private static void HideMenuButtonDecoration(Transform parent, string childName)
+    {
+        if (parent == null || string.IsNullOrEmpty(childName))
+            return;
+
+        Transform child = parent.Find(childName);
+        if (child != null)
+            child.gameObject.SetActive(false);
+    }
+
+    private static RectTransform EnsureButtonAccent(Transform parent, string name, Vector2 position, Vector2 size, Color32 color)
+    {
+        Transform existing = parent.Find(name);
+        RectTransform rect = existing as RectTransform;
+        if (rect == null)
+            rect = CreateRuntimeRect(parent, name, position, size);
+
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+        rect.SetAsFirstSibling();
+
+        Image image = rect.GetComponent<Image>();
+        if (image == null)
+            image = rect.gameObject.AddComponent<Image>();
+
+        image.color = color;
+        image.raycastTarget = false;
+        return rect;
+    }
+
+    private void EnsureMenuBarChrome()
+    {
+        RectTransform rootRect = GetComponent<RectTransform>();
+        if (rootRect != null)
+            rootRect.sizeDelta = new Vector2(1320f, 162f);
+
+        Image background = GetComponent<Image>();
+        if (background != null)
+        {
+            background.color = new Color32(2, 18, 31, 250);
+            background.raycastTarget = false;
+        }
+
+        Outline outline = GetComponent<Outline>();
+        if (outline == null)
+            outline = gameObject.AddComponent<Outline>();
+        outline.effectColor = new Color32(86, 231, 255, 230);
+        outline.effectDistance = new Vector2(3.2f, -3.2f);
+
+        EnsureChromeRect("MenuBarTopCyanLine", new Vector2(0f, 76f), new Vector2(1192f, 2.8f), new Color32(85, 230, 255, 232));
+        EnsureChromeRect("MenuBarBottomCyanLine", new Vector2(0f, -76f), new Vector2(1192f, 2.8f), new Color32(54, 214, 255, 176));
+        EnsureChromeRect("MenuBarCenterGlow", new Vector2(0f, -63f), new Vector2(640f, 8f), new Color32(85, 236, 255, 148));
+        EnsureChromeRect("MenuBarInnerRule", new Vector2(0f, 56f), new Vector2(980f, 1.6f), new Color32(100, 225, 255, 86));
+        EnsureChromeRect("MenuBarTopSoftGlow", new Vector2(0f, 62f), new Vector2(1120f, 18f), new Color32(26, 150, 210, 44));
+        EnsureChromeRect("MenuBarBottomSoftGlow", new Vector2(0f, -64f), new Vector2(880f, 20f), new Color32(31, 225, 241, 36));
+        EnsureChromeRect("MenuBarLeftCut", new Vector2(-596f, 0f), new Vector2(3f, 116f), new Color32(56, 189, 248, 150));
+        EnsureChromeRect("MenuBarRightCut", new Vector2(596f, 0f), new Vector2(3f, 116f), new Color32(56, 189, 248, 150));
+        EnsureChromeRect("MenuBarLeftCornerTop", new Vector2(-532f, 62f), new Vector2(128f, 2.2f), new Color32(99, 239, 255, 188));
+        EnsureChromeRect("MenuBarRightCornerTop", new Vector2(532f, 62f), new Vector2(128f, 2.2f), new Color32(99, 239, 255, 188));
+        EnsureChromeRect("MenuBarLeftCornerBottom", new Vector2(-532f, -62f), new Vector2(128f, 2.2f), new Color32(99, 239, 255, 132));
+        EnsureChromeRect("MenuBarRightCornerBottom", new Vector2(532f, -62f), new Vector2(128f, 2.2f), new Color32(99, 239, 255, 132));
+        EnsureChromeRect("MenuBarSeparatorA", new Vector2(-270f, 0f), new Vector2(1.4f, 76f), new Color32(55, 205, 242, 72));
+        EnsureChromeRect("MenuBarSeparatorB", new Vector2(-90f, 0f), new Vector2(1.4f, 76f), new Color32(55, 205, 242, 72));
+        EnsureChromeRect("MenuBarSeparatorC", new Vector2(90f, 0f), new Vector2(1.4f, 76f), new Color32(55, 205, 242, 72));
+        EnsureChromeRect("MenuBarSeparatorD", new Vector2(270f, 0f), new Vector2(1.4f, 76f), new Color32(55, 205, 242, 72));
+    }
+
+    private RectTransform EnsureChromeRect(string name, Vector2 position, Vector2 size, Color32 color)
+    {
+        Transform existing = transform.Find(name);
+        RectTransform rect = existing as RectTransform;
+        if (rect == null)
+            rect = CreateRuntimeRect(transform, name, position, size);
+
+        rect.SetAsFirstSibling();
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+
+        Image image = rect.GetComponent<Image>();
+        if (image == null)
+            image = rect.gameObject.AddComponent<Image>();
+
+        image.color = color;
+        image.raycastTarget = false;
+        return rect;
     }
 
     private void EnforceHandleOnlyManipulation()
@@ -645,15 +830,15 @@ public class HxtendMenuBarController : MonoBehaviour
                 continue;
 
             if (button is RectTransform rect)
-                rect.sizeDelta = new Vector2(132f, 88f);
+                rect.sizeDelta = new Vector2(154f, 96f);
 
             Transform visual = button.Find("VisualRoot");
             if (visual is RectTransform visualRect)
-                visualRect.sizeDelta = new Vector2(124f, 74f);
+                visualRect.sizeDelta = new Vector2(144f, 82f);
 
             Transform shadow = button.Find("DepthShadow");
             if (shadow is RectTransform shadowRect)
-                shadowRect.sizeDelta = new Vector2(124f, 74f);
+                shadowRect.sizeDelta = new Vector2(144f, 82f);
 
             BoxCollider collider = button.GetComponent<BoxCollider>();
             if (collider != null)
@@ -703,6 +888,33 @@ public class HxtendMenuBarController : MonoBehaviour
             else if (captureSubmenu == null && panelName.Contains("capture"))
                 captureSubmenu = panels[i];
         }
+    }
+
+    private void RemoveManualStreamControls()
+    {
+        if (settingsSubmenu != null)
+        {
+            Transform streamButton = settingsSubmenu.transform.Find("StreamButton");
+            if (streamButton != null)
+                DestroyMenuObject(streamButton.gameObject);
+        }
+
+        if (captureSubmenu != null)
+        {
+            Transform streamButton = captureSubmenu.transform.Find("StreamButton");
+            if (streamButton != null)
+                DestroyMenuObject(streamButton.gameObject);
+        }
+    }
+
+    private static void SetChildButtonPosition(Transform parent, string childName, float x)
+    {
+        if (parent == null || string.IsNullOrWhiteSpace(childName))
+            return;
+
+        Transform child = parent.Find(childName);
+        if (child is RectTransform rect)
+            rect.anchoredPosition = new Vector2(x, rect.anchoredPosition.y);
     }
 
     private void NormalizeNestedMenuHitTargets()
@@ -784,21 +996,38 @@ public class HxtendMenuBarController : MonoBehaviour
 
     private void CreateRuntimeMenuButton(string name, string label, Vector2 position, UnityEngine.Events.UnityAction action)
     {
+        Transform existing = transform.Find(name);
+        if (existing != null)
+        {
+            existing.gameObject.SetActive(true);
+            return;
+        }
+
         RectTransform rect = CreateRuntimeRect(transform, name, position, new Vector2(152f, 96f));
         rect.gameObject.AddComponent<CanvasGroup>();
 
         RectTransform shadow = CreateRuntimeRect(rect, "DepthShadow", new Vector2(0f, -4f), new Vector2(140f, 84f));
         Image shadowImage = shadow.gameObject.AddComponent<Image>();
-        shadowImage.color = new Color32(0, 4, 7, 105);
+        shadowImage.color = new Color32(0, 9, 14, 138);
         shadowImage.raycastTarget = false;
 
         RectTransform visualRoot = CreateRuntimeRect(rect, "VisualRoot", Vector2.zero, new Vector2(140f, 86f));
         Image background = visualRoot.gameObject.AddComponent<Image>();
-        background.color = new Color32(8, 20, 24, 232);
+        background.color = new Color32(4, 28, 42, 250);
 
         Outline outline = visualRoot.gameObject.AddComponent<Outline>();
-        outline.effectColor = new Color32(95, 232, 244, 46);
-        outline.effectDistance = new Vector2(1f, -1f);
+        outline.effectColor = new Color32(96, 229, 255, 185);
+        outline.effectDistance = new Vector2(1.6f, -1.6f);
+
+        RectTransform topAccent = CreateRuntimeRect(visualRoot, "TopAccent", new Vector2(0f, 42f), new Vector2(118f, 2.5f));
+        Image topAccentImage = topAccent.gameObject.AddComponent<Image>();
+        topAccentImage.color = new Color32(92, 237, 255, 220);
+        topAccentImage.raycastTarget = false;
+
+        RectTransform bottomGlow = CreateRuntimeRect(visualRoot, "BottomGlow", new Vector2(0f, -41f), new Vector2(74f, 4f));
+        Image bottomGlowImage = bottomGlow.gameObject.AddComponent<Image>();
+        bottomGlowImage.color = new Color32(56, 226, 246, 148);
+        bottomGlowImage.raycastTarget = false;
 
         HxtendDirectTapProxy tapProxy = rect.gameObject.AddComponent<HxtendDirectTapProxy>();
         tapProxy.Configure(action, 0.14f);
@@ -808,12 +1037,12 @@ public class HxtendMenuBarController : MonoBehaviour
 
         Image icon = CreateRuntimeImage(visualRoot, "Icon", new Vector2(0f, 20f), new Vector2(48f, 48f));
         icon.sprite = ResolveRuntimeIconSprite(name);
-        icon.color = new Color32(219, 252, 255, 255);
+        icon.color = new Color32(221, 253, 255, 255);
         icon.preserveAspect = true;
         icon.raycastTarget = false;
 
         TextMeshProUGUI text = CreateRuntimeText(visualRoot, "Label", label, 12.5f, FontStyles.Bold, new Vector2(0f, -29f), new Vector2(126f, 34f));
-        text.color = new Color32(222, 248, 252, 255);
+        text.color = new Color32(229, 252, 255, 255);
 
         BoxCollider collider = rect.gameObject.AddComponent<BoxCollider>();
         collider.size = new Vector3(168f, 112f, 46f);
@@ -829,31 +1058,29 @@ public class HxtendMenuBarController : MonoBehaviour
 
     private void CreateRuntimeSubmenus()
     {
-        RectTransform layout = CreateRuntimePanel("LayoutSubmenu", new Vector2(-292f, 116f), new Vector2(330f, 104f));
+        RectTransform layout = CreateRuntimePanel("LayoutSubmenu", new Vector2(-360f, 126f), new Vector2(330f, 104f));
         CreateRuntimeSubmenuButton(layout, "LayoutOneButton", "Layout 1", "1", new Vector2(-82f, 0f), LayoutOne);
         CreateRuntimeSubmenuButton(layout, "LayoutTwoButton", "Layout 2", "2", new Vector2(82f, 0f), LayoutTwo);
 
-        RectTransform settings = CreateRuntimePanel("SettingsSubmenu", new Vector2(-10f, 116f), new Vector2(470f, 104f));
-        CreateRuntimeSubmenuButton(settings, "CaptureButton", "Capture", "C", new Vector2(-156f, 0f), Capture);
-        CreateRuntimeSubmenuButton(settings, "CloseAppButtonA", "Close App", "X", new Vector2(0f, 0f), CloseApp);
-        CreateRuntimeSubmenuButton(settings, "CloseAppButtonB", "Close App", "X", new Vector2(156f, 0f), CloseApp);
+        RectTransform settings = CreateRuntimePanel("SettingsSubmenu", new Vector2(0f, 126f), new Vector2(330f, 104f));
+        CreateRuntimeSubmenuButton(settings, "CaptureButton", "Capture", "C", new Vector2(-82f, 0f), Capture);
+        CreateRuntimeSubmenuButton(settings, "CloseAppButton", "Close App", "X", new Vector2(82f, 0f), CloseApp);
 
-        RectTransform capture = CreateRuntimePanel("CaptureSubmenu", new Vector2(-10f, 224f), new Vector2(470f, 104f));
-        CreateRuntimeSubmenuButton(capture, "StreamButton", "Stream", "S", new Vector2(-156f, 0f), Stream);
-        CreateRuntimeSubmenuButton(capture, "RecordButton", "Record", "R", new Vector2(0f, 0f), Record);
-        CreateRuntimeSubmenuButton(capture, "StopButton", "Stop", "T", new Vector2(156f, 0f), Stop);
+        RectTransform capture = CreateRuntimePanel("CaptureSubmenu", new Vector2(0f, 234f), new Vector2(470f, 104f));
+        CreateRuntimeSubmenuButton(capture, "RecordButton", "Record", "R", new Vector2(-78f, 0f), Record);
+        CreateRuntimeSubmenuButton(capture, "StopButton", "Stop", "T", new Vector2(78f, 0f), Stop);
     }
 
     private RectTransform CreateRuntimePanel(string name, Vector2 position, Vector2 size)
     {
         RectTransform rect = CreateRuntimeRect(transform, name, position, size);
         Image image = rect.gameObject.AddComponent<Image>();
-        image.color = new Color32(4, 22, 26, 232);
+        image.color = new Color32(3, 25, 32, 242);
         image.raycastTarget = true;
 
         Outline outline = rect.gameObject.AddComponent<Outline>();
-        outline.effectColor = new Color32(96, 235, 244, 68);
-        outline.effectDistance = new Vector2(1f, -1f);
+        outline.effectColor = new Color32(76, 224, 250, 112);
+        outline.effectDistance = new Vector2(1.4f, -1.4f);
 
         CanvasGroup group = rect.gameObject.AddComponent<CanvasGroup>();
         group.alpha = 0f;
@@ -870,11 +1097,11 @@ public class HxtendMenuBarController : MonoBehaviour
         RectTransform rect = CreateRuntimeRect(parent, name, position, new Vector2(136f, 72f));
 
         Image background = rect.gameObject.AddComponent<Image>();
-        background.color = new Color32(8, 36, 41, 238);
+        background.color = new Color32(5, 38, 47, 244);
 
         Outline outline = rect.gameObject.AddComponent<Outline>();
-        outline.effectColor = new Color32(96, 235, 244, 52);
-        outline.effectDistance = new Vector2(1f, -1f);
+        outline.effectColor = new Color32(81, 224, 249, 96);
+        outline.effectDistance = new Vector2(1.25f, -1.25f);
 
         RectTransform iconBackplate = CreateRuntimeRect(rect, "IconBackplate", new Vector2(0f, 15f), new Vector2(34f, 26f));
         Image iconImage = iconBackplate.gameObject.AddComponent<Image>();
@@ -992,8 +1219,6 @@ public class HxtendMenuBarController : MonoBehaviour
                 return "Aitrol";
             case "VoiceCommandsButton":
                 return "VoiceCommands";
-            case "VoiceCalibrationButton":
-                return "VoiceCalibration";
             default:
                 return "";
         }

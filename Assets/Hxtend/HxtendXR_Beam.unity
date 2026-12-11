@@ -151,11 +151,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 091b6c9b804f64af4835a1072a6e4e30, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  xrealStatusApiUrl: http://192.168.8.221:3000/api/xreal/status
-  xrealGateStatusUrl: http://192.168.8.221:8765/status
-  monitorLayoutApiUrl: http://192.168.8.221:3000/api/hxtend/monitor-layout
-  streamOneUrl: http://192.168.8.221:8001/feed
-  streamTwoUrl: http://192.168.8.221:8002/feed
+  xrealStatusApiUrl: http://192.168.8.237:3000/api/xreal/status
+  xrealGateStatusUrl: http://192.168.8.237:8765/status
+  monitorLayoutApiUrl: http://192.168.8.237:3000/api/hxtend/monitor-layout
+  streamOneUrl: http://192.168.8.237:8001/feed
+  streamTwoUrl: http://192.168.8.237:8002/feed
   startupConnectSeconds: 2
   pollIntervalSeconds: 2
   probeTimeoutSeconds: 1.35

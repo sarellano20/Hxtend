@@ -12,14 +12,23 @@ import {
   Typography,
 } from "@mui/material";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
-import { OpenInFull, Tv, ArrowBack, Person, WifiTethering } from "@mui/icons-material";
+import ArrowBack from "@mui/icons-material/ArrowBack";
+import OpenInFull from "@mui/icons-material/OpenInFull";
+import Person from "@mui/icons-material/Person";
+import Tv from "@mui/icons-material/Tv";
+import WifiTethering from "@mui/icons-material/WifiTethering";
 import { useRouter } from "next/router";
 import toast, { Toaster } from "react-hot-toast";
+import { getCameraStreamHost } from "../utils/stream-hosts";
 
-const MONITOR_FEED_HOST = "192.168.8.221";
+const MONITOR_FEED_HOST = getCameraStreamHost();
 
 function buildMonitorFeedUrl(port) {
   return `http://${MONITOR_FEED_HOST}:${port}/feed`;
+}
+
+function withStreamRefreshToken(url, token) {
+  return url || "";
 }
 
 function detectDeviceType() {
@@ -61,14 +70,13 @@ function StreamOptionCard({ title, subtitle, onClick }) {
     <Card
       sx={{
         width: "100%",
-        borderRadius: "24px",
-        background:
-          "linear-gradient(180deg, rgba(15,23,42,0.96) 0%, rgba(2,6,23,0.98) 100%)",
+        borderRadius: "22px",
+        background: "#071126",
         border: "1px solid rgba(59,130,246,0.18)",
         boxShadow: "0 20px 50px rgba(0,0,0,0.35)",
       }}
     >
-      <CardActionArea onClick={onClick} sx={{ borderRadius: "24px" }}>
+      <CardActionArea onClick={onClick} sx={{ borderRadius: "22px" }}>
         <CardContent sx={{ p: 3 }}>
           <Stack spacing={1.4}>
             <Stack direction="row" alignItems="center" spacing={1.2}>
@@ -77,8 +85,7 @@ function StreamOptionCard({ title, subtitle, onClick }) {
                   width: 46,
                   height: 46,
                   borderRadius: "14px",
-                  background:
-                    "linear-gradient(135deg, rgba(37,99,235,0.22), rgba(14,165,233,0.16))",
+                  background: "#0b2f63",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -98,7 +105,7 @@ function StreamOptionCard({ title, subtitle, onClick }) {
             </Stack>
 
             <Chip
-              label="Tap to open stream"
+              label="Open stream"
               sx={{
                 alignSelf: "flex-start",
                 background: "rgba(37,99,235,0.14)",
@@ -122,6 +129,7 @@ export default function MobileStreamPage() {
   const [registered, setRegistered] = React.useState(false);
   const [deviceId, setDeviceId] = React.useState(null);
   const [deviceName, setDeviceName] = React.useState("");
+  const [refreshTick, setRefreshTick] = React.useState(0);
 
   const registeredRef = React.useRef(false);
   const disconnectedRef = React.useRef(false);
@@ -131,6 +139,11 @@ export default function MobileStreamPage() {
     if (selectedStream === 1) return buildMonitorFeedUrl(8002);
     return "";
   }, [selectedStream]);
+
+  const feedUrls = React.useMemo(
+    () => [buildMonitorFeedUrl(8001), buildMonitorFeedUrl(8002)],
+    []
+  );
 
   const registerDevice = React.useCallback(async (event) => {
     event?.preventDefault?.();
@@ -242,6 +255,15 @@ export default function MobileStreamPage() {
   }, [deviceName, registered]);
 
   React.useEffect(() => {
+    if (!registered || selectedStream === null) return undefined;
+    const interval = setInterval(() => {
+      setRefreshTick(Date.now());
+    }, 9000);
+
+    return () => clearInterval(interval);
+  }, [registered, selectedStream]);
+
+  React.useEffect(() => {
     const handlePageHide = () => disconnectCurrentDevice();
     const handleBeforeUnload = () => disconnectCurrentDevice();
 
@@ -276,8 +298,7 @@ export default function MobileStreamPage() {
       <Box
         sx={{
           minHeight: "100vh",
-          background:
-            "radial-gradient(circle at top left, rgba(37,99,235,0.16), transparent 22%), radial-gradient(circle at bottom right, rgba(14,165,233,0.14), transparent 24%), linear-gradient(135deg, #020617 0%, #0f172a 45%, #020617 100%)",
+          background: "#020817",
           px: 2,
           py: 3,
         }}
@@ -288,8 +309,7 @@ export default function MobileStreamPage() {
               sx={{
                 borderRadius: "28px",
                 overflow: "hidden",
-                background:
-                  "linear-gradient(135deg, rgba(37,99,235,0.92) 0%, rgba(14,165,233,0.84) 55%, rgba(15,23,42,0.96) 100%)",
+                background: "#1f7ed6",
               }}
             >
               <CardContent sx={{ p: 3 }}>
@@ -326,8 +346,7 @@ export default function MobileStreamPage() {
                             width: 50,
                             height: 50,
                             borderRadius: "16px",
-                            background:
-                              "linear-gradient(135deg, rgba(37,99,235,0.24), rgba(14,165,233,0.18))",
+                            background: "#0b2f63",
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
@@ -406,20 +425,32 @@ export default function MobileStreamPage() {
                     </Box>
 
                     <StreamOptionCard
-                      title="Stream 1"
-                      subtitle={`Preview from ${buildMonitorFeedUrl(8001)}`}
+                      title="Monitor 1"
+                      subtitle="Open the first live monitor feed."
                       onClick={() => {
                         setSelectedStream(0);
                         setStreamReady(false);
+                        setRefreshTick(Date.now());
                       }}
                     />
 
                     <StreamOptionCard
-                      title="Stream 2"
-                      subtitle={`Preview from ${buildMonitorFeedUrl(8002)}`}
+                      title="Monitor 2"
+                      subtitle="Open the second live monitor feed."
                       onClick={() => {
                         setSelectedStream(1);
                         setStreamReady(false);
+                        setRefreshTick(Date.now());
+                      }}
+                    />
+
+                    <StreamOptionCard
+                      title="Both monitors"
+                      subtitle="View both live feeds side by side."
+                      onClick={() => {
+                        setSelectedStream("both");
+                        setStreamReady(false);
+                        setRefreshTick(Date.now());
                       }}
                     />
                   </Stack>
@@ -444,7 +475,11 @@ export default function MobileStreamPage() {
                     >
                       <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
                         <Chip
-                          label={`Viewing Stream ${selectedStream + 1}`}
+                          label={
+                            selectedStream === "both"
+                              ? "Viewing Both Monitors"
+                              : `Viewing Monitor ${selectedStream + 1}`
+                          }
                           sx={{
                             background: "rgba(37,99,235,0.16)",
                             color: "#93c5fd",
@@ -502,10 +537,63 @@ export default function MobileStreamPage() {
                         justifyContent: "center",
                       }}
                     >
-                      {feedUrl && (
+                      {selectedStream === "both" ? (
+                        <Box
+                          sx={{
+                            width: "100%",
+                            height: "100%",
+                            minHeight: "70vh",
+                            display: "grid",
+                            gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                            gap: 1,
+                            p: 1,
+                            background: "#000",
+                          }}
+                        >
+                          {feedUrls.map((url, index) => (
+                            <Box
+                              key={url}
+                              sx={{
+                                position: "relative",
+                                minHeight: { xs: "34vh", sm: "70vh" },
+                                borderRadius: "16px",
+                                overflow: "hidden",
+                                background: "#000",
+                                border: "1px solid rgba(148,163,184,0.18)",
+                              }}
+                            >
+                              <img
+                                src={withStreamRefreshToken(url, `${refreshTick}-${index}`)}
+                                alt={`Monitor ${index + 1}`}
+                                onLoad={handleImageLoad}
+                                onError={handleImageError}
+                                style={{
+                                  width: "100%",
+                                  height: "100%",
+                                  minHeight: "inherit",
+                                  objectFit: "contain",
+                                  display: "block",
+                                  background: "#000",
+                                }}
+                              />
+                              <Chip
+                                label={`Monitor ${index + 1}`}
+                                sx={{
+                                  position: "absolute",
+                                  top: 10,
+                                  left: 10,
+                                  background: "rgba(2,6,23,0.68)",
+                                  color: "#fff",
+                                  fontWeight: 800,
+                                }}
+                              />
+                            </Box>
+                          ))}
+                        </Box>
+                      ) : feedUrl ? (
                         <img
-                          src={feedUrl}
-                          alt={`Stream ${selectedStream + 1}`}
+                          src={withStreamRefreshToken(feedUrl, refreshTick)}
+                          alt={`Monitor ${selectedStream + 1}`}
                           onLoad={handleImageLoad}
                           onError={handleImageError}
                           style={{
@@ -517,7 +605,7 @@ export default function MobileStreamPage() {
                             background: "#000",
                           }}
                         />
-                      )}
+                      ) : null}
 
                       {(!streamReady || registering) && (
                         <Box

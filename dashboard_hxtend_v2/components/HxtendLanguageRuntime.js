@@ -118,6 +118,38 @@ const TEXTS = {
 const ORIGINAL_TEXT = new WeakMap();
 const ORIGINAL_ATTRS = new WeakMap();
 
+function getBrowserLocalStorage() {
+  if (typeof window === "undefined" || !window.localStorage) return null;
+
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function getLocalStorageItem(key, fallback = "") {
+  const storage = getBrowserLocalStorage();
+  if (!storage) return fallback;
+
+  try {
+    return storage.getItem(key) || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function setLocalStorageItem(key, value) {
+  const storage = getBrowserLocalStorage();
+  if (!storage) return;
+
+  try {
+    storage.setItem(key, value);
+  } catch {
+    // Storage can be disabled in embedded browsers.
+  }
+}
+
 const EXTENDED_TEXTS = {
   "es-ES": {
     "Holographic Monitor Control": "Control de Monitores Holográficos",
@@ -147,7 +179,6 @@ const EXTENDED_TEXTS = {
     "Monitors": "Monitores",
     "Other Devices": "Otros dispositivos",
     "XREAL Devices": "Dispositivos XREAL",
-    "View POV Stream": "Ver stream POV",
     "Connected": "Conectado",
     "Disconnected": "Desconectado",
     "Waiting for signal": "Esperando señal",
@@ -191,7 +222,6 @@ const EXTENDED_TEXTS = {
     "Monitors": "Monitore",
     "Other Devices": "Andere Geräte",
     "XREAL Devices": "XREAL-Geräte",
-    "View POV Stream": "POV-Stream anzeigen",
     "Connected": "Verbunden",
     "Disconnected": "Getrennt",
     "Waiting for signal": "Warten auf Signal",
@@ -231,7 +261,6 @@ const EXTENDED_TEXTS = {
     "Monitors": "Monitor",
     "Other Devices": "Altri dispositivi",
     "XREAL Devices": "Dispositivi XREAL",
-    "View POV Stream": "Visualizza stream POV",
     "Connected": "Connesso",
     "Disconnected": "Disconnesso",
     "Waiting for signal": "In attesa del segnale",
@@ -271,7 +300,6 @@ const EXTENDED_TEXTS = {
     "Monitors": "Moniteurs",
     "Other Devices": "Autres appareils",
     "XREAL Devices": "Appareils XREAL",
-    "View POV Stream": "Voir le flux POV",
     "Connected": "Connecté",
     "Disconnected": "Déconnecté",
     "Waiting for signal": "En attente du signal",
@@ -311,7 +339,6 @@ const EXTENDED_TEXTS = {
     "Monitors": "Мониторы",
     "Other Devices": "Другие устройства",
     "XREAL Devices": "Устройства XREAL",
-    "View POV Stream": "Смотреть POV поток",
     "Connected": "Подключено",
     "Disconnected": "Отключено",
     "Waiting for signal": "Ожидание сигнала",
@@ -339,7 +366,6 @@ const EXTENDED_TEXTS = {
     "Cancel": "Cancelar",
     "Back to dashboard": "Voltar ao painel",
     "XREAL Devices": "Dispositivos XREAL",
-    "View POV Stream": "Ver stream POV",
     "Waiting for signal": "Aguardando sinal",
     "Procedure setup": "Configuração do procedimento",
     "Later": "Mais tarde",
@@ -414,14 +440,14 @@ export default function HxtendLanguageRuntime() {
     let disposed = false;
 
     const loadLanguage = async () => {
-      const next = localStorage.getItem("hxtend.language") || "en-US";
+      const next = getLocalStorageItem("hxtend.language", "en-US");
       if (!disposed) setLanguage(next);
     };
 
     loadLanguage();
     const handleStorage = () => loadLanguage();
     const handleLanguageChanged = (event) => {
-      const next = event?.detail || localStorage.getItem("hxtend.language") || "en-US";
+      const next = event?.detail || getLocalStorageItem("hxtend.language", "en-US");
       if (!disposed) setLanguage(next);
     };
     window.addEventListener("storage", handleStorage);
@@ -445,7 +471,7 @@ export default function HxtendLanguageRuntime() {
   React.useEffect(() => {
     window.__HXTEND_SET_LANGUAGE__ = async (nextLanguage) => {
       if (!HXTEND_LANGUAGES.some((item) => item.code === nextLanguage)) return;
-      localStorage.setItem("hxtend.language", nextLanguage);
+      setLocalStorageItem("hxtend.language", nextLanguage);
       setLanguage(nextLanguage);
       window.dispatchEvent(new CustomEvent("hxtend-language-changed", { detail: nextLanguage }));
     };

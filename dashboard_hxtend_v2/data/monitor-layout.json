@@ -1,29 +1,90 @@
 [
   {
     "id": "monitor-1",
-    "title": "Main Monitor",
+    "title": "",
     "locked": false,
     "slot": 0,
-    "sourcePort": 8001,
-    "unityUrl": "http://localhost:8001/feed",
-    "feedUrl": "/api/hxtend/feed?port=8001"
+    "sourcePort": 0,
+    "unityUrl": "http://192.168.8.237:8001/feed",
+    "rtspUrl": "",
+    "feedUrl": "http://192.168.8.237:8001/feed",
+    "enabled": true
   },
   {
     "id": "monitor-2",
-    "title": "Second Monitor",
+    "title": "",
     "locked": false,
     "slot": 1,
-    "sourcePort": 8002,
-    "unityUrl": "http://localhost:8002/feed",
-    "feedUrl": "/api/hxtend/feed?port=8002"
+    "sourcePort": 0,
+    "unityUrl": "http://192.168.8.237:8002/feed",
+    "rtspUrl": "",
+    "feedUrl": "http://192.168.8.237:8002/feed",
+    "enabled": true
   },
   {
     "id": "monitor-3",
-    "title": "Third Monitor",
-    "locked": true,
+    "title": "Fluroscopia",
+    "locked": false,
     "slot": 2,
-    "sourcePort": 8003,
-    "unityUrl": "http://localhost:8003/feed",
-    "feedUrl": "/api/hxtend/feed?port=8003"
+    "sourcePort": 0,
+    "unityUrl": "",
+    "rtspUrl": "",
+    "feedUrl": "",
+    "enabled": false
+  },
+  {
+    "id": "monitor-4",
+    "title": "ECO",
+    "locked": false,
+    "slot": 3,
+    "sourcePort": 0,
+    "unityUrl": "",
+    "rtspUrl": "",
+    "feedUrl": "",
+    "enabled": false
+  },
+  {
+    "id": "monitor-5",
+    "title": "EYEMax",
+    "locked": false,
+    "slot": 4,
+    "sourcePort": 0,
+    "unityUrl": "",
+    "rtspUrl": "",
+    "feedUrl": "",
+    "enabled": false
+  },
+  {
+    "id": "monitor-6",
+    "title": "MONITOR 4",
+    "locked": false,
+    "slot": 5,
+    "sourcePort": 0,
+    "unityUrl": "",
+    "rtspUrl": "",
+    "feedUrl": "",
+    "enabled": false
+  },
+  {
+    "id": "monitor-7",
+    "title": "",
+    "locked": false,
+    "slot": 6,
+    "sourcePort": 0,
+    "unityUrl": "",
+    "rtspUrl": "",
+    "feedUrl": "",
+    "enabled": false
+  },
+  {
+    "id": "monitor-8",
+    "title": "",
+    "locked": false,
+    "slot": 7,
+    "sourcePort": 0,
+    "unityUrl": "",
+    "rtspUrl": "",
+    "feedUrl": "",
+    "enabled": false
   }
 ]

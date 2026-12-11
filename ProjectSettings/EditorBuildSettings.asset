@@ -5,10 +5,10 @@ EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Scenes:
-  - enabled: 1
+  - enabled: 0
     path: Assets/Hxtend/HxtendBootstrap.unity
     guid: 2e952491a79d642aca44af52824a5aeb
-  - enabled: 1
+  - enabled: 0
     path: Assets/Hxtend/HxtendXR_Flow.unity
     guid: 46eca28ae3aef4876b223c79ed5d7862
   - enabled: 1

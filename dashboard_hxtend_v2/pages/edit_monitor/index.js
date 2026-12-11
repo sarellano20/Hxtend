@@ -6,9 +6,7 @@ import Typography from "@mui/material/Typography";
 import Container from "@mui/material/Container";
 import Grid from "@mui/material/Grid";
 import { Button, Card, CardContent, Slider, Stack } from "@mui/material";
-import {
-  ArrowBackIos
-} from "@mui/icons-material";
+import ArrowBackIos from "@mui/icons-material/ArrowBackIos";
 import { useRouter } from "next/router";
 import { DashboardContainer } from "../../components/DashboardContainer";
 const mdTheme = createTheme();

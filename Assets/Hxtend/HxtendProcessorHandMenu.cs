@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using MixedReality.Toolkit;
 using MixedReality.Toolkit.SpatialManipulation;
@@ -17,6 +18,10 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
 {
     private const string HandMenuName = "ProcessorPalmHandMenu";
     private const string LedControllerName = "HxtendLEDController";
+    private const float ProcessorToggleTapCooldown = 0.58f;
+    private const float ProcessorPanelTapCooldown = 0.58f;
+    private const float MinimumIntentionalPressSeconds = 0.12f;
+    private const float EyeButtonColliderScale = 0.82f;
     private static readonly Vector2 EyeMaxPanelSize = new Vector2(1040f, 385f);
     private static readonly Vector2 EyeMaxImageSize = new Vector2(1020f, 356f);
 
@@ -25,6 +30,7 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
     [SerializeField] private GameObject eyeMacPanelPrefab;
     [SerializeField] private Vector2 processorPanelOffset = new Vector2(0f, -300f);
     [SerializeField] private bool eyeMaxEnabled;
+    [SerializeField] private bool allowRuntimeProcessorPanelFallback = true;
 
     private RectTransform handMenuRoot;
     private RectTransform eyeMaxPanel;
@@ -40,6 +46,11 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
     private jc_api runtimeApi;
     private SolverHandler handMenuSolver;
     private float lastEyeMaxToggleTime = -10f;
+    private float nextRuntimeRefreshAt;
+    private float nextHandMenuVisibilityCheckAt;
+    private bool lastRuntimeFlowReady;
+    private bool missingEyeMaxPanelWarningLogged;
+    private GameObject visualsSuppressedForPanel;
     private readonly Dictionary<StatefulInteractable, Handedness> lastToggleSelectionHand = new Dictionary<StatefulInteractable, Handedness>();
     private readonly Dictionary<StatefulInteractable, float> lastToggleSelectionTime = new Dictionary<StatefulInteractable, float>();
 
@@ -47,10 +58,27 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
         (eyeMacPanelInstance != null && eyeMacPanelInstance.activeInHierarchy) ||
         (eyeMaxPanel != null && eyeMaxPanel.gameObject.activeInHierarchy);
 
+    public bool ShouldShowEyeMaxPanel =>
+        eyeMaxEnabled &&
+        IsProfileFlowReadyForProcessorPanel() &&
+        IsEyeMaxPanelActive;
+
     public bool CanUseEyeMaxControls =>
         IsEyeMaxPanelActive &&
         ledController != null &&
         (ledController.IsProcessorOnline || ledController.ForceOnlineForTesting);
+
+    public void EnableRuntimeProcessorPanelFallback(bool enabled = true)
+    {
+        if (allowRuntimeProcessorPanelFallback == enabled)
+            return;
+
+        allowRuntimeProcessorPanelFallback = enabled;
+        MarkSelfDirty();
+
+        if (enabled && Application.isPlaying && eyeMacPanelInstance == null && eyeMaxPanel == null)
+            EnsureEyeMacPanel();
+    }
 
     public void SetLedController(LED controller)
     {
@@ -71,6 +99,9 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
 
     private void Awake()
     {
+        if (Application.isPlaying)
+            eyeMaxEnabled = false;
+
         EnsureReferences();
         EnsureUi();
         Refresh();
@@ -103,20 +134,36 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
 
     private void Update()
     {
-        if (Application.isPlaying)
+        if (!Application.isPlaying)
+            return;
+
+        if (Time.unscaledTime >= nextRuntimeRefreshAt)
         {
+            nextRuntimeRefreshAt = Time.unscaledTime + 0.5f;
             EnsureReferences();
-            if (!IsProfileFlowReadyForProcessorPanel())
+            bool flowReady = IsProfileFlowReadyForProcessorPanel();
+            if (!flowReady)
             {
-                HidePalmHandMenu();
-                SetEyeMaxPanelActive(false);
+                if (lastRuntimeFlowReady)
+                {
+                    HidePalmHandMenu();
+                    SetEyeMaxPanelActive(false);
+                    lastRuntimeFlowReady = false;
+                }
                 return;
             }
 
+            lastRuntimeFlowReady = true;
             Refresh();
-            HidePalmMenuWhenHandIsGone();
-            SuppressEyeMacPrefabButtonVisuals();
         }
+
+        if (lastRuntimeFlowReady && Time.unscaledTime >= nextHandMenuVisibilityCheckAt)
+        {
+            nextHandMenuVisibilityCheckAt = Time.unscaledTime + 0.1f;
+            HidePalmMenuWhenHandIsGone();
+        }
+
+        SuppressEyeMacPrefabButtonVisuals();
     }
 
     private void LateUpdate()
@@ -127,7 +174,7 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
     private void EnsureReferences()
     {
         if (ledController == null)
-            ledController = FindObjectOfType<LED>(true);
+            ledController = LED.EnsureRemoteController();
 
         if (ledController == null)
             ledController = EnsureSceneLedController();
@@ -185,8 +232,8 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
         else
             BindPalmHandMenuReferences();
 
-        // Keep the runtime scene light: the EyeMac processor panel is created
-        // lazily when the Eyemax toggle is actually enabled.
+        // The EyeMac processor panel should live in the scene hierarchy. Runtime
+        // fallback stays opt-in so one touch cannot bind through two routes.
     }
 
     private void RemoveLegacyMenuBarProcessorMenu()
@@ -246,8 +293,8 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
         CreateLine(handMenuRoot, "TopAccent", new Vector2(0f, 108f), new Vector2(158f, 2f), new Color32(90, 236, 248, 110));
         CreateText(handMenuRoot, "Title", "Processor", 17f, FontStyles.Bold, new Vector2(0f, 84f), new Vector2(190f, 30f));
 
-        statusDot = CreateImage(handMenuRoot, "ServerStatusDot", new Vector2(-48f, 55f), new Vector2(11f, 11f));
-        statusText = CreateText(handMenuRoot, "ServerStatusText", "OFFLINE", 10.5f, FontStyles.Bold, new Vector2(8f, 55f), new Vector2(106f, 22f));
+        statusDot = CreateImage(handMenuRoot, "ServerStatusDot", new Vector2(-66f, 55f), new Vector2(11f, 11f));
+        statusText = CreateText(handMenuRoot, "ServerStatusText", "SERVER\nDISCONNECTED", 7.8f, FontStyles.Bold, new Vector2(12f, 55f), new Vector2(142f, 30f));
 
         eyeMaxToggle = CreateProcessorToggle(handMenuRoot, "EyeMaxToggle", "EyeMAX", new Vector2(0f, 19f), OnEyeMaxToggle, true);
         pentaxToggle = CreateProcessorToggle(handMenuRoot, "PentaxToggle", "Pentax", new Vector2(0f, -38f), OnPentaxToggle, false);
@@ -305,8 +352,8 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
     {
         SetRect(handMenuRoot.Find("TopAccent"), new Vector2(0f, 108f), new Vector2(158f, 2f));
         SetRect(handMenuRoot.Find("Title"), new Vector2(0f, 84f), new Vector2(190f, 30f));
-        SetRect(handMenuRoot.Find("ServerStatusDot"), new Vector2(-48f, 55f), new Vector2(11f, 11f));
-        SetRect(handMenuRoot.Find("ServerStatusText"), new Vector2(8f, 55f), new Vector2(106f, 22f));
+        SetRect(handMenuRoot.Find("ServerStatusDot"), new Vector2(-66f, 55f), new Vector2(11f, 11f));
+        SetRect(handMenuRoot.Find("ServerStatusText"), new Vector2(12f, 55f), new Vector2(142f, 30f));
         SetRect(handMenuRoot.Find("EyeMaxToggle"), new Vector2(0f, 19f), new Vector2(176f, 44f));
         SetRect(handMenuRoot.Find("PentaxToggle"), new Vector2(0f, -38f), new Vector2(176f, 44f));
         SetRect(handMenuRoot.Find("EndoSoundToggle"), new Vector2(0f, -95f), new Vector2(176f, 44f));
@@ -343,8 +390,8 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
         BoxCollider collider = toggle.GetComponent<BoxCollider>();
         if (collider != null)
         {
-            collider.size = new Vector3(206f, 66f, 58f);
-            collider.center = new Vector3(0f, 0f, -8f);
+            collider.size = new Vector3(186f, 52f, 44f);
+            collider.center = new Vector3(0f, 0f, -6f);
         }
     }
 
@@ -396,37 +443,85 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
     private void EnsureEyeMacPanel()
     {
         EnsureEditorSprite();
-        if (eyeMacPanelPrefab == null)
-            eyeMacPanelPrefab = Resources.Load<GameObject>("EyeMac");
-
-        if (eyeMacPanelPrefab == null)
-        {
-            EnsureLegacyEyeMaxPanel();
-            return;
-        }
 
         if (eyeMacPanelInstance == null)
         {
-            Transform existingPanel = transform.Find("EyeMaxProcessorPanel");
-            if (existingPanel != null && IsCurrentEyeMacPrefabInstance(existingPanel.gameObject))
+            Transform existingPanel = FindDeepChild(transform, "EyeMaxProcessorPanel");
+            if (existingPanel == null)
+                existingPanel = FindSceneObjectByExactName("EyeMaxProcessorPanel");
+
+            if (existingPanel != null)
             {
+                existingPanel.SetParent(transform, false);
                 eyeMacPanelInstance = existingPanel.gameObject;
+                eyeMacPanelInstance.SetActive(false);
+                missingEyeMaxPanelWarningLogged = false;
+            }
+            else if (allowRuntimeProcessorPanelFallback)
+            {
+                if (eyeMacPanelPrefab == null)
+                    eyeMacPanelPrefab = Resources.Load<GameObject>("EyeMac");
+
+                if (eyeMacPanelPrefab != null)
+                {
+                    eyeMacPanelInstance = Instantiate(eyeMacPanelPrefab, transform);
+                    eyeMacPanelInstance.name = "EyeMaxProcessorPanel";
+                    eyeMacPanelInstance.SetActive(false);
+                    MarkObjectDirty(eyeMacPanelInstance);
+                }
+                else
+                {
+                    EnsureLegacyEyeMaxPanel();
+                    return;
+                }
             }
             else
             {
-                if (existingPanel != null)
-                    DestroyObject(existingPanel.gameObject);
-
-                eyeMacPanelInstance = Instantiate(eyeMacPanelPrefab, transform);
-                eyeMacPanelInstance.name = "EyeMaxProcessorPanel";
-                eyeMacPanelInstance.SetActive(false);
-                MarkObjectDirty(eyeMacPanelInstance);
+                EnsureLegacyEyeMaxPanel();
+                return;
             }
         }
 
         eyeMaxPanel = null;
         PositionEyeMacPrefabPanel();
         ConfigureEyeMacPrefabPanel();
+        if (!eyeMaxEnabled && eyeMacPanelInstance != null)
+            eyeMacPanelInstance.SetActive(false);
+    }
+
+    private static Transform FindDeepChild(Transform parent, string childName)
+    {
+        if (parent == null || string.IsNullOrWhiteSpace(childName))
+            return null;
+
+        for (int i = 0; i < parent.childCount; i++)
+        {
+            Transform child = parent.GetChild(i);
+            if (child != null && child.name == childName)
+                return child;
+
+            Transform nested = FindDeepChild(child, childName);
+            if (nested != null)
+                return nested;
+        }
+
+        return null;
+    }
+
+    private static Transform FindSceneObjectByExactName(string objectName)
+    {
+        if (string.IsNullOrWhiteSpace(objectName))
+            return null;
+
+        Transform[] transforms = FindObjectsOfType<Transform>(true);
+        for (int i = 0; i < transforms.Length; i++)
+        {
+            Transform candidate = transforms[i];
+            if (candidate != null && string.Equals(candidate.name, objectName, StringComparison.OrdinalIgnoreCase))
+                return candidate;
+        }
+
+        return null;
     }
 
     private bool IsCurrentEyeMacPrefabInstance(GameObject candidate)
@@ -477,6 +572,10 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
     {
         if (eyeMacPanelInstance == null)
             return;
+
+        LED panelLed = eyeMacPanelInstance.GetComponent<LED>();
+        if (panelLed != null)
+            panelLed.ForceRemoteOnlyMode();
 
         SpriteRenderer spriteRenderer = eyeMacPanelInstance.GetComponent<SpriteRenderer>();
         if (spriteRenderer != null)
@@ -534,33 +633,50 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
         }
 
         interactable.enabled = true;
-        if (interactable.OnClicked.GetPersistentEventCount() == 0)
-            interactable.OnClicked.AddListener(fallbackAction);
         EnsureInteractableColliders(interactable);
 
         Button button = buttonRoot.GetComponent<Button>();
-        if (button == null && interactable.OnClicked.GetPersistentEventCount() == 0)
-            button = buttonRoot.gameObject.AddComponent<Button>();
-
-        if (button != null)
-        {
-            button.interactable = true;
-            if (button.onClick.GetPersistentEventCount() == 0)
-                button.onClick.AddListener(fallbackAction);
-        }
+        DisableUnityButtonRoute(button);
 
         HxtendDirectTapProxy tapProxy = buttonRoot.GetComponent<HxtendDirectTapProxy>();
         if (tapProxy == null)
             tapProxy = buttonRoot.gameObject.AddComponent<HxtendDirectTapProxy>();
 
-        tapProxy.Configure(() =>
-        {
-            if (interactable != null)
-                interactable.OnClicked.Invoke();
+        tapProxy.Configure(fallbackAction, ProcessorPanelTapCooldown, MinimumIntentionalPressSeconds);
 
-            if (button != null && button.onClick.GetPersistentEventCount() > 0)
-                button.onClick.Invoke();
-        }, 0.14f);
+        BindProcessorInteractable(interactable, tapProxy.InvokeFromUnityEvent, true);
+    }
+
+    private static void BindProcessorInteractable(StatefulInteractable interactable, UnityAction runtimeAction, bool preferHierarchyPersistentListeners)
+    {
+        if (interactable == null || runtimeAction == null)
+            return;
+
+        interactable.OnClicked.RemoveListener(runtimeAction);
+        interactable.OnClicked.RemoveAllListeners();
+
+        if (preferHierarchyPersistentListeners && HasValidPersistentClickListener(interactable))
+            return;
+
+        interactable.OnClicked.AddListener(runtimeAction);
+    }
+
+    private static bool HasValidPersistentClickListener(StatefulInteractable interactable)
+    {
+        if (interactable == null || interactable.OnClicked == null)
+            return false;
+
+        int count = interactable.OnClicked.GetPersistentEventCount();
+        for (int i = 0; i < count; i++)
+        {
+            if (interactable.OnClicked.GetPersistentTarget(i) != null &&
+                !string.IsNullOrWhiteSpace(interactable.OnClicked.GetPersistentMethodName(i)))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private List<StatefulInteractable> GetOrCreateEyeMacButtonInteractables()
@@ -615,8 +731,10 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
 
     private void SuppressEyeMacPrefabButtonVisuals()
     {
-        if (eyeMacPanelInstance == null)
+        if (eyeMacPanelInstance == null || visualsSuppressedForPanel == eyeMacPanelInstance)
             return;
+
+        visualsSuppressedForPanel = eyeMacPanelInstance;
 
         SpriteRenderer panelSprite = eyeMacPanelInstance.GetComponent<SpriteRenderer>();
         Renderer[] renderers = eyeMacPanelInstance.GetComponentsInChildren<Renderer>(true);
@@ -714,20 +832,19 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
         stateText.color = enabledProcessor ? new Color32(142, 255, 218, 255) : new Color32(113, 130, 138, 255);
 
         HxtendDirectTapProxy tapProxy = root.gameObject.AddComponent<HxtendDirectTapProxy>();
-        tapProxy.Configure(action, 0.14f);
+        tapProxy.Configure(action, ProcessorToggleTapCooldown, MinimumIntentionalPressSeconds);
 
         Button button = root.gameObject.AddComponent<Button>();
-        button.interactable = enabledProcessor;
-        button.onClick.AddListener(tapProxy.InvokeFromUnityEvent);
+        DisableUnityButtonRoute(button);
 
         BoxCollider collider = root.gameObject.AddComponent<BoxCollider>();
-        collider.size = new Vector3(206f, 66f, 58f);
-        collider.center = new Vector3(0f, 0f, -8f);
+        collider.size = new Vector3(186f, 52f, 44f);
+        collider.center = new Vector3(0f, 0f, -6f);
 
         StatefulInteractable interactable = root.gameObject.AddComponent<StatefulInteractable>();
         interactable.enabled = enabledProcessor;
         interactable.colliders.Add(collider);
-        interactable.OnClicked.AddListener(tapProxy.InvokeFromUnityEvent);
+        BindProcessorInteractable(interactable, tapProxy.InvokeFromUnityEvent, false);
         ConfigureToggleSelectionGate(interactable);
         return interactable;
     }
@@ -742,18 +859,12 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
         if (tapProxy == null)
             tapProxy = interactable.gameObject.AddComponent<HxtendDirectTapProxy>();
 
-        tapProxy.Configure(action, 0.14f);
-        interactable.OnClicked.RemoveAllListeners();
-        interactable.OnClicked.AddListener(tapProxy.InvokeFromUnityEvent);
+        tapProxy.Configure(action, ProcessorToggleTapCooldown, MinimumIntentionalPressSeconds);
+        BindProcessorInteractable(interactable, tapProxy.InvokeFromUnityEvent, false);
         ConfigureToggleSelectionGate(interactable);
 
         Button button = interactable.GetComponent<Button>();
-        if (button != null)
-        {
-            button.interactable = enabledProcessor;
-            button.onClick.RemoveAllListeners();
-            button.onClick.AddListener(tapProxy.InvokeFromUnityEvent);
-        }
+        DisableUnityButtonRoute(button);
     }
 
     private void CreateEyeButton(string name, Vector2 position, float radius, UnityAction action)
@@ -764,18 +875,18 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
         hitImage.color = new Color32(92, 236, 248, 1);
 
         HxtendDirectTapProxy tapProxy = root.gameObject.AddComponent<HxtendDirectTapProxy>();
-        tapProxy.Configure(action, 0.14f);
+        tapProxy.Configure(action, ProcessorPanelTapCooldown, MinimumIntentionalPressSeconds);
 
         Button button = root.gameObject.AddComponent<Button>();
-        button.onClick.AddListener(tapProxy.InvokeFromUnityEvent);
+        DisableUnityButtonRoute(button);
 
         SphereCollider collider = root.gameObject.AddComponent<SphereCollider>();
-        collider.radius = radius;
+        collider.radius = radius * EyeButtonColliderScale;
         collider.center = new Vector3(0f, 0f, -3f);
 
         StatefulInteractable interactable = root.gameObject.AddComponent<StatefulInteractable>();
         interactable.colliders.Add(collider);
-        interactable.OnClicked.AddListener(tapProxy.InvokeFromUnityEvent);
+        BindProcessorInteractable(interactable, tapProxy.InvokeFromUnityEvent, false);
     }
 
     private void RebindEyeButton(string name, Vector2 position, float radius, UnityAction action)
@@ -817,7 +928,7 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
         if (collider == null)
             collider = buttonTransform.gameObject.AddComponent<SphereCollider>();
 
-        collider.radius = radius;
+        collider.radius = radius * EyeButtonColliderScale;
         collider.center = new Vector3(0f, 0f, -3f);
 
         StatefulInteractable interactable = buttonTransform.GetComponent<StatefulInteractable>();
@@ -828,25 +939,26 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
         }
 
         Button button = buttonTransform.GetComponent<Button>();
-        if (button != null)
-        {
-            button.onClick.RemoveAllListeners();
-            HxtendDirectTapProxy tapProxy = buttonTransform.GetComponent<HxtendDirectTapProxy>();
-            if (tapProxy == null)
-                tapProxy = buttonTransform.gameObject.AddComponent<HxtendDirectTapProxy>();
-            tapProxy.Configure(action, 0.14f);
-            button.onClick.AddListener(tapProxy.InvokeFromUnityEvent);
-        }
+        DisableUnityButtonRoute(button);
 
         if (interactable != null)
         {
-            interactable.OnClicked.RemoveAllListeners();
             HxtendDirectTapProxy tapProxy = buttonTransform.GetComponent<HxtendDirectTapProxy>();
             if (tapProxy == null)
                 tapProxy = buttonTransform.gameObject.AddComponent<HxtendDirectTapProxy>();
-            tapProxy.Configure(action, 0.14f);
-            interactable.OnClicked.AddListener(tapProxy.InvokeFromUnityEvent);
+            tapProxy.Configure(action, ProcessorPanelTapCooldown, MinimumIntentionalPressSeconds);
+            BindProcessorInteractable(interactable, tapProxy.InvokeFromUnityEvent, false);
         }
+    }
+
+    private static void DisableUnityButtonRoute(Button button)
+    {
+        if (button == null)
+            return;
+
+        button.onClick.RemoveAllListeners();
+        button.interactable = false;
+        button.enabled = false;
     }
 
     private void ShowPalmHandMenu()
@@ -919,26 +1031,29 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
 
     private void OnConnectionChanged(bool online)
     {
-        if (!online)
-            eyeMaxEnabled = false;
-
         Refresh();
     }
 
     private void OnEyeMaxToggle()
     {
+        if (!IsOppositeHandSelection(eyeMaxToggle))
+            return;
+
         if (Application.isPlaying && Time.unscaledTime - lastEyeMaxToggleTime < 0.2f)
             return;
 
         lastEyeMaxToggleTime = Application.isPlaying ? Time.unscaledTime : -10f;
 
-        bool online = ledController != null && (ledController.IsProcessorOnline || ledController.ForceOnlineForTesting || ledController.ShowPanelForTesting);
-        if (!online)
+        if (!IsProfileFlowReadyForProcessorPanel())
         {
             eyeMaxEnabled = false;
             Refresh();
             return;
         }
+
+        bool online = ledController != null && (ledController.IsProcessorOnline || ledController.ForceOnlineForTesting || ledController.ShowPanelForTesting);
+        if (!online)
+            ledController?.CheckStatus();
 
         eyeMaxEnabled = !eyeMaxEnabled;
         Refresh();
@@ -1020,10 +1135,10 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
     {
         bool online = ledController != null && (ledController.IsProcessorOnline || ledController.ForceOnlineForTesting || ledController.ShowPanelForTesting);
         bool flowReady = IsProfileFlowReadyForProcessorPanel();
-        if (ledController != null && ledController.ShowPanelForTesting)
+        if (!Application.isPlaying && ledController != null && ledController.ShowPanelForTesting)
             eyeMaxEnabled = true;
 
-        if (!online || !flowReady)
+        if (!flowReady)
             eyeMaxEnabled = false;
 
         if (statusDot != null)
@@ -1031,15 +1146,16 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
 
         if (statusText != null)
         {
-            statusText.text = online ? "ONLINE" : "OFFLINE";
+            statusText.text = online ? "SERVER\nCONNECTED" : "SERVER\nDISCONNECTED";
+            statusText.fontSize = 7.8f;
             statusText.color = online ? new Color32(150, 255, 195, 255) : new Color32(255, 148, 148, 255);
         }
 
-        SetProcessorButtonState(eyeMaxToggle, online && eyeMaxEnabled, online);
+        SetProcessorButtonState(eyeMaxToggle, eyeMaxEnabled, flowReady);
         SetProcessorButtonState(pentaxToggle, false, false);
         SetProcessorButtonState(endoSoundToggle, false, false);
 
-        SetEyeMaxPanelActive(flowReady && online && eyeMaxEnabled);
+        SetEyeMaxPanelActive(flowReady && eyeMaxEnabled);
     }
 
     private bool IsProfileFlowReadyForProcessorPanel()
@@ -1062,24 +1178,52 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
         return runtimeApi != null && runtimeApi.IsExperienceActive;
     }
 
+    public void SetEyeMaxPanelVisibleFromDashboard(bool visible)
+    {
+        lastEyeMaxToggleTime = Application.isPlaying ? Time.unscaledTime : -10f;
+        eyeMaxEnabled = visible;
+
+        if (ledController == null)
+            ledController = LED.EnsureRemoteController();
+
+        if (visible && eyeMacPanelInstance == null && eyeMaxPanel == null)
+            EnsureEyeMacPanel();
+
+        Refresh();
+        SetEyeMaxPanelActive(visible);
+        // Dashboard visibility changes happen outside the hand-menu toggle.
+        // Recalculate the shared pose immediately when the panel opens/closes.
+        HxtendRuntimeFeatureRestorer.RefreshRuntimeAuxiliaryPose();
+    }
+
     private void SetEyeMaxPanelActive(bool active)
     {
+        bool wasActive = IsEyeMaxPanelActive;
+
         if (active && eyeMacPanelInstance == null && eyeMaxPanel == null)
             EnsureEyeMacPanel();
 
         if (eyeMacPanelInstance != null)
         {
-            PositionEyeMacPrefabPanel();
+            // The initial local offset is only a bootstrap position. Once the
+            // panel is active, HxtendRuntimeFeatureRestorer owns its world
+            // position beside the radar; resetting it on every Refresh would
+            // make it jump back behind the menu bar.
+            if (!wasActive)
+                PositionEyeMacPrefabPanel();
             ConfigureEyeMacPrefabPanel();
-            ledController?.SetControlledObject(eyeMacPanelInstance);
+            ledController?.SetControlledObject(null);
             eyeMacPanelInstance.SetActive(active);
         }
 
         if (eyeMaxPanel != null)
         {
-            ledController?.SetControlledObject(eyeMaxPanel.gameObject);
+            ledController?.SetControlledObject(null);
             eyeMaxPanel.gameObject.SetActive(active);
         }
+
+        if (wasActive != IsEyeMaxPanelActive)
+            HxtendRuntimeFeatureRestorer.RefreshRuntimeAuxiliaryPose();
     }
 
     private void ForceToggleOff(StatefulInteractable toggle)
@@ -1100,8 +1244,7 @@ public sealed class HxtendProcessorHandMenu : MonoBehaviour
         buttonInteractable.enabled = available;
 
         Button button = buttonInteractable.GetComponent<Button>();
-        if (button != null)
-            button.interactable = available;
+        DisableUnityButtonRoute(button);
 
         Image background = buttonInteractable.GetComponent<Image>();
         if (background != null)

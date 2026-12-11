@@ -2894,17 +2894,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   picoIP: 192.168.8.250
   picoPort: 80
+  useRemoteControlApi: 1
+  forceRemoteControlOnly: 1
+  serverBaseUrl: https://hxtend-controller.onrender.com
+  apiToken: hxtend-control-santiago-2026-8f7c2a91
+  deviceId: procesadora-01
+  commandEndpointPath: /api/command
+  deviceTestEndpointTemplate: /api/device/test/{device_id}
   timeoutSeconds: 2
   debugLogs: 1
   checkConnectionOnStart: 1
   autoCheckInterval: 1
+  keepPanelAfterFirstConnection: 1
   statusProbePaths:
   - /status
   - /
   - /health
   - /ping
   connectionStatusText: {fileID: 0}
-  deviceTitle: Eyemax
+  deviceTitle: eyeMAX
   waitingConnectionText: Waiting Connection
   connectedText: Connected
   useSemiTransparentStatus: 1
@@ -2920,7 +2928,7 @@ MonoBehaviour:
   hideObjectOnStart: 1
   forceOnlineForTesting: 0
   showPanelForTesting: 0
-  processorActionDebounceSeconds: 0.22
+  processorActionDebounceSeconds: 0.75
 --- !u!1 &2245179138246543308
 GameObject:
   m_ObjectHideFlags: 0
@@ -3664,7 +3672,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 6392925970639659309}
         m_TargetAssemblyTypeName: LED, Assembly-CSharp
-        m_MethodName: OnClick_PowerOn_Toggle
+        m_MethodName: PowerOnToggle
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}

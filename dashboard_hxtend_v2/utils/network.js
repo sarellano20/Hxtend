@@ -11,6 +11,13 @@ export function getRequestHost(req, fallback = "localhost") {
   return String(host).split(",")[0].trim().replace(/:\d+$/, "") || fallback;
 }
 
+export function getRealtimePort() {
+  const configuredPort = Number(process.env.NEXT_PUBLIC_HXTEND_REALTIME_PORT);
+  return Number.isInteger(configuredPort) && configuredPort >= 1 && configuredPort <= 65535
+    ? configuredPort
+    : 8000;
+}
+
 export function buildHttpUrl(host, port, path = "") {
   const safePath = path.startsWith("/") ? path : `/${path}`;
   return `http://${host}:${port}${safePath}`;

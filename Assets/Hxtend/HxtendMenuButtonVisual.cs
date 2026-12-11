@@ -14,11 +14,11 @@ public class HxtendMenuButtonVisual : MonoBehaviour
     [SerializeField] private TMP_Text label;
     [SerializeField] private float responseSpeed = 34f;
 
-    private readonly Color normalBackground = new Color32(8, 20, 24, 232);
-    private readonly Color hoverBackground = new Color32(13, 42, 48, 248);
-    private readonly Color pressedBackground = new Color32(4, 15, 18, 255);
-    private readonly Color normalAccent = new Color32(77, 218, 232, 105);
-    private readonly Color activeAccent = new Color32(143, 252, 255, 255);
+    private readonly Color normalBackground = new Color32(4, 23, 34, 238);
+    private readonly Color hoverBackground = new Color32(8, 47, 64, 252);
+    private readonly Color pressedBackground = new Color32(2, 16, 24, 255);
+    private readonly Color normalAccent = new Color32(72, 213, 255, 132);
+    private readonly Color activeAccent = new Color32(178, 252, 255, 255);
 
     private Vector3 baseScale;
     private Vector2 baseContentPosition;
@@ -33,6 +33,28 @@ public class HxtendMenuButtonVisual : MonoBehaviour
 
         if (contentRoot == null)
             contentRoot = buttonRoot;
+
+        Transform visualRoot = buttonRoot != null ? buttonRoot.Find("VisualRoot") : null;
+        if (visualRoot != null)
+        {
+            if (background == null)
+                background = visualRoot.GetComponent<Image>();
+            if (accent == null)
+            {
+                Transform accentTransform = visualRoot.Find("TopAccent");
+                accent = accentTransform != null ? accentTransform.GetComponent<Image>() : null;
+            }
+            if (icon == null)
+            {
+                Transform iconTransform = visualRoot.Find("Icon");
+                icon = iconTransform != null ? iconTransform.GetComponent<Image>() : null;
+            }
+            if (label == null)
+            {
+                Transform labelTransform = visualRoot.Find("Label");
+                label = labelTransform != null ? labelTransform.GetComponent<TMP_Text>() : null;
+            }
+        }
 
         if (buttonRoot != null)
             baseScale = buttonRoot.localScale;
