@@ -12,13 +12,13 @@ const DEFAULT_DASHBOARD_HOST =
   process.env.HXTEND_DASHBOARD_HOST ||
   process.env.NEXT_PUBLIC_HXTEND_DASHBOARD_HOST ||
   "192.168.8.237";
-const DEFAULT_RELAY_FPS = String(process.env.HXTEND_RTSP_RELAY_FPS || "35");
-const MAX_DASHBOARD_MONITORS = 8;
+const DEFAULT_RELAY_FPS = String(process.env.HXTEND_RTSP_RELAY_FPS || "24");
+const MAX_DASHBOARD_MONITORS = 10;
 const HTTP_FEED_MONITOR_END_INDEX = 2;
 const RTSP_MONITOR_START_INDEX = 3;
-const RTSP_MONITOR_END_INDEX = 5;
-const MJPEG_MONITOR_START_INDEX = 4;
-const MJPEG_MONITOR_END_INDEX = 5;
+const RTSP_MONITOR_END_INDEX = MAX_DASHBOARD_MONITORS;
+const MJPEG_MONITOR_START_INDEX = RTSP_MONITOR_START_INDEX;
+const MJPEG_MONITOR_END_INDEX = MAX_DASHBOARD_MONITORS;
 const DASHBOARD_RTSP_SERVER_PORT = 8554;
 
 const DEFAULT_MONITOR_LAYOUT = Array.from({ length: MAX_DASHBOARD_MONITORS }, (_, index) => {
@@ -61,12 +61,12 @@ function buildMonitorMjpegRelayUrl(dashboardBaseUrl, monitorId, rtspUrl) {
   if (!dashboardBaseUrl || !isMjpegMonitor(monitorId) || !rtspUrl)
     return "";
 
-  const optimized = getMonitorNumber(monitorId) >= 4;
+  const extraMonitor = getMonitorNumber(monitorId) >= 6;
   const params = new URLSearchParams({
     monitorId,
-    width: optimized ? "960" : "1280",
-    fps: optimized ? "30" : "35",
-    quality: optimized ? "7" : "6",
+    width: extraMonitor ? "640" : "854",
+    fps: extraMonitor ? "20" : "24",
+    quality: extraMonitor ? "8" : "7",
     format: "mjpeg",
     transport: "tcp",
     url: `rtsp://127.0.0.1:${DASHBOARD_RTSP_SERVER_PORT}/${String(monitorId).toLowerCase()}`,
@@ -163,11 +163,11 @@ function buildRtspRelayUrl(dashboardBaseUrl, monitorId, rtspUrl) {
 
   const params = new URLSearchParams({
     monitorId,
-    width: "1280",
+    width: "960",
     fps: DEFAULT_RELAY_FPS,
-    quality: "4",
+    quality: "6",
     format: "mp4",
-    bitrate: "8M",
+    bitrate: "2M",
     v: version,
   });
 
@@ -244,7 +244,7 @@ function normalizeLayout(layout, feedHost = DEFAULT_STREAM_HOST, dashboardBaseUr
   const incoming = Array.isArray(layout) ? layout : [];
   const byId = new Map(
     incoming
-      .filter((item) => /^monitor-[1-8]$/.test(String(item?.id || "")))
+      .filter((item) => /^monitor-(?:[1-9]|10)$/.test(String(item?.id || "")))
       .map((item) => [item.id, item])
   );
 

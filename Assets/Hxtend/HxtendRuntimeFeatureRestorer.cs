@@ -13,7 +13,7 @@ using UnityEngine.UI;
 [DefaultExecutionOrder(8500)]
 public sealed class HxtendRuntimeFeatureRestorer : MonoBehaviour
 {
-    private const int MaxMonitors = 8;
+    private const int MaxMonitors = 10;
     private const float RadarScale = 0.00088f;
     private const float MonitorWidth = 2.06f;
     private const float MonitorHeight = 1.16f;
@@ -70,7 +70,9 @@ public sealed class HxtendRuntimeFeatureRestorer : MonoBehaviour
         "Monitor_Five",
         "Monitor_Six",
         "Monitor_Seven",
-        "Monitor_Eight"
+        "Monitor_Eight",
+        "Monitor_Nine",
+        "Monitor_Ten"
     };
 
     private static readonly string[] MonitorTitles =
@@ -82,7 +84,9 @@ public sealed class HxtendRuntimeFeatureRestorer : MonoBehaviour
         "Colonoscopy",
         "Multiparameter",
         "Aitrol",
-        "Boston Scientific"
+        "Boston Scientific",
+        "Monitor 9",
+        "Monitor 10"
     };
 
     private static HxtendRuntimeFeatureRestorer instance;
@@ -673,7 +677,7 @@ public sealed class HxtendRuntimeFeatureRestorer : MonoBehaviour
     private static string FeedUrlForMonitor(int monitorIndex)
     {
         // All dashboard monitor feeds are authoritative. Monitors 1 and 2 use
-        // the direct HTTP feed while monitors 3-5 use the configured RTSP path.
+        // the direct HTTP feed while monitors 3-10 use the configured RTSP path.
         return HxtendQrPairingClient.GetStoredFeedUrl(monitorIndex, "");
     }
 
@@ -916,7 +920,7 @@ public sealed class HxtendRuntimeFeatureRestorer : MonoBehaviour
 
         // Stable scene/factory names are authoritative. A duplicated voice
         // target can carry a stale serialized index and must never win over
-        // the real Monitor_One..Monitor_Eight instance.
+        // the real Monitor_One..Monitor_Ten instance.
         for (int i = 1; i <= MaxMonitors; i++)
         {
             GameObject named = FindObjectByNameInLoadedScenes(MonitorNames[i - 1]);

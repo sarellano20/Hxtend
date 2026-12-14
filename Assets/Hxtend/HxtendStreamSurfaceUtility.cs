@@ -521,7 +521,7 @@ public static class HxtendStreamSurfaceUtility
                 }
             }
 
-            if (!System.Text.RegularExpressions.Regex.IsMatch(monitorId, "^monitor-[1-6]$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            if (!System.Text.RegularExpressions.Regex.IsMatch(monitorId, "^monitor-(?:[1-9]|10)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
                 return false;
 
             string host = uri.Host;
@@ -536,11 +536,13 @@ public static class HxtendStreamSurfaceUtility
             // monitors 4/5, whose sources may reject a second connection.
             string publishedRtspUrl = "rtsp://127.0.0.1:" + DashboardRtspServerPort + "/" +
                                       monitorId.ToLowerInvariant();
-            bool optimized = string.Equals(monitorId, "monitor-4", StringComparison.OrdinalIgnoreCase) ||
-                             string.Equals(monitorId, "monitor-5", StringComparison.OrdinalIgnoreCase);
+            int monitorNumber = int.Parse(monitorId.Substring("monitor-".Length));
+            bool optimized = monitorNumber >= 6;
             dashboardUrl = "http://" + formattedHost + ":3000/api/hxtend/rtsp-relay" +
                         "?monitorId=" + Uri.EscapeDataString(monitorId) +
                         (optimized
+                            ? "&width=640&fps=20&quality=8&format=mjpeg&transport=tcp"
+                            : monitorNumber >= 3
                             ? "&width=854&fps=24&quality=7&format=mjpeg&transport=tcp"
                             : "&width=960&fps=25&quality=6&format=mjpeg&transport=tcp") +
                         "&url=" + Uri.EscapeDataString(publishedRtspUrl);

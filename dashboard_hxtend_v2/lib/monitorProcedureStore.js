@@ -3,7 +3,7 @@ import path from "path";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const FILE_PATH = path.join(DATA_DIR, "monitor-procedures.json");
-const MAX_MONITORS = 8;
+const MAX_MONITORS = 10;
 
 const DEFAULT_STATE = {
   procedures: createEmptyProcedureMap(),

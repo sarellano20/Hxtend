@@ -214,6 +214,8 @@ public sealed class HxtendXrealRuntimeInteractionFix : MonoBehaviour
                name == "Monitor_Six" ||
                name == "Monitor_Seven" ||
                name == "Monitor_Eight" ||
+               name == "Monitor_Nine" ||
+               name == "Monitor_Ten" ||
                name == "AITROL_System" ||
                name == "HxtendMenuBar";
     }
@@ -233,6 +235,8 @@ public sealed class HxtendXrealRuntimeInteractionFix : MonoBehaviour
                 name == "Monitor_Six" ||
                 name == "Monitor_Seven" ||
                 name == "Monitor_Eight" ||
+                name == "Monitor_Nine" ||
+                name == "Monitor_Ten" ||
                 name == "EyeMac" ||
                 name == "EyeMaxProcessorPanel" ||
                 name == "ProcessorHandMenu")

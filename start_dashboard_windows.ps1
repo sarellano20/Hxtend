@@ -69,11 +69,11 @@ $env:NEXT_PUBLIC_DASHBOARD_PROTOCOL = "http"
 $env:NEXT_DIST_DIR = ".next-dev"
 
 # Windows/NVIDIA low-latency RTSP profile. The relay creates one shared
-# FFmpeg process per configured source (up to six) and encodes H.264 with
+# FFmpeg process per configured source (up to ten) and encodes H.264 with
 # CUDA/NVENC before publishing native RTSP H.264. The HTTP MJPEG relay remains
 # available only for the Unity Editor compatibility view; Android/XREAL uses
 # the native RTSP H.264 path below and never decodes MJPEG.
-$env:HXTEND_RTSP_MAX_MONITORS = "6"
+$env:HXTEND_RTSP_MAX_MONITORS = "10"
 $env:HXTEND_RTSP_OUTPUT_FORMAT = "mp4"
 $env:HXTEND_RTSP_HWACCEL = "cuda"
 $env:HXTEND_RTSP_GPU = "0"
@@ -82,10 +82,13 @@ $env:HXTEND_RTSP_SERVER_PORT = "8554"
 $env:HXTEND_RTSP_PUBLISH_TRANSPORT = "tcp"
 $env:HXTEND_RTSP_RELAY_WIDTH = "854"
 $env:HXTEND_RTSP_RELAY_FPS = "24"
-$env:HXTEND_RTSP_RELAY_BITRATE = "2M"
+$env:HXTEND_RTSP_RELAY_BITRATE = "1.5M"
+$env:HXTEND_RTSP_EXTRA_WIDTH = "640"
+$env:HXTEND_RTSP_EXTRA_FPS = "20"
+$env:HXTEND_RTSP_EXTRA_BITRATE = "900k"
 $env:HXTEND_HTTP_RTSP_WIDTH = "960"
 $env:HXTEND_HTTP_RTSP_FPS = "25"
-$env:HXTEND_HTTP_RTSP_BITRATE = "2M"
+$env:HXTEND_HTTP_RTSP_BITRATE = "1.5M"
 
 $LocalFfmpeg = Join-Path $ProjectDir "tools\ffmpeg\bin\ffmpeg.exe"
 $ConfiguredFfmpeg = $env:HXTEND_FFMPEG_PATH
@@ -129,7 +132,7 @@ Write-Host "Local:   http://localhost:$Port/dashboard"
 Write-Host "Network: http://$LanIp`:$Port/dashboard"
 Write-Host "Viewer:  http://$LanIp`:$Port/HxtendViewer"
 Write-Host "RTSP relay endpoint: http://$LanIp`:$Port/api/hxtend/rtsp-relay"
-Write-Host "RTSP H.264 output: rtsp://$LanIp`:8554/monitor-1 .. monitor-6"
+Write-Host "RTSP H.264 output: rtsp://$LanIp`:8554/monitor-1 .. monitor-10"
 Write-Host "Protocol forced to HTTP to avoid browser certificate warnings."
 Write-Host ""
 

@@ -4,7 +4,7 @@ import { getCameraStreamHost } from "../../../utils/stream-hosts";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIR, "user-dashboard-config.json");
-const MAX_DASHBOARD_MONITORS = 8;
+const MAX_DASHBOARD_MONITORS = 10;
 const DASHBOARD_STREAM_HOST = getCameraStreamHost();
 
 const PLAN_DEFINITIONS = {
@@ -34,7 +34,7 @@ const ALLOWED_XR_LAYOUT_PRESETS = new Set([
   "top-focus",
   "bottom-focus",
 ]);
-const RUNTIME_XR_LAYOUT_PRESET = /^layout-([1-8])-[a-d]$/i;
+const RUNTIME_XR_LAYOUT_PRESET = /^layout-(?:[1-9]|10)-[a-d]$/i;
 const DEFAULT_XR_LAYOUT = {
   preset: "side-by-side",
   monitors: [
@@ -84,7 +84,7 @@ function isAllowedXrLayoutPreset(value) {
 }
 
 function runtimeArcLayoutMonitors(count) {
-  const spacing = 0.86;
+  const spacing = 1.48;
   const centerY = 0.18;
   const centerZ = 2.64;
   const center = (count - 1) / 2;
@@ -96,7 +96,7 @@ function runtimeArcLayoutMonitors(count) {
       id: `monitor-${index + 1}`,
       x: Number((slot * spacing).toFixed(3)),
       y: Number(centerY.toFixed(3)),
-      z: Number((centerZ + distance * 0.1 + slot * slot * 0.015).toFixed(3)),
+      z: Number((centerZ + distance * 0.16 + slot * slot * 0.015).toFixed(3)),
       inches: 43,
     };
   });
@@ -227,7 +227,7 @@ function normalizeMonitorLayout(rawLayout, planId) {
         id: base.id,
         title: typeof item?.title === "string" ? item.title.trim() : "",
         locked: base.locked,
-        rtspUrl: /^monitor-[3-5]$/.test(base.id)
+        rtspUrl: /^monitor-(?:[3-9]|10)$/.test(base.id)
           ? normalizeRtspUrl(item?.rtspUrl || item?.streamUrl || item?.unityUrl || "")
           : "",
         feedUrl: /^monitor-[1-2]$/.test(base.id)
@@ -286,7 +286,7 @@ function normalizeXrLayout(rawLayout = {}) {
       const item = byId.get(fallback.id) || {};
       return {
         id: fallback.id,
-        x: clampNumber(item.x, fallback.x, -1.8, 1.8),
+        x: clampNumber(item.x, fallback.x, -6.8, 6.8),
         y: clampNumber(item.y, fallback.y, -0.8, 1.0),
         z: clampNumber(item.z, fallback.z || DEFAULT_XR_LAYOUT_DISTANCE, 1.8, 4.6),
         inches: Math.round(clampNumber(item.inches, fallback.inches, 43, 120)),

@@ -59,12 +59,12 @@ const PATIENT_QUESTION_API_URL = "/api/hxtend/patient-question";
 const PROCESSOR_CONTROL_URL = "/api/hxtend/processor-control";
 const PROCESSOR_NAME = "eyeMAX";
 const PROCESSOR_ONLINE_GRACE_MS = 12000;
-const MAX_DASHBOARD_MONITORS = 8;
-// Monitors 1 and 2 are the low-latency HTTP feeds exposed by the streaming
-// host. Monitors 3-5 remain configurable RTSP sources and use the relay.
+const MAX_DASHBOARD_MONITORS = 10;
+// Monitors 1 and 2 are the direct feeds. Monitors 3-10 accept configurable
+// RTSP sources and use the shared low-latency relay.
 const HTTP_FEED_MONITOR_END_INDEX = 2;
 const RTSP_MONITOR_START_INDEX = 3;
-const RTSP_MONITOR_END_INDEX = 5;
+const RTSP_MONITOR_END_INDEX = MAX_DASHBOARD_MONITORS;
 const DASHBOARD_STREAM_HOST = getCameraStreamHost();
 const DASHBOARD_PREVIEW_SNAPSHOT_INTERVAL_MS = 30000;
 const XR_MONITOR_SIZE_OPTIONS = [43, 50, 60, 70, 80, 90, 120, 150];
@@ -587,6 +587,24 @@ const XR_LAYOUT_PRESET_GROUPS = [
       makeLayoutPreset(8, "D", rowsLayoutPoints([3, 2, 3], 1.05, 0.58, 4.58), 4.58),
     ],
   },
+  {
+    count: 9,
+    presets: [
+      makeLayoutPreset(9, "A", curvedRowsLayoutPoints([5, 4], 1.12, 0.84, 3.45, 0.08, 0.12), 3.45),
+      makeLayoutPreset(9, "B", rowsLayoutPoints([5, 4], 1.12, 0.82, 3.55), 3.55),
+      makeLayoutPreset(9, "C", curvedRowsLayoutPoints([3, 3, 3], 1.08, 0.78, 3.72, 0.08, 0.12), 3.72),
+      makeLayoutPreset(9, "D", rowsLayoutPoints([2, 2, 3, 2], 0.96, 0.62, 3.92), 3.92),
+    ],
+  },
+  {
+    count: 10,
+    presets: [
+      makeLayoutPreset(10, "A", curvedRowsLayoutPoints([5, 5], 1.12, 0.84, 3.45, 0.08, 0.12), 3.45),
+      makeLayoutPreset(10, "B", rowsLayoutPoints([5, 5], 1.12, 0.82, 3.55), 3.55),
+      makeLayoutPreset(10, "C", curvedRowsLayoutPoints([3, 4, 3], 1.08, 0.78, 3.72, 0.08, 0.12), 3.72),
+      makeLayoutPreset(10, "D", rowsLayoutPoints([2, 3, 3, 2], 0.96, 0.62, 3.92), 3.92),
+    ],
+  },
 ];
 
 const XR_LAYOUT_PRESETS = Object.fromEntries(
@@ -1032,7 +1050,7 @@ function normalizeXrLayout(rawLayout = {}, options = {}) {
       return {
         id: fallback.id,
         title,
-        x: clampNumber(item.x, fallback.x, -1.8, 1.8),
+        x: clampNumber(item.x, fallback.x, -6.8, 6.8),
         y: clampNumber(item.y, fallback.y, -0.8, 1.0),
         z: clampNumber(item.z, fallback.z || XR_LAYOUT_DISTANCE, 1.8, 4.6),
         inches: Math.round(clampNumber(item.inches, fallback.inches, 43, 150)),
@@ -1390,6 +1408,8 @@ function previewLineSlots(count, top = 53, rotateRange = 0) {
     6: [12, 88],
     7: [10, 90],
     8: [8, 92],
+    9: [7, 93],
+    10: [6, 94],
   };
   const [leftStart, leftEnd] = spreads[count] || [16, 84];
   return evenlySpacedSlots(count, top, leftStart, leftEnd, -rotateRange, rotateRange);
@@ -1428,6 +1448,8 @@ function getLayoutPreviewScreenWidth(count, variant) {
       6: 6.2,
       7: 5.5,
       8: 5,
+      9: 4.6,
+      10: 4.2,
     }[count] || 8;
   }
 
@@ -1442,7 +1464,7 @@ function getLayoutPreviewScreenWidth(count, variant) {
 }
 
 function getLayoutPreviewSlots(count, variant) {
-  const monitorCount = Math.max(1, Math.min(8, Number(count) || 1));
+  const monitorCount = Math.max(1, Math.min(MAX_DASHBOARD_MONITORS, Number(count) || 1));
 
   if (variant === "A") {
     return previewLineSlots(monitorCount, 56, 0);
@@ -1462,6 +1484,8 @@ function getLayoutPreviewSlots(count, variant) {
       6: [3, 3],
       7: [4, 3],
       8: [4, 4],
+      9: [5, 4],
+      10: [5, 5],
     };
     return previewRowsSlots(rowMap[monitorCount] || [monitorCount], {
       topStart: 34,
@@ -1481,6 +1505,8 @@ function getLayoutPreviewSlots(count, variant) {
       6: previewRowsSlots([3, 3], { topStart: 32, rowGap: 39, leftStart: 13, leftEnd: 87 }),
       7: previewRowsSlots([1, 2, 4], { topStart: 20, rowGap: 29, leftStart: 13, leftEnd: 87 }),
       8: previewRowsSlots([4, 4], { topStart: 32, rowGap: 39, leftStart: 13, leftEnd: 87, rotateRange: 3 }),
+      9: previewRowsSlots([5, 4], { topStart: 30, rowGap: 38, leftStart: 9, leftEnd: 91, rotateRange: 2 }),
+      10: previewRowsSlots([5, 5], { topStart: 30, rowGap: 38, leftStart: 9, leftEnd: 91, rotateRange: 2 }),
     };
     return custom[monitorCount] || evenlySpacedSlots(monitorCount);
   }
@@ -1498,6 +1524,8 @@ function getLayoutPreviewSlots(count, variant) {
     6: [{ left: 34, top: 22, rotate: 0 }, { left: 68, top: 22, rotate: 0 }, { left: 34, top: 50, rotate: 0 }, { left: 68, top: 50, rotate: 0 }, { left: 34, top: 78, rotate: 0 }, { left: 68, top: 78, rotate: 0 }],
     7: previewRowsSlots([2, 3, 2], { topStart: 19, rowGap: 31, leftStart: 12, leftEnd: 88 }),
     8: previewRowsSlots([3, 2, 3], { topStart: 19, rowGap: 31, leftStart: 12, leftEnd: 88 }),
+    9: previewRowsSlots([2, 2, 3, 2], { topStart: 12, rowGap: 24, leftStart: 14, leftEnd: 86 }),
+    10: previewRowsSlots([2, 3, 3, 2], { topStart: 12, rowGap: 24, leftStart: 14, leftEnd: 86 }),
   };
   return custom[monitorCount] || evenlySpacedSlots(monitorCount);
 }
@@ -1874,7 +1902,7 @@ function XrMonitorMapPanel({
         ) : null}
 
         {monitors.map((monitor) => {
-          const x = `${50 + clampNumber(monitor.x, 0, -1.8, 1.8) * 24}%`;
+          const x = `${50 + clampNumber(monitor.x, 0, -6.8, 6.8) * 6.8}%`;
           const y = `${80 - ((clampNumber(monitor.z, XR_LAYOUT_DISTANCE, 1.8, 4.6) - 1.8) / 2.8) * 64}%`;
           const selected = selectedMonitorId === monitor.id;
           const number = monitor.id.replace("monitor-", "");
@@ -6013,7 +6041,7 @@ function DashboardContent() {
 
     return monitors
       .map((monitor) => String(monitor?.id || "").trim())
-      .filter((id) => /^monitor-[1-8]$/.test(id));
+      .filter((id) => /^monitor-(?:[1-9]|10)$/.test(id));
   }, [liveXrealMonitorPayload]);
 
   const liveXrealLayout = React.useMemo(() => {
@@ -7359,7 +7387,7 @@ function DashboardContent() {
         <DialogContent>
           <Typography sx={{ color: "#64748b", mb: 2.5, lineHeight: 1.7 }}>
             Write the procedure name for this monitor. Monitors 1 and 2 use their direct low-latency
-            feeds; monitors 3 to 5 use the configured RTSP URL through the dashboard relay.
+            feeds; monitors 3 to 10 use the configured RTSP URL through the dashboard relay.
           </Typography>
           <Stack spacing={2}>
             <TextField

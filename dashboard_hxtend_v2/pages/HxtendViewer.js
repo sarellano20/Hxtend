@@ -13,22 +13,26 @@ import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
 import VideocamRoundedIcon from "@mui/icons-material/VideocamRounded";
 import { getCameraStreamHost } from "../utils/stream-hosts";
 
-const MAX_MONITORS = 6;
+const MAX_MONITORS = 10;
 const RTSP_MONITOR_START_INDEX = 3;
-const RTSP_MONITOR_END_INDEX = 5;
+const RTSP_MONITOR_END_INDEX = MAX_MONITORS;
 const LAYOUT_POLL_MS = 2000;
 const PROCEDURES_POLL_MS = 8000;
 const DASHBOARD_STREAM_HOST = getCameraStreamHost();
 function getRelayProfile(activeMonitorCount) {
-  if (activeMonitorCount >= 4) {
-    return { width: 960, fps: 20, quality: 5 };
+  if (activeMonitorCount >= 8) {
+    return { width: 640, fps: 18, quality: 8 };
+  }
+
+  if (activeMonitorCount >= 5) {
+    return { width: 854, fps: 20, quality: 7 };
   }
 
   if (activeMonitorCount >= 3) {
-    return { width: 1120, fps: 24, quality: 4 };
+    return { width: 960, fps: 24, quality: 6 };
   }
 
-  return { width: 1280, fps: 30, quality: 4 };
+  return { width: 960, fps: 25, quality: 6 };
 }
 
 function getMonitorNumber(id) {
@@ -49,7 +53,7 @@ function isRtspMonitor(monitorId) {
 
 function isMjpegMonitor(monitorId) {
   const monitorNumber = getMonitorNumber(monitorId);
-  return monitorNumber === 4 || monitorNumber === 5;
+  return monitorNumber >= RTSP_MONITOR_START_INDEX && monitorNumber <= RTSP_MONITOR_END_INDEX;
 }
 
 function buildMonitorFeedUrl(monitorId) {
@@ -70,7 +74,7 @@ function buildRelayUrl(monitor, activeMonitorCount) {
   const rtspUrl = normalizeRtspUrl(monitor?.rtspUrl || monitor?.streamUrl);
 
   if (
-    !/^monitor-[3-5]$/i.test(monitorId) ||
+    !/^monitor-(?:[3-9]|10)$/i.test(monitorId) ||
     monitorNumber < 1 ||
     monitorNumber > MAX_MONITORS ||
     !rtspUrl
@@ -493,7 +497,7 @@ export default function HxtendViewer() {
             <VideocamRoundedIcon sx={{ fontSize: 34, color: "#67e8f9" }} />
             <Typography sx={{ fontWeight: 900 }}>No active monitor streams</Typography>
             <Typography sx={{ color: "#7891a8", fontSize: 13 }}>
-              Monitors 1 and 2 use direct feeds; monitors 3 to 5 use RTSP streams configured in the dashboard.
+              Monitors 1 and 2 use direct feeds; monitors 3 to 10 use RTSP streams configured in the dashboard.
             </Typography>
           </Stack>
         </Box>

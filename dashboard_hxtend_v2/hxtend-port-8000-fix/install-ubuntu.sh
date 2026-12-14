@@ -154,7 +154,16 @@ NEXT_PUBLIC_DASHBOARD_PROTOCOL=http
 HTTPS=0
 NEXT_DIST_DIR=.next-dev
 HXTEND_FFMPEG_PATH=/usr/bin/ffmpeg
-HXTEND_RTSP_MAX_MONITORS=5
+HXTEND_RTSP_MAX_MONITORS=10
+HXTEND_RTSP_RELAY_WIDTH=854
+HXTEND_RTSP_RELAY_FPS=24
+HXTEND_RTSP_RELAY_BITRATE=1.5M
+HXTEND_RTSP_EXTRA_WIDTH=640
+HXTEND_RTSP_EXTRA_FPS=20
+HXTEND_RTSP_EXTRA_BITRATE=900k
+HXTEND_HTTP_RTSP_WIDTH=960
+HXTEND_HTTP_RTSP_FPS=25
+HXTEND_HTTP_RTSP_BITRATE=1.5M
 HXTEND_RTSP_OUTPUT_FORMAT=mp4
 HXTEND_RTSP_HWACCEL=cuda
 HXTEND_RTSP_GPU=0
@@ -400,7 +409,7 @@ log "Instalación terminada."
 printf 'Dashboard:       http://%s:3000/dashboard\n' "$DASHBOARD_IP"
 printf 'Visor XREAL:     http://%s:3000/HxtendViewer\n' "$DASHBOARD_IP"
 printf 'Realtime API:    http://%s:18000\n' "$DASHBOARD_IP"
-printf 'RTSP:            rtsp://%s:8554/monitor-1 .. monitor-5\n' "$DASHBOARD_IP"
+printf 'RTSP:            rtsp://%s:8554/monitor-1 .. monitor-10\n' "$DASHBOARD_IP"
 printf 'Configuración:   %s\n' "$ENV_FILE"
 printf 'Logs:            sudo journalctl -u hxtend-dashboard -f\n'
 printf 'Servicios:       sudo systemctl status hxtend-dashboard hxtend-realtime hxtend-peer hxtend-mediamtx hxtend-publishers\n'

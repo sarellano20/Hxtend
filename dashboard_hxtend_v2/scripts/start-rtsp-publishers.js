@@ -8,18 +8,21 @@ const layoutPath = path.join(__dirname, "..", "data", "monitor-layout.json");
 const sourceStatusPath = path.join(__dirname, "..", "data", "monitor-source-status.json");
 const maxMonitors = Math.max(
   3,
-  Math.min(5, Number(process.env.HXTEND_RTSP_MAX_MONITORS) || 5)
+  Math.min(10, Number(process.env.HXTEND_RTSP_MAX_MONITORS) || 10)
 );
 const fps = Math.max(12, Math.min(60, Number(process.env.HXTEND_RTSP_RELAY_FPS) || 24));
-// Extra monitors use a 480p-class profile to reduce radio traffic and hardware
-// decode work while keeping the original monitor layout and aspect ratio.
+const extraFps = Math.max(12, Math.min(30, Number(process.env.HXTEND_RTSP_EXTRA_FPS) || 20));
+// Monitors 6-10 use a lower 360p profile so ten active hardware decoders do
+// not multiply network and thermal load without a visible gain at XR size.
 const width = Math.max(640, Math.min(1920, Number(process.env.HXTEND_RTSP_RELAY_WIDTH) || 854));
-const bitrate = String(process.env.HXTEND_RTSP_RELAY_BITRATE || "2M").toUpperCase();
+const extraWidth = Math.max(640, Math.min(1280, Number(process.env.HXTEND_RTSP_EXTRA_WIDTH) || 640));
+const bitrate = String(process.env.HXTEND_RTSP_RELAY_BITRATE || "1.5M").toUpperCase();
+const extraBitrate = String(process.env.HXTEND_RTSP_EXTRA_BITRATE || "900k").toUpperCase();
 // The first two MJPEG sources keep 25 fps and 960x540 for sharper priority
 // screens without sending full 720p frames to the headset.
 const httpFeedFps = Math.max(15, Math.min(60, Number(process.env.HXTEND_HTTP_RTSP_FPS) || 25));
 const httpFeedWidth = Math.max(640, Math.min(1920, Number(process.env.HXTEND_HTTP_RTSP_WIDTH) || 960));
-const httpFeedBitrate = String(process.env.HXTEND_HTTP_RTSP_BITRATE || "2M").toUpperCase();
+const httpFeedBitrate = String(process.env.HXTEND_HTTP_RTSP_BITRATE || "1.5M").toUpperCase();
 const dashboardHost =
   process.env.HXTEND_DASHBOARD_HOST ||
   process.env.NEXT_PUBLIC_HXTEND_DASHBOARD_HOST ||
@@ -128,9 +131,16 @@ function readSources() {
 function buildFfmpegArgs(source, mode) {
   const useCudaDecode = mode === "cuda" && source.kind === "rtsp";
   const useNvenc = mode !== "software";
-  const outputFps = source.kind === "mjpeg" ? httpFeedFps : fps;
-  const outputWidth = source.kind === "mjpeg" ? httpFeedWidth : width;
-  const outputBitrate = source.kind === "mjpeg" ? httpFeedBitrate : bitrate;
+  const isExtraMonitor = source.kind === "rtsp" && source.monitorNumber >= 6;
+  const outputFps = source.kind === "mjpeg"
+    ? httpFeedFps
+    : isExtraMonitor ? extraFps : fps;
+  const outputWidth = source.kind === "mjpeg"
+    ? httpFeedWidth
+    : isExtraMonitor ? extraWidth : width;
+  const outputBitrate = source.kind === "mjpeg"
+    ? httpFeedBitrate
+    : isExtraMonitor ? extraBitrate : bitrate;
   const outputBufferSize = getLowLatencyBufferSize(outputBitrate);
   const keyframeInterval = Math.max(1, Math.round(outputFps * 0.5));
   const args = [
@@ -155,7 +165,7 @@ function buildFfmpegArgs(source, mode) {
   }
 
   const scaledFilter = useCudaDecode
-    ? `scale_cuda=w=${width}:h=-2:format=nv12`
+    ? `scale_cuda=w=${outputWidth}:h=-2:format=nv12`
     : mode === "cuda-upload"
       ? `format=nv12,hwupload_cuda,scale_cuda=w=${outputWidth}:h=-2:format=nv12`
       : `scale=w=${outputWidth}:h=-2:flags=fast_bilinear`;
@@ -273,9 +283,9 @@ function getLowLatencyBufferSize(bitrate) {
 
   const scale = match[2] === "G" ? 1e9 : match[2] === "M" ? 1e6 : match[2] === "K" ? 1e3 : 1;
   const bitsPerSecond = Number(match[1]) * scale;
-  // Keep the encoder's VBV window near 125 ms for 4-8 Mbps feeds, with a
-  // 256k floor and 1M cap to retain a small Wi-Fi jitter margin.
-  const bufferKilobits = Math.max(256, Math.min(1000, Math.round(bitsPerSecond / 8000)));
+  // Keep the encoder's VBV window near 125 ms with enough room for modest
+  // Wi-Fi jitter, without adding a large fixed buffer to the 900 kbps feeds.
+  const bufferKilobits = Math.max(128, Math.min(1000, Math.round(bitsPerSecond / 8000)));
   return `${bufferKilobits}k`;
 }
 

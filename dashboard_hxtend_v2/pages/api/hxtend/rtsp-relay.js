@@ -14,7 +14,7 @@ const FILE_PATH = path.join(process.cwd(), "data", "monitor-layout.json");
 const MIN_RTSP_MONITOR = 3;
 const MAX_RTSP_MONITOR = Math.max(
   MIN_RTSP_MONITOR,
-  Math.min(5, Number(process.env.HXTEND_RTSP_MAX_MONITORS) || 5)
+  Math.min(10, Number(process.env.HXTEND_RTSP_MAX_MONITORS) || 10)
 );
 const DEFAULT_STARTUP_TIMEOUT_MS = 8000;
 const MAX_RECONNECT_DELAY_MS = 2000;

@@ -1029,7 +1029,7 @@ public static class HxtendMainSceneBuilder
     {
         // Monitor content is dashboard-owned. Keep scene builds free of the
         // Monitors 1/2 receive their direct HTTP feeds at runtime; RTSP relay
-        // URLs for monitors 3-5 also arrive from the dashboard at runtime.
+        // URLs for monitors 3-10 also arrive from the dashboard at runtime.
         HxtendStreamSurfaceUtility.CreateOrConfigureStreamSurface(parent, monitorName, string.Empty, 1.46f, 0.76f);
     }
 

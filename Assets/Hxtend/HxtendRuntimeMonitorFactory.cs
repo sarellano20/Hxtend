@@ -252,6 +252,8 @@ public static class HxtendRuntimeMonitorFactory
             return 1;
 
         string normalized = objectName.ToLowerInvariant();
+        if (normalized.Contains("ten") || normalized.Contains("_10") || normalized.Contains(" 10") || normalized.Contains("-10")) return 10;
+        if (normalized.Contains("nine") || normalized.Contains("_9") || normalized.Contains(" 9") || normalized.Contains("-9")) return 9;
         if (normalized.Contains("eight") || normalized.Contains("_8") || normalized.Contains(" 8")) return 8;
         if (normalized.Contains("seven") || normalized.Contains("_7") || normalized.Contains(" 7")) return 7;
         if (normalized.Contains("six") || normalized.Contains("_6") || normalized.Contains(" 6")) return 6;
@@ -264,25 +266,8 @@ public static class HxtendRuntimeMonitorFactory
 
     private static float MonitorArcSlot(int monitorIndex)
     {
-        switch (Mathf.Clamp(monitorIndex, 1, 8))
-        {
-            case 1:
-                return -0.5f;
-            case 2:
-                return 0.5f;
-            case 3:
-                return -1.5f;
-            case 4:
-                return 1.5f;
-            case 5:
-                return -2.5f;
-            case 6:
-                return 2.5f;
-            case 7:
-                return -3.5f;
-            default:
-                return 3.5f;
-        }
+        int index = Mathf.Clamp(monitorIndex, 1, 10);
+        return index % 2 == 1 ? -index * 0.5f : (index - 1) * 0.5f;
     }
 
     private static void CreateTitleDragTarget(Transform parent, ObjectManipulator manipulator)

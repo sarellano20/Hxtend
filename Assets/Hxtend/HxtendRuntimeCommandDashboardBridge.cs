@@ -499,7 +499,7 @@ public sealed class HxtendRuntimeCommandDashboardBridge : MonoBehaviour
             result = result * 10 + character - '0';
         }
 
-        return Mathf.Clamp(result <= 0 ? 1 : result, 1, 8);
+        return Mathf.Clamp(result <= 0 ? 1 : result, 1, 10);
     }
 
     private static int ParseSecondMonitorIndex(SceneControlCommand command, int firstMonitorIndex)
@@ -507,7 +507,7 @@ public sealed class HxtendRuntimeCommandDashboardBridge : MonoBehaviour
         if (command != null && command.payload != null)
         {
             if (command.payload.secondMonitor > 0)
-                return Mathf.Clamp(command.payload.secondMonitor, 1, 8);
+                return Mathf.Clamp(command.payload.secondMonitor, 1, 10);
 
             if (!string.IsNullOrWhiteSpace(command.payload.targetMonitorId))
                 return ParseMonitorIndex(command.payload.targetMonitorId);

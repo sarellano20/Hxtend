@@ -14,7 +14,7 @@ using UnityEngine.XR.Interaction.Toolkit;
 
 public class jc_api : MonoBehaviour
 {
-    private const int DashboardMonitorCount = 8;
+    private const int DashboardMonitorCount = 10;
     private const int DashboardWebPort = 3000;
     private const float RuntimeWebViewWidth = 2.06f;
     private const float RuntimeWebViewHeight = 1.16f;
@@ -1458,6 +1458,8 @@ public class jc_api : MonoBehaviour
             case 6:
             case 7:
             case 8:
+            case 9:
+            case 10:
                 return FindExistingDashboardExtraMonitor(Mathf.Clamp(monitorIndex, 1, DashboardMonitorCount));
             default:
                 return monitorOne;
@@ -1476,6 +1478,8 @@ public class jc_api : MonoBehaviour
             case 6:
             case 7:
             case 8:
+            case 9:
+            case 10:
                 return EnsureDashboardExtraMonitor(Mathf.Clamp(monitorIndex, 1, DashboardMonitorCount), false);
             default:
                 return monitorOne;
@@ -1551,6 +1555,10 @@ public class jc_api : MonoBehaviour
             return Mathf.Clamp(target.MonitorIndex, 1, DashboardMonitorCount);
 
         string name = monitor.name != null ? monitor.name.ToLowerInvariant() : string.Empty;
+        if (name.Contains("monitor ten") || name.Contains("monitor_ten") || name.Contains("monitorten")) return 10;
+        if (name.Contains("monitor nine") || name.Contains("monitor_nine") || name.Contains("monitornine")) return 9;
+        if (name.Contains("monitor 10") || name.Contains("monitor_10") || name.Contains("monitor10")) return 10;
+        if (name.Contains("monitor 9") || name.Contains("monitor_9") || name.Contains("monitor9")) return 9;
         if (name.Contains("monitor 8") || name.Contains("monitor_8") || name.Contains("monitor8")) return 8;
         if (name.Contains("monitor 7") || name.Contains("monitor_7") || name.Contains("monitor7")) return 7;
         if (name.Contains("monitor 6") || name.Contains("monitor_6") || name.Contains("monitor6")) return 6;
@@ -1565,6 +1573,10 @@ public class jc_api : MonoBehaviour
     {
         switch (Mathf.Clamp(monitorIndex, 1, DashboardMonitorCount))
         {
+            case 10:
+                return "Monitor_Ten";
+            case 9:
+                return "Monitor_Nine";
             case 8:
                 return "Monitor_Eight";
             case 7:
@@ -3262,7 +3274,7 @@ public class jc_api : MonoBehaviour
     {
 #if UNITY_EDITOR
         int monitorNumber = fixedMonitorPort - 8000;
-        return monitorNumber >= 3 && monitorNumber <= 5;
+        return monitorNumber >= 3 && monitorNumber <= 10;
 #else
         return false;
 #endif
@@ -3274,7 +3286,7 @@ public class jc_api : MonoBehaviour
             return false;
 
         string normalized = url.Trim();
-        for (int port = 8001; port <= 8008; port++)
+        for (int port = 8001; port <= 8010; port++)
         {
             if (normalized.IndexOf("/api/hxtend/feed?port=" + port, StringComparison.OrdinalIgnoreCase) >= 0)
                 return true;
@@ -3344,7 +3356,7 @@ public class jc_api : MonoBehaviour
         int fixedMonitorPort,
         string rtspUrlOverride)
     {
-        if (item == null || fixedMonitorPort < 8001 || fixedMonitorPort > 8008)
+        if (item == null || fixedMonitorPort < 8001 || fixedMonitorPort > 8010)
             return "";
 
         // The relay is consumed by the glasses, so it must never use the
@@ -4080,6 +4092,8 @@ private string NormalizeRuntimeDashboardStreamUrl(string url)
             ApplyExtraMonitorProcedureName(6, response.procedures.monitor_6);
             ApplyExtraMonitorProcedureName(7, response.procedures.monitor_7);
             ApplyExtraMonitorProcedureName(8, response.procedures.monitor_8);
+            ApplyExtraMonitorProcedureName(9, response.procedures.monitor_9);
+            ApplyExtraMonitorProcedureName(10, response.procedures.monitor_10);
         }
         catch (Exception ex)
         {
@@ -7897,6 +7911,8 @@ public class MonitorProcedureNames
     public string monitor_6;
     public string monitor_7;
     public string monitor_8;
+    public string monitor_9;
+    public string monitor_10;
 }
 
 [System.Serializable]

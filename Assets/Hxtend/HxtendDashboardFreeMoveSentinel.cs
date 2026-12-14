@@ -23,7 +23,7 @@ public sealed class HxtendDashboardFreeMoveSentinel : MonoBehaviour
     public void Configure(jc_api api, int index)
     {
         owner = api;
-        monitorIndex = Mathf.Clamp(index, 1, 8);
+        monitorIndex = Mathf.Clamp(index, 1, 10);
         Capture();
     }
 

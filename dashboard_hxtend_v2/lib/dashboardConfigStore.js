@@ -4,7 +4,7 @@ import { getCameraStreamHost } from "../utils/stream-hosts";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const FILE_PATH = path.join(DATA_DIR, "user-dashboard-config.json");
-const MAX_DASHBOARD_MONITORS = 8;
+const MAX_DASHBOARD_MONITORS = 10;
 const DASHBOARD_STREAM_HOST = getCameraStreamHost();
 
 const DEFAULT_MONITOR_LAYOUT = Array.from({ length: MAX_DASHBOARD_MONITORS }, (_, index) => ({
@@ -84,7 +84,7 @@ export function normalizeMonitorLayout(rawLayout) {
         id: base.id,
         title: normalizeMonitorTitleInput(base.id, item?.title),
         locked: base.locked,
-        rtspUrl: /^monitor-[3-5]$/.test(base.id)
+        rtspUrl: /^monitor-(?:[3-9]|10)$/.test(base.id)
           ? normalizeRtspUrl(item?.rtspUrl || item?.streamUrl || item?.unityUrl || "")
           : "",
         feedUrl: /^monitor-[1-2]$/.test(base.id)

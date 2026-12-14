@@ -44,7 +44,7 @@ import { buildBrowserHttpUrl } from "../utils/network";
 
 const SCENE_CONTROL_URL = "/api/hxtend/scene-control";
 
-const MONITOR_IDS = Array.from({ length: 8 }, (_, index) => index + 1);
+const MONITOR_IDS = Array.from({ length: 10 }, (_, index) => index + 1);
 const SIZE_COMMANDS = [43, 50, 60, 70, 80, 90, 120, 150];
 const RUNTIME_SCENE_COMMANDS = new Set([
   "scale_grow",

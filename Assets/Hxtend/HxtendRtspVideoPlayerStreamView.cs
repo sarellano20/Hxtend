@@ -728,7 +728,7 @@ public sealed class HxtendRtspVideoPlayerStreamView : MonoBehaviour
                 }
             }
 
-            if (!Regex.IsMatch(monitorId, "^monitor-[1-6]$", RegexOptions.IgnoreCase) ||
+            if (!Regex.IsMatch(monitorId, "^monitor-(?:[1-9]|10)$", RegexOptions.IgnoreCase) ||
                 string.IsNullOrWhiteSpace(relayUri.Host))
                 return false;
 

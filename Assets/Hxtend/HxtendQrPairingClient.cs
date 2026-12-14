@@ -20,6 +20,8 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
     public const string Feed6UrlKey = "HxtendPairingFeed6Url";
     public const string Feed7UrlKey = "HxtendPairingFeed7Url";
     public const string Feed8UrlKey = "HxtendPairingFeed8Url";
+    public const string Feed9UrlKey = "HxtendPairingFeed9Url";
+    public const string Feed10UrlKey = "HxtendPairingFeed10Url";
     public const string HeartbeatUrlKey = "HxtendPairingHeartbeatUrl";
     public const string DisconnectUrlKey = "HxtendPairingDisconnectUrl";
     public const string DeviceIdKey = "HxtendPairingDeviceId";
@@ -48,6 +50,8 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
     public string feed6Url;
     public string feed7Url;
     public string feed8Url;
+    public string feed9Url;
+    public string feed10Url;
     public string heartbeatUrl;
     public string disconnectUrl;
 
@@ -86,6 +90,8 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         public string feed6Url;
         public string feed7Url;
         public string feed8Url;
+        public string feed9Url;
+        public string feed10Url;
         public string heartbeatUrl;
         public string disconnectUrl;
     }
@@ -96,7 +102,7 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
 
     private static bool HasAnyStoredFeed()
     {
-        for (int monitorIndex = 1; monitorIndex <= 8; monitorIndex++)
+        for (int monitorIndex = 1; monitorIndex <= 10; monitorIndex++)
         {
             if (!string.IsNullOrWhiteSpace(GetStoredFeedUrl(monitorIndex, string.Empty)))
                 return true;
@@ -190,6 +196,8 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         PlayerPrefs.DeleteKey(Feed6UrlKey);
         PlayerPrefs.DeleteKey(Feed7UrlKey);
         PlayerPrefs.DeleteKey(Feed8UrlKey);
+        PlayerPrefs.DeleteKey(Feed9UrlKey);
+        PlayerPrefs.DeleteKey(Feed10UrlKey);
         PlayerPrefs.DeleteKey(HeartbeatUrlKey);
         PlayerPrefs.DeleteKey(DisconnectUrlKey);
         PlayerPrefs.DeleteKey(DeviceIdKey);
@@ -200,8 +208,12 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
 
     private static string GetFeedUrlKey(int monitorIndex)
     {
-        switch (Mathf.Clamp(monitorIndex, 1, 8))
+        switch (Mathf.Clamp(monitorIndex, 1, 10))
         {
+            case 10:
+                return Feed10UrlKey;
+            case 9:
+                return Feed9UrlKey;
             case 8:
                 return Feed8UrlKey;
             case 7:
@@ -409,6 +421,8 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         feed6Url = response.feed6Url;
         feed7Url = response.feed7Url;
         feed8Url = response.feed8Url;
+        feed9Url = response.feed9Url;
+        feed10Url = response.feed10Url;
         heartbeatUrl = response.heartbeatUrl;
         disconnectUrl = response.disconnectUrl;
 
@@ -423,6 +437,8 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         PlayerPrefs.SetString(Feed6UrlKey, feed6Url ?? string.Empty);
         PlayerPrefs.SetString(Feed7UrlKey, feed7Url ?? string.Empty);
         PlayerPrefs.SetString(Feed8UrlKey, feed8Url ?? string.Empty);
+        PlayerPrefs.SetString(Feed9UrlKey, feed9Url ?? string.Empty);
+        PlayerPrefs.SetString(Feed10UrlKey, feed10Url ?? string.Empty);
         PlayerPrefs.SetString(HeartbeatUrlKey, heartbeatUrl ?? string.Empty);
         PlayerPrefs.SetString(DisconnectUrlKey, disconnectUrl ?? string.Empty);
         PlayerPrefs.SetString(PairingServerIpKey, ResolvePairingServerIp(response));
@@ -444,6 +460,8 @@ public sealed class HxtendQrPairingClient : MonoBehaviour
         feed6Url = PlayerPrefs.GetString(Feed6UrlKey, feed6Url);
         feed7Url = PlayerPrefs.GetString(Feed7UrlKey, feed7Url);
         feed8Url = PlayerPrefs.GetString(Feed8UrlKey, feed8Url);
+        feed9Url = PlayerPrefs.GetString(Feed9UrlKey, feed9Url);
+        feed10Url = PlayerPrefs.GetString(Feed10UrlKey, feed10Url);
         heartbeatUrl = PlayerPrefs.GetString(HeartbeatUrlKey, heartbeatUrl);
         disconnectUrl = PlayerPrefs.GetString(DisconnectUrlKey, disconnectUrl);
         deviceId = PlayerPrefs.GetString(DeviceIdKey, string.IsNullOrWhiteSpace(deviceId) ? SystemInfo.deviceUniqueIdentifier : deviceId);
