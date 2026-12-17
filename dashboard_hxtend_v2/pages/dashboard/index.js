@@ -1313,9 +1313,10 @@ const mdTheme = createTheme({
   },
 });
 
-function SectionHeader({ title, subtitle, action = null }) {
+function SectionHeader({ title, subtitle, action = null, className }) {
   return (
     <Stack
+      className={className}
       direction={{ xs: "column", md: "row" }}
       justifyContent="space-between"
       alignItems={{ xs: "flex-start", md: "center" }}
@@ -2415,6 +2416,8 @@ function AvailableMonitorTile({
 
   return (
     <Button
+      className={mobileStyles.monitorTile}
+      data-locked={locked ? "true" : undefined}
       onClick={onClick}
       variant="outlined"
       aria-pressed={selected}
@@ -2458,6 +2461,7 @@ function AvailableMonitorTile({
         width="100%"
       >
         <Box
+          className={mobileStyles.monitorPreview}
           sx={{
             width: "100%",
             height: { xs: 74, sm: 82 },
@@ -3163,8 +3167,7 @@ function DashboardContent() {
     setMobileSection(section);
     window.scrollTo({ top: 0, behavior: "auto" });
   };
-  useMediaQuery("(max-width:600px)");
-  useMediaQuery("(max-width:1024px)");
+  const isMobileDashboard = useMediaQuery("(max-width:767px)");
 
   const [openModal, setOpenModal] = React.useState(false);
   const [openModalEdit, setopenModalEdit] = React.useState(false);
@@ -6235,6 +6238,13 @@ function DashboardContent() {
           <Toaster position="bottom-center" />
 
           <Box sx={{ px: 0, pb: 2 }}>
+            {mobileSection !== "overview" && (
+              <div className={mobileStyles.sectionIntro}>
+                <p className={mobileStyles.sectionEyebrow}>Dashboard</p>
+                <h1>{{ monitors: "Monitors", controls: "Controls", devices: "Devices" }[mobileSection]}</h1>
+                <p>{{ monitors: "View and configure your screen feeds.", controls: "Manage layouts, patients, files and processor settings.", devices: "Manage your connected equipment." }[mobileSection]}</p>
+              </div>
+            )}
             {mobileSection === "overview" && (
               <MobileDashboardOverview
                 user={currentUser}
@@ -6320,9 +6330,9 @@ function DashboardContent() {
               </CardContent>
             </Card>
 
-            <Stack spacing={{ xs: 2.5, md: 4.5 }}>
+            <Stack className={mobileStyles.sectionStack} spacing={{ xs: 2.5, md: 4.5 }}>
               <Card
-                className={mobileVisible("monitors", "controls")}
+                className={`${mobileStyles.sectionCard} ${mobileVisible("monitors", "controls") || ""}`}
                 elevation={0}
                 sx={{
                   borderRadius: { xs: "22px", md: "28px" },
@@ -6332,8 +6342,9 @@ function DashboardContent() {
                   boxShadow: "0 20px 50px rgba(15,23,42,0.06)",
                 }}
               >
-                <CardContent sx={{ p: { xs: 1.6, sm: 2.5, md: 4 } }}>
+                <CardContent className={mobileStyles.sectionContent} sx={{ p: { xs: 1.6, sm: 2.5, md: 4 } }}>
                   <SectionHeader
+                    className={mobileStyles.desktopHeading}
                     title="Monitors"
                     subtitle={`Your current ${plan.name} includes ${plan.monitors} monitor${
                       plan.monitors > 1 ? "s" : ""
@@ -6341,6 +6352,7 @@ function DashboardContent() {
                   />
 
                   <Box
+                    className={mobileStyles.monitorGrid}
                     sx={{
                       display: "grid",
                       gridTemplateColumns: {
@@ -6356,7 +6368,7 @@ function DashboardContent() {
                     }}
                   >
                     <Box
-                      className={mobileVisible("monitors")}
+                      className={`${mobileStyles.monitorPanel} ${mobileVisible("monitors") || ""}`}
                       sx={{
                         borderRadius: "14px",
                         background: "#eef8f5",
@@ -6425,6 +6437,7 @@ function DashboardContent() {
                       </Stack>
 
                       <Box
+                        className={mobileStyles.monitorList}
                         sx={{
                           display: "grid",
                           gridTemplateColumns: {
@@ -6440,7 +6453,7 @@ function DashboardContent() {
                           alignItems: "stretch",
                         }}
                       >
-                        {visibleMonitorLayout.map((assignment, visualIndex) => {
+                        {(!isMobileDashboard || mobileSection === "monitors") && visibleMonitorLayout.map((assignment, visualIndex) => {
                           const locked = assignment.locked;
                           const connected = hasConfiguredMonitorSource(assignment);
 
@@ -6573,7 +6586,7 @@ function DashboardContent() {
                     </Box>
 
                     <Box
-                      className={mobileVisible("controls")}
+                      className={`${mobileStyles.controlPanel} ${mobileVisible("controls") || ""}`}
                       sx={{
                         borderRadius: "14px",
                         background: "#ffffff",
@@ -6584,6 +6597,9 @@ function DashboardContent() {
                       }}
                     >
                       <Stack
+                        className={mobileStyles.panelTabs}
+                        role="group"
+                        aria-label="Control panels"
                         direction={{ xs: "column", sm: "row" }}
                         spacing={1}
                         sx={{
@@ -6605,6 +6621,7 @@ function DashboardContent() {
                           return (
                             <Button
                               key={tabId}
+                              aria-pressed={selected}
                               onClick={() => setMonitorPanelTab(tabId)}
                               sx={{
                                 flex: 1,
@@ -7214,7 +7231,7 @@ function DashboardContent() {
               </Card>
 
               <Card
-                className={mobileVisible("devices")}
+                className={`${mobileStyles.deviceCard} ${mobileVisible("devices") || ""}`}
                 elevation={0}
                 sx={{
                   borderRadius: { xs: "22px", md: "28px" },
@@ -7224,7 +7241,7 @@ function DashboardContent() {
                   boxShadow: "0 20px 50px rgba(15,23,42,0.06)",
                 }}
               >
-                <CardContent sx={{ p: { xs: 1.6, sm: 2.5, md: 4 } }}>
+                <CardContent className={mobileStyles.sectionContent} sx={{ p: { xs: 1.6, sm: 2.5, md: 4 } }}>
                   <SectionHeader
                     title="Xreal Devices"
                     subtitle="Manage connected holographic visualization devices and review their current status."
@@ -7292,7 +7309,7 @@ function DashboardContent() {
               </Card>
 
               <Card
-                className={mobileVisible("devices")}
+                className={`${mobileStyles.deviceCard} ${mobileVisible("devices") || ""}`}
                 elevation={0}
                 sx={{
                   borderRadius: { xs: "22px", md: "28px" },
@@ -7302,7 +7319,7 @@ function DashboardContent() {
                   boxShadow: "0 20px 50px rgba(15,23,42,0.06)",
                 }}
               >
-                <CardContent sx={{ p: { xs: 1.6, sm: 2.5, md: 4 } }}>
+                <CardContent className={mobileStyles.sectionContent} sx={{ p: { xs: 1.6, sm: 2.5, md: 4 } }}>
                   <SectionHeader
                     title="Other Devices"
                     subtitle="Connected auxiliary devices available for configuration and management."
