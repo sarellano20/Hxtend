@@ -46,6 +46,7 @@ import { getCameraStreamHost } from "../../utils/stream-hosts";
 import { ModalDevice } from "../../components/ModalDevice";
 import { DashboardContainer } from "../../components/DashboardContainer";
 import { MobileDashboardNavigation } from "../../components/MobileDashboardNavigation";
+import { MobileDashboardOverview } from "../../components/MobileDashboardOverview";
 import mobileStyles from "../../components/MobileDashboard.module.css";
 import { AddAddom } from "../../components/AddAddom";
 import { ModalAdminMonitor } from "../../components/ModalAdminMonitor";
@@ -6234,8 +6235,20 @@ function DashboardContent() {
           <Toaster position="bottom-center" />
 
           <Box sx={{ px: 0, pb: 2 }}>
+            {mobileSection === "overview" && (
+              <MobileDashboardOverview
+                user={currentUser}
+                plan={plan}
+                configuredMonitors={configuredActiveMonitorIds.length}
+                monitorSlots={visibleMonitorLayout.length}
+                connectedGlasses={xrealCards.length}
+                processorName={processorDisplayName}
+                processorOnline={processorOnline}
+                onNavigate={navigateMobileSection}
+              />
+            )}
             <Card
-              className={mobileVisible("overview")}
+              className={mobileVisible()}
               elevation={0}
               sx={{
                 mb: { xs: 2.5, md: 4 },
@@ -6309,7 +6322,7 @@ function DashboardContent() {
 
             <Stack spacing={{ xs: 2.5, md: 4.5 }}>
               <Card
-                className={mobileVisible("overview", "monitors", "controls")}
+                className={mobileVisible("monitors", "controls")}
                 elevation={0}
                 sx={{
                   borderRadius: { xs: "22px", md: "28px" },
@@ -6343,7 +6356,7 @@ function DashboardContent() {
                     }}
                   >
                     <Box
-                      className={mobileVisible("overview", "monitors")}
+                      className={mobileVisible("monitors")}
                       sx={{
                         borderRadius: "14px",
                         background: "#eef8f5",
@@ -6560,7 +6573,7 @@ function DashboardContent() {
                     </Box>
 
                     <Box
-                      className={mobileVisible("overview", "controls")}
+                      className={mobileVisible("controls")}
                       sx={{
                         borderRadius: "14px",
                         background: "#ffffff",
@@ -7201,7 +7214,7 @@ function DashboardContent() {
               </Card>
 
               <Card
-                className={mobileVisible("overview", "devices")}
+                className={mobileVisible("devices")}
                 elevation={0}
                 sx={{
                   borderRadius: { xs: "22px", md: "28px" },
@@ -7279,7 +7292,7 @@ function DashboardContent() {
               </Card>
 
               <Card
-                className={mobileVisible("overview", "devices")}
+                className={mobileVisible("devices")}
                 elevation={0}
                 sx={{
                   borderRadius: { xs: "22px", md: "28px" },
