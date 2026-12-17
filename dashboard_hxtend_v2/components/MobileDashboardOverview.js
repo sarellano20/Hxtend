@@ -34,8 +34,8 @@ export function MobileDashboardOverview({
 
       <div className={styles.welcome}>
         <div className={styles.welcomeContent}>
-          <span className={styles.plan}>{plan?.name || "Current plan"}</span>
-          <h2>Welcome, {user?.name || "User"}</h2>
+          <span key={plan?.name} className={styles.plan}>{plan?.name || "Current plan"}</span>
+          <h2 key={user?.name}>Welcome, {user?.name || "User"}</h2>
           <p>Monitor and manage your HXTEND workspace.</p>
         </div>
       </div>
@@ -47,19 +47,19 @@ export function MobileDashboardOverview({
         <div className={styles.metrics}>
           <div className={styles.metric}>
             <span className={styles.metricIcon}><ViewQuiltOutlined fontSize="small" /></span>
-            <strong>{configuredMonitors}<span> / {monitorSlots}</span></strong>
+            <strong key={`${configuredMonitors}/${monitorSlots}`}>{configuredMonitors}<span> / {monitorSlots}</span></strong>
             <span>Configured monitors</span>
           </div>
           <div className={styles.metric}>
             <span className={styles.metricIcon}><VisibilityOutlined fontSize="small" /></span>
-            <strong>{connectedGlasses}</strong>
+            <strong key={connectedGlasses}>{connectedGlasses}</strong>
             <span>Connected glasses</span>
           </div>
         </div>
         <div className={styles.processor}>
           <span className={styles.metricIcon}><MemoryOutlined fontSize="small" /></span>
-          <span className={styles.processorName}>{processorName}</span>
-          <span className={`${styles.status} ${processorOnline ? styles.online : styles.offline}`}>
+          <span key={processorName} className={styles.processorName}>{processorName}</span>
+          <span key={String(processorOnline)} className={`${styles.status} ${processorOnline ? styles.online : styles.offline}`}>
             <span className={styles.statusDot} />
             {processorOnline ? "Online" : "Offline"}
           </span>

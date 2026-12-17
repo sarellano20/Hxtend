@@ -1,11 +1,12 @@
 import React from "react";
-import Image from "next/image";
+import ViewInArOutlined from "@mui/icons-material/ViewInArOutlined";
 import { useRouter } from "next/router";
 import { Menu, MenuItem } from "@mui/material";
 import SpaceDashboardOutlined from "@mui/icons-material/SpaceDashboardOutlined";
 import MonitorOutlined from "@mui/icons-material/MonitorOutlined";
 import Tune from "@mui/icons-material/Tune";
 import DevicesOutlined from "@mui/icons-material/DevicesOutlined";
+import { HXTEND_LANGUAGES } from "../utils/hxtendClientSync";
 import styles from "./MobileDashboard.module.css";
 
 const sections = [
@@ -23,7 +24,30 @@ const sessionKeys = [
 export function MobileDashboardNavigation({ section, onSectionChange, user }) {
   const router = useRouter();
   const [menuAnchor, setMenuAnchor] = React.useState(null);
+  const [menuView, setMenuView] = React.useState("account");
+  const [language, setLanguage] = React.useState("en-US");
   const initial = String(user?.name || "U").trim().charAt(0).toUpperCase();
+
+  const openAccount = (event) => {
+    try {
+      setLanguage(window.localStorage.getItem("hxtend.language") || "en-US");
+    } catch {
+      setLanguage("en-US");
+    }
+    setMenuView("account");
+    setMenuAnchor(event.currentTarget);
+  };
+
+  const changeLanguage = async (code) => {
+    if (typeof window.__HXTEND_SET_LANGUAGE__ === "function") {
+      await window.__HXTEND_SET_LANGUAGE__(code);
+    } else {
+      try { window.localStorage.setItem("hxtend.language", code); } catch { /* Storage may be unavailable. */ }
+      window.dispatchEvent(new CustomEvent("hxtend-language-changed", { detail: code }));
+    }
+    setLanguage(code);
+    setMenuAnchor(null);
+  };
 
   const goTo = (path) => {
     setMenuAnchor(null);
@@ -46,7 +70,7 @@ export function MobileDashboardNavigation({ section, onSectionChange, user }) {
       <header className={styles.mobileHeader}>
         <div className={styles.brand}>
           <span className={styles.brandMark}>
-            <Image src="/white.svg" alt="" width={24} height={24} />
+            <ViewInArOutlined aria-hidden="true" sx={{ fontSize: 26 }} />
           </span>
           <span className={styles.brandText}>
             <strong>HXTEND</strong>
@@ -59,9 +83,9 @@ export function MobileDashboardNavigation({ section, onSectionChange, user }) {
           aria-label="Open account menu"
           aria-haspopup="menu"
           aria-expanded={Boolean(menuAnchor)}
-          onClick={(event) => setMenuAnchor(event.currentTarget)}
+          onClick={openAccount}
         >
-          {initial}
+          <span key={initial}>{initial}</span>
         </button>
         <Menu
           anchorEl={menuAnchor}
@@ -69,10 +93,18 @@ export function MobileDashboardNavigation({ section, onSectionChange, user }) {
           onClose={() => setMenuAnchor(null)}
           MenuListProps={{ "aria-label": "Account menu" }}
         >
-          <MenuItem onClick={() => goTo("/profile")}>My account</MenuItem>
-          <MenuItem onClick={() => goTo("/profiles")}>Profiles</MenuItem>
-          <MenuItem onClick={() => goTo("/contact-us")}>Contact us</MenuItem>
-          <MenuItem onClick={signOut}>Sign out</MenuItem>
+          {menuView === "account" ? [
+            <MenuItem key="account" onClick={() => goTo("/profile")}>My account</MenuItem>,
+            <MenuItem key="profiles" onClick={() => goTo("/profiles")}>Profiles</MenuItem>,
+            <MenuItem key="language" onClick={() => setMenuView("language")}>Language</MenuItem>,
+            <MenuItem key="contact" onClick={() => goTo("/contact-us")}>Contact us</MenuItem>,
+            <MenuItem key="signout" onClick={signOut}>Sign out</MenuItem>,
+          ] : [
+            <MenuItem key="back" onClick={() => setMenuView("account")}>Back to account</MenuItem>,
+            ...HXTEND_LANGUAGES.map(({ code, label }) => (
+              <MenuItem key={code} selected={language === code} onClick={() => changeLanguage(code)}>{label}</MenuItem>
+            )),
+          ]}
         </Menu>
       </header>
 

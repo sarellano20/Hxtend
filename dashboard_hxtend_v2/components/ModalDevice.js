@@ -1,4 +1,5 @@
 import React from "react";
+import mobileStyles from "./MobileDashboard.module.css";
 import AccessTime from "@mui/icons-material/AccessTime";
 import BatteryFull from "@mui/icons-material/BatteryFull";
 import Close from "@mui/icons-material/Close";
@@ -1253,7 +1254,7 @@ export const ModalDevice = (data) => {
       aria-labelledby="modal-modal-title"
       aria-describedby="modal-modal-description"
     >
-      <Box sx={style}>
+      <Box className={data.mobileDashboard ? mobileStyles.deviceSheet : undefined} sx={style}>
         <Grid container spacing={0}>
           <Grid item xs={12}>
             <Stack

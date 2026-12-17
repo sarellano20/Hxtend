@@ -2934,6 +2934,7 @@ function DeviceCard({ item, type = "phone", onClick }) {
 
   return (
     <Card
+      className={mobileStyles.deviceItem}
       sx={{
         width: { xs: "100%", sm: 220 },
         minWidth: { xs: "100%", sm: 220 },
@@ -3065,9 +3066,10 @@ function DeviceCard({ item, type = "phone", onClick }) {
   );
 }
 
-function AddDeviceCard({ onClick }) {
+function AddDeviceCard({ onClick, label = "Add device" }) {
   return (
     <Card
+      className={mobileStyles.addDeviceCard}
       sx={{
         width: { xs: "100%", sm: 92 },
         minWidth: { xs: "100%", sm: 92 },
@@ -3086,7 +3088,7 @@ function AddDeviceCard({ onClick }) {
       }}
       onClick={onClick}
     >
-      <CardActionArea sx={{ height: "100%", borderRadius: "24px" }}>
+      <CardActionArea aria-label={label} sx={{ height: "100%", borderRadius: "24px" }}>
         <CardContent
           sx={{
             height: "100%",
@@ -3095,7 +3097,8 @@ function AddDeviceCard({ onClick }) {
             justifyContent: "center",
           }}
         >
-          <Add sx={{ fontSize: 34, color: "#2563eb" }} />
+          <Add className={mobileStyles.addDeviceIcon} sx={{ fontSize: 34, color: "#2563eb" }} />
+          <span className={mobileStyles.mobileAddLabel}>{label}</span>
         </CardContent>
       </CardActionArea>
     </Card>
@@ -3163,8 +3166,19 @@ function DashboardContent() {
   const router = useRouter();
   const [mobileSection, setMobileSection] = React.useState("overview");
   const mobileVisible = (...sections) => sections.includes(mobileSection) ? undefined : mobileStyles.mobileHidden;
+  React.useEffect(() => {
+    if (!router.isReady) return;
+    const view = router.query.view;
+    setMobileSection(["monitors", "controls", "devices"].includes(view) ? view : "overview");
+  }, [router.isReady, router.query.view]);
   const navigateMobileSection = (section) => {
     setMobileSection(section);
+    if (section !== mobileSection) {
+      const query = { ...router.query };
+      if (section === "overview") delete query.view;
+      else query.view = section;
+      router.push({ pathname: router.pathname, query }, undefined, { shallow: true, scroll: false }).catch(() => {});
+    }
     window.scrollTo({ top: 0, behavior: "auto" });
   };
   const isMobileDashboard = useMediaQuery("(max-width:767px)");
@@ -6239,7 +6253,7 @@ function DashboardContent() {
 
           <Box sx={{ px: 0, pb: 2 }}>
             {mobileSection !== "overview" && (
-              <div className={mobileStyles.sectionIntro}>
+              <div key={mobileSection} className={mobileStyles.sectionIntro}>
                 <p className={mobileStyles.sectionEyebrow}>Dashboard</p>
                 <h1>{{ monitors: "Monitors", controls: "Controls", devices: "Devices" }[mobileSection]}</h1>
                 <p>{{ monitors: "View and configure your screen feeds.", controls: "Manage layouts, patients, files and processor settings.", devices: "Manage your connected equipment." }[mobileSection]}</p>
@@ -7248,6 +7262,7 @@ function DashboardContent() {
                   />
 
                   <Stack
+                    className={mobileStyles.deviceList}
                     direction={{ xs: "column", sm: "row" }}
                     spacing={2}
                     sx={{
@@ -7300,6 +7315,7 @@ function DashboardContent() {
                     })}
 
                     <AddDeviceCard
+                      label="Add Xreal device"
                       onClick={() => {
                         handleClickOpenModal("xreal");
                       }}
@@ -7326,6 +7342,7 @@ function DashboardContent() {
                   />
 
                   <Stack
+                    className={mobileStyles.deviceList}
                     direction={{ xs: "column", sm: "row" }}
                     spacing={2}
                     sx={{
@@ -7347,7 +7364,7 @@ function DashboardContent() {
                     ))}
 
                     {otherDevices.length === 0 ? (
-                      <Box sx={{ width: { xs: "100%", sm: "auto" } }}>
+                      <Box className={mobileStyles.legacyAddDevice} sx={{ width: { xs: "100%", sm: "auto" } }}>
                         <AddAddom
                           onClick={() => {
                             handleClickOpenModal("phone");
@@ -7356,10 +7373,16 @@ function DashboardContent() {
                       </Box>
                     ) : (
                       <AddDeviceCard
+                        label="Add other device"
                         onClick={() => {
                           handleClickOpenModal("phone");
                         }}
                       />
+                    )}
+                    {otherDevices.length === 0 && (
+                      <Box className={mobileStyles.mobileOnlyAddDevice}>
+                        <AddDeviceCard label="Add other device" onClick={() => handleClickOpenModal("phone")} />
+                      </Box>
                     )}
                   </Stack>
                 </CardContent>
@@ -7371,6 +7394,7 @@ function DashboardContent() {
 
       <ModalDevice
         title="Add Device"
+        mobileDashboard
         openModal={openModal}
         width={width}
         device={device}
@@ -7382,6 +7406,7 @@ function DashboardContent() {
 
       <ModalDevice
         title="Edit Device"
+        mobileDashboard
         openModal={openModalEdit}
         width={width}
         height={height}
@@ -7403,6 +7428,8 @@ function DashboardContent() {
       />
 
       <Dialog
+        aria-labelledby="procedure-setup-title"
+        aria-describedby="procedure-setup-description"
         open={procedureModalOpen}
         onClose={() => {
           setProcedureModalOpen(false);
@@ -7413,6 +7440,7 @@ function DashboardContent() {
         maxWidth="sm"
         fullWidth
         PaperProps={{
+          className: mobileStyles.procedureSheet,
           sx: {
             borderRadius: "28px",
             background: "#ffffff",
@@ -7422,6 +7450,8 @@ function DashboardContent() {
         }}
       >
         <DialogTitle
+          id="procedure-setup-title"
+          className={mobileStyles.procedureTitle}
           sx={{
             color: "#0f172a",
             fontWeight: 900,
@@ -7430,8 +7460,8 @@ function DashboardContent() {
         >
           Procedure setup
         </DialogTitle>
-        <DialogContent>
-          <Typography sx={{ color: "#64748b", mb: 2.5, lineHeight: 1.7 }}>
+        <DialogContent className={mobileStyles.procedureContent}>
+          <Typography id="procedure-setup-description" sx={{ color: "#64748b", mb: 2.5, lineHeight: 1.7 }}>
             Write the procedure name for this monitor. Monitors 1 and 2 use their direct low-latency
             feeds; monitors 3 to 10 use the configured RTSP URL through the dashboard relay.
           </Typography>
@@ -7492,7 +7522,7 @@ function DashboardContent() {
             ) : null}
           </Stack>
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 3 }}>
+        <DialogActions className={mobileStyles.procedureActions} sx={{ px: 3, pb: 3 }}>
           <Button
             variant="outlined"
             startIcon={<CastConnected />}
